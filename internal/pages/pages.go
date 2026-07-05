@@ -24,7 +24,7 @@ const (
 	PageRuntime
 	PageEnvironment
 	PageDevPaths
-	PageCaddy
+	PageTraefik
 	PageExtras
 	PageStart
 	PageAdmin
@@ -38,16 +38,16 @@ type NavigateTo struct {
 }
 
 type SetupConfig struct {
-	Runtime      string
-	SocketPath   string
-	Environment  string
-	DevPlanePath string
-	DevUIPath    string
-	CaddyEnabled bool
-	CaddyLater   bool
-	CaddyDomain  string
-	CaddyEmail   string
-	CaddyStaging bool
+	Runtime        string
+	SocketPath     string
+	Environment    string
+	DevPlanePath   string
+	DevUIPath      string
+	TraefikEnabled bool
+	TraefikLater   bool
+	TraefikDomain  string
+	TraefikEmail   string
+	TraefikStaging bool
 	// Security hardening
 	HardenCrowdSec bool
 	HardenFail2ban bool

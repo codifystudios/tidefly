@@ -65,7 +65,7 @@ func buildSteps(cfg SetupConfig) []startStep {
 			{label: "Writing assets"},
 			{label: "Writing environment config"},
 			{label: "Cleaning up existing containers"},
-			{label: "Starting Postgres"},
+			{label: "Starting Postgres + Traefik"},
 			{label: "Waiting for Postgres to be healthy"},
 			{label: "Waiting for backend — press enter when ready"},
 		}
@@ -84,7 +84,7 @@ func buildSteps(cfg SetupConfig) []startStep {
 		steps = append(steps, startStep{label: "Installing Fail2ban"})
 	}
 	steps = append(steps,
-		startStep{label: "Starting core manifest (Postgres, Caddy)"},
+		startStep{label: "Starting core services (Postgres, Traefik)"},
 		startStep{label: "Waiting for Postgres to be healthy"},
 		startStep{label: "Starting backend + dashboard"},
 		startStep{label: "Waiting for backend to be healthy"},
@@ -151,7 +151,7 @@ func stepPullImages(rt string) error {
 	images := []string{
 		"tidefly/tidefly-plane:latest",
 		"tidefly/tidefly-ui:latest",
-		"tidefly/tidefly-caddy:latest",
+		"traefik:v3.3",
 		"postgres:18-alpine",
 	}
 	for _, img := range images {
@@ -235,18 +235,18 @@ func stepWriteEnv(cfg SetupConfig, rt, envFile string) error {
 		}
 	}
 
-	if cfg.CaddyEnabled {
-		vars["CADDY_ENABLED"] = boolTrue
-		if !cfg.CaddyLater {
-			vars["CADDY_BASE_DOMAIN"] = cfg.CaddyDomain
-			vars["CADDY_ACME_EMAIL"] = cfg.CaddyEmail
-			vars["INSTANCE_URL"] = "https://dashboard." + cfg.CaddyDomain
-			if cfg.CaddyStaging {
-				vars["CADDY_ACME_STAGING"] = boolTrue
+	if cfg.TraefikEnabled {
+		vars["TRAEFIK_ENABLED"] = boolTrue
+		if !cfg.TraefikLater {
+			vars["TRAEFIK_BASE_DOMAIN"] = cfg.TraefikDomain
+			vars["TRAEFIK_ACME_EMAIL"] = cfg.TraefikEmail
+			vars["INSTANCE_URL"] = "https://dashboard." + cfg.TraefikDomain
+			if cfg.TraefikStaging {
+				vars["TRAEFIK_ACME_STAGING"] = boolTrue
 			}
 		}
 	} else {
-		vars["CADDY_ENABLED"] = boolFalse
+		vars["TRAEFIK_ENABLED"] = boolFalse
 	}
 
 	return writeEnvVars(envFile, vars)
@@ -272,11 +272,11 @@ func stepStartCore(cfg SetupConfig, rt, cf, envFile string) error {
 	if _, err := os.Stat(envFile); err != nil {
 		return fmt.Errorf(".env not found: %s", envFile)
 	}
-	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "up", "-d", svcPostgres, "caddy"}
+	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "up", "-d", svcPostgres, "traefik"}
 	cmd := podmanEnv(exec.CommandContext(context.Background(), rt, args...), rt, cfg.SocketPath, cfg.Environment)
 	out, e := cmd.CombinedOutput()
 	if e != nil {
-		return fmt.Errorf("failed to start core manifest: %s", strings.TrimSpace(string(out)))
+		return fmt.Errorf("failed to start core services: %s", strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -337,7 +337,13 @@ func (m *StartModel) runStep(step int) tea.Cmd {
 		case strings.HasPrefix(label, "Installing Fail2ban"):
 			err = stepInstallFail2ban()
 		case strings.HasPrefix(label, "Starting Postgres"):
-			err = stepStartInfra(cfg, rt, cf, envFile)
+			// Dev-local: only postgres + traefik
+			// Production: handled by stepStartCore
+			if cfg.Environment == EnvDevelopmentLocal {
+				err = stepStartInfra(cfg, rt, cf, envFile)
+			} else {
+				err = stepStartCore(cfg, rt, cf, envFile)
+			}
 		case strings.HasPrefix(label, "Starting core"):
 			err = stepStartCore(cfg, rt, cf, envFile)
 		case strings.HasPrefix(label, "Waiting for Postgres"):
@@ -348,8 +354,6 @@ func (m *StartModel) runStep(step int) tea.Cmd {
 			err = stepWaitHealthy(rt, container, 90*time.Second)
 		case strings.HasPrefix(label, "Waiting for backend — press enter"):
 			// no-op: handled via waitingForUser + Enter key
-		case strings.HasPrefix(label, "Starting UI (local)"):
-			err = stepStartLocalUI(cfg)
 		case strings.HasPrefix(label, "Starting backend"):
 			err = stepStartBackend(cfg, rt, cf, envFile)
 		case strings.HasPrefix(label, "Waiting for backend"):
@@ -458,7 +462,7 @@ func (m *StartModel) View() string {
 	switch {
 	case m.waitingForUser:
 		help = "\n" + styles.StatusWarn.Render("⟳ Infra is ready — start your backend now:") + "\n" +
-			styles.Help.Render("  cd "+m.cfg.DevPlanePath+" && air") + "\n\n" +
+			styles.Help.Render("  cd <tidefly-plane> && air") + "\n\n" +
 			styles.StatusOK.Render("press enter when backend is up  •  q to quit")
 	case m.rollingBack:
 		help = "\n" + styles.StatusWarn.Render("⟳ Rolling back — stopping all containers...") + "\n" +
@@ -541,7 +545,7 @@ func rewriteFile(f *os.File, lines []string) error {
 	return w.Flush()
 }
 
-// stepStartInfra starts only postgres (for dev-local mode).
+// stepStartInfra starts postgres + traefik for dev-local mode.
 func stepStartInfra(cfg SetupConfig, rt, cf, envFile string) error {
 	if _, err := os.Stat(cf); err != nil {
 		return fmt.Errorf("compose file not found: %s", cf)
@@ -549,7 +553,7 @@ func stepStartInfra(cfg SetupConfig, rt, cf, envFile string) error {
 	if _, err := os.Stat(envFile); err != nil {
 		return fmt.Errorf(".env not found: %s", envFile)
 	}
-	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "up", "-d", svcPostgres}
+	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "up", "-d", svcPostgres, "traefik"}
 	cmd := podmanEnv(exec.CommandContext(context.Background(), rt, args...), rt, cfg.SocketPath, cfg.Environment)
 	out, e := cmd.CombinedOutput()
 	if e != nil {
@@ -558,25 +562,7 @@ func stepStartInfra(cfg SetupConfig, rt, cf, envFile string) error {
 	return nil
 }
 
-// stepStartLocalUI starts tidefly-ui locally via `pnpm dev`.
-func stepStartLocalUI(cfg SetupConfig) error {
-	if cfg.DevUIPath == "" {
-		return fmt.Errorf("tidefly-ui path not set")
-	}
-	if _, err := os.Stat(cfg.DevUIPath); err != nil {
-		return fmt.Errorf("tidefly-ui path not found: %s", cfg.DevUIPath)
-	}
-	cmd := exec.CommandContext(context.Background(), "pnpm", "dev")
-	cmd.Dir = cfg.DevUIPath
-	cmd.Env = append(os.Environ(), "PUBLIC_API_URL=http://localhost:8181")
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("failed to start UI: %w (is pnpm installed?)", err)
-	}
-	time.Sleep(2 * time.Second)
-	return nil
-}
-
-// patchEnvForLocal rewrites DATABASE_URL for local dev.
+// patchEnvForLocal rewrites DATABASE_URL and disables Traefik for local dev.
 func patchEnvForLocal(envFile string) error {
 	data, err := os.ReadFile(envFile)
 	if err != nil {
@@ -584,6 +570,6 @@ func patchEnvForLocal(envFile string) error {
 	}
 	content := string(data)
 	content = strings.ReplaceAll(content, "@postgres:", "@localhost:")
-	content = strings.ReplaceAll(content, "CADDY_ENABLED=true", "CADDY_ENABLED=false")
+	content = strings.ReplaceAll(content, "TRAEFIK_ENABLED=true", "TRAEFIK_ENABLED=false")
 	return os.WriteFile(envFile, []byte(content), 0o600)
 }

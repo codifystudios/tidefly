@@ -89,14 +89,12 @@ SMTP_PASSWORD=
 SMTP_FROM=noreply@example.com
 SMTP_TLS=tls
 
-# ── Caddy / Reverse Proxy ────────────────────────────────────────────
-CADDY_ENABLED=true
-CADDY_ADMIN_URL=http://caddy:2019
-CADDY_BASE_DOMAIN=apps.example.com
-CADDY_ACME_EMAIL=admin@example.com
-CADDY_ACME_STAGING=false
-CADDY_FORCE_HTTPS=true
-CADDY_INTERNAL_TLS=true
+# ── Traefik / Reverse Proxy ───────────────────────────────────────────
+TRAEFIK_ENABLED=true
+TRAEFIK_BASE_DOMAIN=apps.example.com
+TRAEFIK_ACME_EMAIL=admin@example.com
+TRAEFIK_ACME_STAGING=false
+TRAEFIK_DASHBOARD_ENABLED=true
 
 # ── Logging ──────────────────────────────────────────────────────────
 LOG_LEVEL=info

@@ -8,17 +8,17 @@ import (
 	"github.com/tidefly-oss/tidefly-tui/internal/styles"
 )
 
-type caddyStep int
+type traefikStep int
 
 const (
-	caddyStepToggle caddyStep = iota
-	caddyStepDomain
-	caddyStepEmail
-	caddyStepStaging
+	traefikStepToggle traefikStep = iota
+	traefikStepDomain
+	traefikStepEmail
+	traefikStepStaging
 )
 
-type CaddyModel struct {
-	step    caddyStep
+type TraefikModel struct {
+	step    traefikStep
 	enabled bool
 	cursor  int
 
@@ -28,7 +28,7 @@ type CaddyModel struct {
 	cfg SetupConfig
 }
 
-func NewCaddy(cfg SetupConfig) *CaddyModel {
+func NewTraefik(cfg SetupConfig) *TraefikModel {
 	domain := textinput.New()
 	domain.Placeholder = "apps.example.com"
 	domain.CharLimit = 253
@@ -37,46 +37,46 @@ func NewCaddy(cfg SetupConfig) *CaddyModel {
 	email.Placeholder = "admin@example.com"
 	email.CharLimit = 255
 
-	return &CaddyModel{
-		step:        caddyStepToggle,
+	return &TraefikModel{
+		step:        traefikStepToggle,
 		domainInput: domain,
 		emailInput:  email,
 		cfg:         cfg,
 	}
 }
 
-func (m *CaddyModel) Init() tea.Cmd { return textinput.Blink }
+func (m *TraefikModel) Init() tea.Cmd { return textinput.Blink }
 
-func (m *CaddyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *TraefikModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if keyMsg, ok := msg.(tea.KeyMsg); ok {
 		switch m.step {
 
-		case caddyStepToggle:
+		case traefikStepToggle:
 			switch {
 			case key.Matches(keyMsg, keys.Up), key.Matches(keyMsg, keys.Down):
 				m.enabled = !m.enabled
 			case key.Matches(keyMsg, keys.Enter):
 				if !m.enabled {
-					m.cfg.CaddyEnabled = false
+					m.cfg.TraefikEnabled = false
 					cfg := m.cfg
 					return m, func() tea.Msg {
 						return NavigateTo{Page: PageExtras, Config: cfg}
 					}
 				}
-				m.step = caddyStepDomain
+				m.step = traefikStepDomain
 				m.domainInput.Focus()
 				return m, textinput.Blink
 			case key.Matches(keyMsg, keys.Quit):
 				return m, tea.Quit
 			}
 
-		case caddyStepDomain:
+		case traefikStepDomain:
 			switch {
 			case key.Matches(keyMsg, keys.Enter):
 				if m.domainInput.Value() == "" {
 					return m, nil
 				}
-				m.step = caddyStepEmail
+				m.step = traefikStepEmail
 				m.domainInput.Blur()
 				m.emailInput.Focus()
 				return m, textinput.Blink
@@ -88,13 +88,13 @@ func (m *CaddyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
-		case caddyStepEmail:
+		case traefikStepEmail:
 			switch {
 			case key.Matches(keyMsg, keys.Enter):
 				if m.emailInput.Value() == "" {
 					return m, nil
 				}
-				m.step = caddyStepStaging
+				m.step = traefikStepStaging
 				m.emailInput.Blur()
 				m.cursor = 1
 				return m, nil
@@ -106,7 +106,7 @@ func (m *CaddyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			}
 
-		case caddyStepStaging:
+		case traefikStepStaging:
 			switch {
 			case key.Matches(keyMsg, keys.Up), key.Matches(keyMsg, keys.Down):
 				if m.cursor == 0 {
@@ -115,10 +115,10 @@ func (m *CaddyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.cursor = 0
 				}
 			case key.Matches(keyMsg, keys.Enter):
-				m.cfg.CaddyEnabled = true
-				m.cfg.CaddyDomain = m.domainInput.Value()
-				m.cfg.CaddyEmail = m.emailInput.Value()
-				m.cfg.CaddyStaging = m.cursor == 0
+				m.cfg.TraefikEnabled = true
+				m.cfg.TraefikDomain = m.domainInput.Value()
+				m.cfg.TraefikEmail = m.emailInput.Value()
+				m.cfg.TraefikStaging = m.cursor == 0
 				cfg := m.cfg
 				return m, func() tea.Msg {
 					return NavigateTo{Page: PageExtras, Config: cfg}
@@ -131,14 +131,14 @@ func (m *CaddyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m *CaddyModel) View() string {
+func (m *TraefikModel) View() string {
 	switch m.step {
 
-	case caddyStepToggle:
+	case traefikStepToggle:
 		header := lipgloss.JoinVertical(
 			lipgloss.Left,
-			styles.Title.Render("Caddy / SSL"),
-			styles.Subtitle.Render("Automatically expose manifest with HTTPS via Let's Encrypt?"),
+			styles.Title.Render("Traefik / SSL"),
+			styles.Subtitle.Render("Automatically expose services with HTTPS via Let's Encrypt?"),
 			"",
 			lipgloss.NewStyle().Foreground(styles.Muted).Render(
 				"  Requires: DNS wildcard *.yourdomain.com → server IP\n"+
@@ -146,11 +146,11 @@ func (m *CaddyModel) View() string {
 			),
 			"",
 		)
-		yes := "   Enable Caddy + SSL"
+		yes := "   Enable Traefik + SSL"
 		no := "   Skip — no automatic HTTPS"
 		if m.enabled {
 			yes = styles.MenuItemSelected.Render("") +
-				lipgloss.NewStyle().Foreground(styles.Primary).Bold(true).Render("Enable Caddy + SSL")
+				lipgloss.NewStyle().Foreground(styles.Primary).Bold(true).Render("Enable Traefik + SSL")
 		} else {
 			no = styles.MenuItemSelected.Render("") +
 				lipgloss.NewStyle().Foreground(styles.Primary).Bold(true).Render("Skip — no automatic HTTPS")
@@ -163,7 +163,7 @@ func (m *CaddyModel) View() string {
 			),
 		)
 
-	case caddyStepDomain:
+	case traefikStepDomain:
 		header := lipgloss.JoinVertical(
 			lipgloss.Left,
 			styles.Title.Render("Base Domain"),
@@ -187,7 +187,7 @@ func (m *CaddyModel) View() string {
 			),
 		)
 
-	case caddyStepEmail:
+	case traefikStepEmail:
 		header := lipgloss.JoinVertical(
 			lipgloss.Left,
 			styles.Title.Render("ACME Email"),
@@ -205,11 +205,11 @@ func (m *CaddyModel) View() string {
 			),
 		)
 
-	case caddyStepStaging:
+	case traefikStepStaging:
 		header := lipgloss.JoinVertical(
 			lipgloss.Left,
 			styles.Title.Render("Let's Encrypt CA"),
-			styles.Subtitle.Render("Which Certificate Authority should Caddy use?"),
+			styles.Subtitle.Render("Which Certificate Authority should Traefik use?"),
 			"",
 		)
 		opts := []struct{ label, desc string }{

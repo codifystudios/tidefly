@@ -31,8 +31,8 @@ func (m *DoneModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func dashboardURL(cfg SetupConfig) string {
 	switch {
-	case cfg.CaddyEnabled && cfg.CaddyDomain != "":
-		return "https://dashboard." + cfg.CaddyDomain
+	case cfg.TraefikEnabled && cfg.TraefikDomain != "":
+		return "https://dashboard." + cfg.TraefikDomain
 	case cfg.Environment == EnvDevelopmentLocal:
 		return "http://localhost:5173"
 	default:
@@ -78,12 +78,12 @@ func (m *DoneModel) View() string {
 			styles.Help.Render(fmt.Sprintf("  Docs    → http://localhost:%s/docs", backendPort)),
 			styles.Help.Render("  UI      → http://localhost:5173"),
 		)
-	case cfg.CaddyEnabled && cfg.CaddyDomain != "":
+	case cfg.TraefikEnabled && cfg.TraefikDomain != "":
 		links = lipgloss.JoinVertical(
 			lipgloss.Left,
 			styles.InputLabel.Render("Services:"),
-			styles.Help.Render(fmt.Sprintf("  Dashboard → https://dashboard.%s", cfg.CaddyDomain)),
-			styles.Help.Render(fmt.Sprintf("  API Docs  → https://dashboard.%s/docs", cfg.CaddyDomain)),
+			styles.Help.Render(fmt.Sprintf("  Dashboard → https://dashboard.%s", cfg.TraefikDomain)),
+			styles.Help.Render(fmt.Sprintf("  API Docs  → https://dashboard.%s/docs", cfg.TraefikDomain)),
 		)
 	default:
 		links = lipgloss.JoinVertical(

@@ -28,7 +28,7 @@ func NewEnvironment(cfg SetupConfig) *EnvironmentModel {
 			{
 				value: EnvProduction,
 				label: "Production",
-				desc:  "Full stack via Docker — Postgres, Redis, Caddy, Backend, UI",
+				desc:  "Full stack via Docker — Postgres, Traefik, Backend, UI",
 			},
 			{
 				value: EnvDevelopmentLocal,
@@ -56,7 +56,7 @@ func (m *EnvironmentModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			chosen := m.options[m.cursor]
 			cfg := m.cfg
 			cfg.Environment = chosen.value
-			next := PageCaddy
+			next := PageTraefik
 			if chosen.value == EnvDevelopmentLocal {
 				next = PageDevPaths
 			}

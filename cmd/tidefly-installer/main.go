@@ -76,8 +76,8 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.current = pages.NewEnvironment(m.cfg)
 		case pages.PageDevPaths:
 			m.current = pages.NewDevPaths(m.cfg)
-		case pages.PageCaddy:
-			m.current = pages.NewCaddy(m.cfg)
+		case pages.PageTraefik:
+			m.current = pages.NewTraefik(m.cfg)
 		case pages.PageExtras:
 			m.current = pages.NewExtras(m.cfg)
 		case pages.PageStart:
@@ -112,14 +112,14 @@ func mergeConfig(dst *pages.SetupConfig, src pages.SetupConfig) {
 	if src.Environment != "" {
 		dst.Environment = src.Environment
 	}
-	dst.CaddyEnabled = src.CaddyEnabled
-	if src.CaddyDomain != "" {
-		dst.CaddyDomain = src.CaddyDomain
+	dst.TraefikEnabled = src.TraefikEnabled
+	if src.TraefikDomain != "" {
+		dst.TraefikDomain = src.TraefikDomain
 	}
-	if src.CaddyEmail != "" {
-		dst.CaddyEmail = src.CaddyEmail
+	if src.TraefikEmail != "" {
+		dst.TraefikEmail = src.TraefikEmail
 	}
-	dst.CaddyStaging = src.CaddyStaging
+	dst.TraefikStaging = src.TraefikStaging
 	if src.DevPlanePath != "" {
 		dst.DevPlanePath = src.DevPlanePath
 	}
@@ -128,7 +128,6 @@ func mergeConfig(dst *pages.SetupConfig, src pages.SetupConfig) {
 	}
 	dst.HardenCrowdSec = src.HardenCrowdSec
 	dst.HardenFail2ban = src.HardenFail2ban
-	dst.HardenCoraza = src.HardenCoraza
 }
 
 // ── Uninstall ─────────────────────────────────────────────────────────────────
@@ -148,8 +147,7 @@ func runUninstall() {
 	logOK := func(msg string) { fmt.Printf("\033[32m[tidefly]\033[0m %s\n", msg) }
 	logWarn := func(msg string) { fmt.Printf("\033[33m[tidefly]\033[0m %s\n", msg) }
 
-	// ── 1. Compose down (core manifest + volumes) ─────────────────────────────
-	logInfo("Stopping core manifest via compose...")
+	logInfo("Stopping core services via compose...")
 	for _, cf := range []string{
 		filepath.Join(baseDir, "docker-compose.yaml"),
 		filepath.Join(baseDir, "docker-compose.dev.yaml"),
@@ -162,14 +160,12 @@ func runUninstall() {
 		}
 	}
 
-	// ── 2. Remove all user containers with tidefly labels ────────────────────
 	logInfo("Removing all Tidefly containers...")
 	containerIDs := listContainersByLabel(ctx, rt, "tidefly.service")
 	for _, id := range containerIDs {
 		_ = exec.CommandContext(ctx, rt, "rm", "-f", id).Run()
 	}
 
-	// ── 3. Remove all networks with tidefly_ prefix ───────────────────────────
 	logInfo("Removing all Tidefly networks...")
 	networks := listNetworksByPrefix(ctx, rt, "tidefly_")
 	for _, network := range networks {
@@ -178,17 +174,15 @@ func runUninstall() {
 		}
 	}
 
-	// ── 4. Remove Tidefly images ──────────────────────────────────────────────
 	logInfo("Removing Tidefly images...")
 	for _, img := range []string{
 		"tidefly/tidefly-plane:latest",
 		"tidefly/tidefly-ui:latest",
-		"tidefly/tidefly-caddy:latest",
+		"traefik:v3.3",
 	} {
 		_ = exec.CommandContext(ctx, rt, "rmi", "-f", img).Run()
 	}
 
-	// ── 5. Remove config directory ────────────────────────────────────────────
 	logInfo("Removing config directory...")
 	if err := os.RemoveAll(baseDir); err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "\033[31m[tidefly]\033[0m failed to remove %s: %v\n", baseDir, err)
@@ -198,7 +192,6 @@ func runUninstall() {
 	logOK("Uninstall complete — run tidefly-tui to install fresh.")
 }
 
-// listContainersByLabel returns container IDs that have a given label key.
 func listContainersByLabel(ctx context.Context, rt, label string) []string {
 	out, err := exec.CommandContext(ctx, rt, "ps", "-aq",
 		"--filter", "label="+label,
@@ -216,7 +209,6 @@ func listContainersByLabel(ctx context.Context, rt, label string) []string {
 	return ids
 }
 
-// listNetworksByPrefix returns all network names with the given prefix.
 func listNetworksByPrefix(ctx context.Context, rt, prefix string) []string {
 	out, err := exec.CommandContext(ctx, rt, "network", "ls",
 		"--format", `{"Name":"{{.Name}}"}`,
@@ -239,8 +231,6 @@ func listNetworksByPrefix(ctx context.Context, rt, prefix string) []string {
 	}
 	return networks
 }
-
-// ── Main ──────────────────────────────────────────────────────────────────────
 
 func main() {
 	if len(os.Args) > 1 {

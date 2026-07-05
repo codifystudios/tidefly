@@ -24,19 +24,14 @@ func NewExtras(cfg SetupConfig) *ExtrasModel {
 		cfg: cfg,
 		options: []extrasOption{
 			{
-				label:   "CrowdSec + Caddy Bouncer",
+				label:   "CrowdSec",
 				desc:    "Automatic IP blocking via community threat intelligence",
 				enabled: true,
 			},
 			{
 				label:   "Fail2ban",
-				desc:    "Blocks brute-force attacks on SSH and manifest",
+				desc:    "Blocks brute-force attacks on SSH and services",
 				enabled: true,
-			},
-			{
-				label:   "OWASP / Coraza WAF",
-				desc:    "Web application firewall via Coraza (built into Caddy)",
-				enabled: false,
 			},
 		},
 	}
@@ -61,7 +56,6 @@ func (m *ExtrasModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cfg := m.cfg
 			cfg.HardenCrowdSec = m.options[0].enabled
 			cfg.HardenFail2ban = m.options[1].enabled
-			cfg.HardenCoraza = m.options[2].enabled
 			return m, func() tea.Msg {
 				return NavigateTo{Page: PageStart, Config: cfg}
 			}
