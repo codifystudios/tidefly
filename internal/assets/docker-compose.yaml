@@ -32,6 +32,7 @@ services:
     command:
       - "--api.dashboard=true"
       - "--api.insecure=false"
+      - "--ping=true"
       - "--providers.http.endpoint=http://tidefly_backend:8181/api/v1/internal/traefik-config"
       - "--providers.http.pollInterval=5s"
       - "--entrypoints.web.address=:80"
@@ -50,13 +51,12 @@ services:
       - "--experimental.plugins.crowdsec-bouncer-traefik-plugin.version=v1.7.0-alpha"
       - "--experimental.plugins.coraza-http-wasm-traefik.moduleName=github.com/jcchavezs/coraza-http-wasm-traefik"
       - "--experimental.plugins.coraza-http-wasm-traefik.version=v0.3.0"
-
     healthcheck:
-      test: ["CMD", "traefik", "healthcheck"]
+      test: [ "CMD", "traefik", "healthcheck", "--ping" ]
       interval: 10s
       timeout: 3s
-      retries: 3
-      start_period: 10s
+      retries: 5
+      start_period: 60s
 
   backend:
     image: tidefly/tidefly-plane:latest
