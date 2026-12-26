@@ -1,0 +1,66 @@
+networks:
+  tidefly_internal:
+    name: tidefly_internal_dev
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: tidefly_postgres_data_dev
+
+services:
+  traefik:
+    image: traefik:v3.7
+    container_name: tidefly_traefik_dev
+    labels:
+      tidefly.internal: "true"
+      tidefly.role: "proxy"
+    restart: "no"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "80:80"
+      - "8080:8080"  # Traefik dashboard in dev (insecure)
+    networks:
+      - tidefly_internal
+    command:
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      - "--providers.http.endpoint=http://host.docker.internal:8181/api/v1/internal/traefik-config"
+      - "--providers.http.pollInterval=3s"
+      - "--entrypoints.web.address=:80"
+      - "--log.level=INFO"
+      - "--log.format=json"
+      - "--accesslog=true"
+      - "--accesslog.format=json"
+      - "--accesslog.fields.headers.defaultmode=drop"
+      - "--experimental.plugins.crowdsec-bouncer-traefik-plugin.moduleName=github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin"
+      - "--experimental.plugins.crowdsec-bouncer-traefik-plugin.version=v1.7.0-alpha"
+      - "--experimental.plugins.coraza-http-wasm-traefik.moduleName=github.com/jcchavezs/coraza-http-wasm-traefik"
+      - "--experimental.plugins.coraza-http-wasm-traefik.version=v0.3.0"
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: tidefly_postgres_dev
+    labels:
+      tidefly.internal: "true"
+    restart: "no"
+    ports:
+      - "127.0.0.1:5432:5432"
+    env_file:
+      - ./.env.dev
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - tidefly_internal
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-tidefly} -d ${POSTGRES_DB:-tidefly}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

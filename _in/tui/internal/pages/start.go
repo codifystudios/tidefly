@@ -1,0 +1,575 @@
+package pages
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/bubbles/key"
+	"github.com/charmbracelet/bubbles/spinner"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/tidefly-oss/tidefly-tui/internal/assets"
+	"github.com/tidefly-oss/tidefly-tui/internal/env"
+	"github.com/tidefly-oss/tidefly-tui/internal/styles"
+)
+
+const (
+	flagEnvFile   = "--env-file"
+	envTypePrefix = "ENV_TYPE="
+	cmdCompose    = "compose"
+)
+
+type startStepResult struct {
+	step int
+	err  error
+}
+
+type rollbackDone struct{ err error }
+
+type startStep struct {
+	label  string
+	done   bool
+	failed bool
+	errMsg string
+}
+
+type StartModel struct {
+	cfg            SetupConfig
+	spinner        spinner.Model
+	steps          []startStep
+	current        int
+	finished       bool
+	hasError       bool
+	rollingBack    bool
+	waitingForUser bool
+}
+
+func NewStart(cfg SetupConfig) *StartModel {
+	s := spinner.New()
+	s.Spinner = spinner.Dot
+	s.Style = lipgloss.NewStyle().Foreground(styles.Primary)
+	return &StartModel{cfg: cfg, spinner: s, steps: buildSteps(cfg)}
+}
+
+func buildSteps(cfg SetupConfig) []startStep {
+	if cfg.Environment == EnvDevelopmentLocal {
+		return []startStep{
+			{label: "Generating secrets"},
+			{label: "Writing assets"},
+			{label: "Writing environment config"},
+			{label: "Cleaning up existing containers"},
+			{label: "Starting Postgres + Traefik"},
+			{label: "Waiting for Postgres to be healthy"},
+			{label: "Waiting for backend — press enter when ready"},
+		}
+	}
+	steps := []startStep{
+		{label: "Pulling Docker images"},
+		{label: "Generating secrets"},
+		{label: "Writing assets"},
+		{label: "Writing environment config"},
+		{label: "Cleaning up existing containers"},
+	}
+	if cfg.HardenCrowdSec {
+		steps = append(steps, startStep{label: "Installing CrowdSec"})
+	}
+	if cfg.HardenFail2ban {
+		steps = append(steps, startStep{label: "Installing Fail2ban"})
+	}
+	steps = append(steps,
+		startStep{label: "Starting core services (Postgres, Traefik)"},
+		startStep{label: "Waiting for Postgres to be healthy"},
+		startStep{label: "Starting backend + dashboard"},
+		startStep{label: "Waiting for backend to be healthy"},
+	)
+	return steps
+}
+
+func (m *StartModel) Init() tea.Cmd {
+	return tea.Batch(
+		m.spinner.Tick,
+		func() tea.Msg {
+			time.Sleep(50 * time.Millisecond)
+			return startStepResult{step: -1}
+		},
+	)
+}
+
+func (m *StartModel) composePaths() (cf, envFile string) {
+	baseDir := env.PlaneDir()
+	if m.cfg.Environment == EnvProduction {
+		cf = filepath.Join(baseDir, "docker-compose.yaml")
+		envFile = filepath.Join(baseDir, ".env")
+	} else {
+		cf = filepath.Join(baseDir, "docker-compose.dev.yaml")
+		envFile = filepath.Join(baseDir, ".env.dev")
+	}
+	return
+}
+
+func (m *StartModel) rollback() tea.Cmd {
+	cf, envFile := m.composePaths()
+	rt := m.cfg.Runtime
+	if rt == "" {
+		rt = "docker"
+	}
+	return func() tea.Msg {
+		if _, err := os.Stat(envFile); err != nil {
+			return rollbackDone{}
+		}
+		args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "down", "--remove-orphans", "--volumes"}
+		cmd := exec.CommandContext(context.Background(), rt, args...)
+		cmd.Env = append(os.Environ(), envTypePrefix+m.cfg.Environment)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return rollbackDone{err: fmt.Errorf("rollback failed: %s", strings.TrimSpace(string(out)))}
+		}
+		return rollbackDone{}
+	}
+}
+
+func podmanEnv(cmd *exec.Cmd, rt, socketPath, environment string) *exec.Cmd {
+	cmd.Env = append(os.Environ(), envTypePrefix+environment)
+	if rt == runtimePodman {
+		sock := socketPath
+		if sock == "" {
+			sock = PodmanSocket
+		}
+		cmd.Env = append(cmd.Env, "DOCKER_HOST=unix://"+sock, "DOCKER_SOCK="+sock)
+	}
+	return cmd
+}
+
+func stepPullImages(rt string) error {
+	images := []string{
+		"tidefly/tidefly-plane:latest",
+		"tidefly/tidefly-ui:latest",
+		"traefik:v3.3",
+		"postgres:18-alpine",
+	}
+	for _, img := range images {
+		cmd := exec.CommandContext(context.Background(), rt, "pull", img)
+		out, e := cmd.CombinedOutput()
+		if e != nil {
+			return fmt.Errorf("failed to pull %s: %s", img, strings.TrimSpace(string(out)))
+		}
+	}
+	return nil
+}
+
+func stepGenerateSecrets(cfg SetupConfig, envFile string) (err error) {
+	if _, err := os.Stat(envFile); err == nil {
+		return nil
+	}
+
+	dir := filepath.Dir(envFile)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return fmt.Errorf("failed to create config dir: %w", err)
+	}
+
+	f, err := os.OpenFile(envFile, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("failed to create env file: %w", err)
+	}
+	defer func() {
+		if closeErr := f.Close(); closeErr != nil && err == nil {
+			err = closeErr
+		}
+	}()
+
+	secrets, err := generateSecrets(cfg.Environment)
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprint(f, secrets); err != nil {
+		return fmt.Errorf("failed to write secrets: %w", err)
+	}
+	return nil
+}
+
+func stepWriteAssets(cfg SetupConfig, _ string) error {
+	baseDir := env.PlaneDir()
+
+	if err := os.MkdirAll(baseDir, 0o750); err != nil {
+		return fmt.Errorf("failed to create config dir: %w", err)
+	}
+
+	var composeData []byte
+	var composeName string
+	if cfg.Environment == EnvProduction {
+		composeData = assets.ComposeProduction
+		composeName = "docker-compose.yaml"
+	} else {
+		composeData = assets.ComposeDev
+		composeName = "docker-compose.dev.yaml"
+	}
+	cf := filepath.Join(baseDir, composeName)
+	if err := os.WriteFile(cf, composeData, 0o640); err != nil {
+		return fmt.Errorf("failed to write compose file: %w", err)
+	}
+	return nil
+}
+
+func stepWriteEnv(cfg SetupConfig, rt, envFile string) error {
+	vars := map[string]string{
+		"RUNTIME_TYPE":   rt,
+		"RUNTIME_SOCKET": cfg.SocketPath,
+	}
+
+	if rt == "podman" {
+		vars["PODMAN_SOCK"] = cfg.SocketPath
+	} else {
+		vars["DOCKER_SOCK"] = cfg.SocketPath
+	}
+
+	if cfg.Environment == EnvDevelopmentLocal {
+		if err := patchEnvForLocal(envFile); err != nil {
+			return fmt.Errorf("failed to patch env for local dev: %w", err)
+		}
+	}
+
+	if cfg.TraefikEnabled {
+		vars["TRAEFIK_ENABLED"] = boolTrue
+		if !cfg.TraefikLater {
+			vars["TRAEFIK_BASE_DOMAIN"] = cfg.TraefikDomain
+			vars["TRAEFIK_ACME_EMAIL"] = cfg.TraefikEmail
+			vars["INSTANCE_URL"] = "https://dashboard." + cfg.TraefikDomain
+			if cfg.TraefikStaging {
+				vars["TRAEFIK_ACME_STAGING"] = boolTrue
+			}
+		}
+	} else {
+		vars["TRAEFIK_ENABLED"] = boolFalse
+	}
+
+	return writeEnvVars(envFile, vars)
+}
+
+func stepCleanup(cfg SetupConfig, rt, cf, envFile string) error {
+	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "down", "--remove-orphans"}
+	cmd := exec.CommandContext(context.Background(), rt, args...)
+	cmd.Env = append(os.Environ(), envTypePrefix+cfg.Environment)
+	out, e := cmd.CombinedOutput()
+	if e != nil &&
+		!strings.Contains(string(out), "no such file") &&
+		!strings.Contains(string(out), "does not exist") {
+		return fmt.Errorf("cleanup failed: %s", strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+func stepStartCore(cfg SetupConfig, rt, cf, envFile string) error {
+	if _, err := os.Stat(cf); err != nil {
+		return fmt.Errorf("compose file not found: %s", cf)
+	}
+	if _, err := os.Stat(envFile); err != nil {
+		return fmt.Errorf(".env not found: %s", envFile)
+	}
+	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "up", "-d", svcPostgres, "traefik"}
+	cmd := podmanEnv(exec.CommandContext(context.Background(), rt, args...), rt, cfg.SocketPath, cfg.Environment)
+	out, e := cmd.CombinedOutput()
+	if e != nil {
+		return fmt.Errorf("failed to start core services: %s", strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+func stepWaitHealthy(rt, container string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		out, e := exec.CommandContext(ctx, rt, "inspect", "--format", "{{.State.Health.Status}}", container).Output()
+		cancel()
+		if e == nil && strings.TrimSpace(string(out)) == "healthy" {
+			return nil
+		}
+		time.Sleep(2 * time.Second)
+	}
+	return fmt.Errorf("%s not healthy after %s", container, timeout)
+}
+
+func stepStartBackend(cfg SetupConfig, rt, cf, envFile string) error {
+	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "up", "-d", "backend", "ui"}
+	cmd := podmanEnv(exec.CommandContext(context.Background(), rt, args...), rt, cfg.SocketPath, cfg.Environment)
+	out, e := cmd.CombinedOutput()
+	if e != nil {
+		return fmt.Errorf("failed to start backend: %s", strings.TrimSpace(string(out)))
+	}
+	time.Sleep(3 * time.Second)
+	return nil
+}
+
+func (m *StartModel) runStep(step int) tea.Cmd {
+	cfg := m.cfg
+	rt := cfg.Runtime
+	if rt == "" {
+		rt = "docker"
+	}
+	cf, envFile := m.composePaths()
+	steps := buildSteps(cfg)
+	if step >= len(steps) {
+		return nil
+	}
+	label := steps[step].label
+
+	return func() tea.Msg {
+		var err error
+		switch {
+		case strings.HasPrefix(label, "Pulling"):
+			err = stepPullImages(rt)
+		case strings.HasPrefix(label, "Generating"):
+			err = stepGenerateSecrets(cfg, envFile)
+		case strings.HasPrefix(label, "Writing assets"):
+			err = stepWriteAssets(cfg, envFile)
+		case strings.HasPrefix(label, "Writing environment"):
+			err = stepWriteEnv(cfg, rt, envFile)
+		case strings.HasPrefix(label, "Cleaning up"):
+			err = stepCleanup(cfg, rt, cf, envFile)
+		case strings.HasPrefix(label, "Installing CrowdSec"):
+			err = stepInstallCrowdSec(cfg, envFile)
+		case strings.HasPrefix(label, "Installing Fail2ban"):
+			err = stepInstallFail2ban()
+		case strings.HasPrefix(label, "Starting Postgres"):
+			// Dev-local: only postgres + traefik
+			// Production: handled by stepStartCore
+			if cfg.Environment == EnvDevelopmentLocal {
+				err = stepStartInfra(cfg, rt, cf, envFile)
+			} else {
+				err = stepStartCore(cfg, rt, cf, envFile)
+			}
+		case strings.HasPrefix(label, "Starting core"):
+			err = stepStartCore(cfg, rt, cf, envFile)
+		case strings.HasPrefix(label, "Waiting for Postgres"):
+			container := "tidefly_postgres"
+			if cfg.Environment == EnvDevelopmentLocal {
+				container = "tidefly_postgres_dev"
+			}
+			err = stepWaitHealthy(rt, container, 90*time.Second)
+		case strings.HasPrefix(label, "Waiting for backend — press enter"):
+			// no-op: handled via waitingForUser + Enter key
+		case strings.HasPrefix(label, "Starting backend"):
+			err = stepStartBackend(cfg, rt, cf, envFile)
+		case strings.HasPrefix(label, "Waiting for backend"):
+			container := "tidefly_backend"
+			if cfg.Environment == EnvDevelopmentLocal {
+				container = "tidefly_backend_dev"
+			}
+			err = stepWaitHealthy(rt, container, 120*time.Second)
+		}
+		return startStepResult{step: step, err: err}
+	}
+}
+
+func (m *StartModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+
+	case rollbackDone:
+		m.rollingBack = false
+		if msg.err != nil {
+			m.steps[m.current].errMsg += fmt.Sprintf(" (rollback error: %v)", msg.err)
+		} else {
+			m.steps[m.current].errMsg += " — rollback complete, all containers stopped"
+		}
+		return m, nil
+
+	case startStepResult:
+		if msg.step == -1 {
+			return m, m.runStep(0)
+		}
+		if msg.err != nil {
+			m.steps[msg.step].failed = true
+			m.steps[msg.step].errMsg = msg.err.Error()
+			m.finished = true
+			m.hasError = true
+			m.rollingBack = true
+			return m, m.rollback()
+		}
+		if strings.HasPrefix(m.steps[msg.step].label, "Waiting for backend — press enter") {
+			m.waitingForUser = true
+			return m, nil
+		}
+		m.steps[msg.step].done = true
+		next := msg.step + 1
+		if next < len(m.steps) {
+			m.current = next
+			return m, m.runStep(next)
+		}
+		m.finished = true
+		return m, navigate(PageAdmin, m.cfg)
+
+	case spinner.TickMsg:
+		var cmd tea.Cmd
+		m.spinner, cmd = m.spinner.Update(msg)
+		return m, cmd
+
+	case tea.KeyMsg:
+		if m.waitingForUser && key.Matches(msg, keys.Enter) {
+			m.waitingForUser = false
+			m.steps[m.current].done = true
+			next := m.current + 1
+			if next < len(m.steps) {
+				m.current = next
+				return m, m.runStep(next)
+			}
+			m.finished = true
+			return m, navigate(PageAdmin, m.cfg)
+		}
+		if key.Matches(msg, keys.Quit) && !m.rollingBack && !m.waitingForUser {
+			return m, tea.Quit
+		}
+	}
+	return m, nil
+}
+
+func (m *StartModel) View() string {
+	header := lipgloss.JoinVertical(
+		lipgloss.Left,
+		styles.Title.Render("Setting up Tidefly"),
+		styles.Subtitle.Render(fmt.Sprintf("Environment: %s", m.cfg.Environment)),
+		"",
+	)
+
+	steps := ""
+	for i, step := range m.steps {
+		var icon string
+		switch {
+		case step.done:
+			icon = styles.StatusOK.Render("✓")
+		case step.failed:
+			icon = styles.StatusErr.Render("✗")
+		case i == m.current && !m.finished:
+			icon = m.spinner.View()
+		default:
+			icon = lipgloss.NewStyle().Foreground(styles.Muted).Render("○")
+		}
+		line := fmt.Sprintf("  %s  %s", icon, step.label)
+		if step.failed && step.errMsg != "" {
+			line += "\n" + lipgloss.NewStyle().
+				Foreground(styles.Danger).PaddingLeft(6).
+				Render(step.errMsg)
+		}
+		steps += line + "\n\n"
+	}
+
+	var help string
+	switch {
+	case m.waitingForUser:
+		help = "\n" + styles.StatusWarn.Render("⟳ Infra is ready — start your backend now:") + "\n" +
+			styles.Help.Render("  cd <tidefly-plane> && air") + "\n\n" +
+			styles.StatusOK.Render("press enter when backend is up  •  q to quit")
+	case m.rollingBack:
+		help = "\n" + styles.StatusWarn.Render("⟳ Rolling back — stopping all containers...") + "\n" +
+			styles.Help.Render("please wait...")
+	case m.hasError:
+		help = "\n" + styles.StatusErr.Render("✗ Setup failed — all containers have been stopped") + "\n" +
+			styles.Help.Render("fix the issue above and run tidefly-tui again  •  q to quit")
+	default:
+		help = styles.Help.Render("q to quit")
+	}
+
+	return styles.Frame(
+		termWidth, termHeight, lipgloss.JoinVertical(
+			lipgloss.Left,
+			header, steps, help,
+		),
+	)
+}
+
+func writeEnvVars(path string, vars map[string]string) error {
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := f.Close(); closeErr != nil && err == nil {
+			err = closeErr
+		}
+	}()
+
+	lines, updated, err := readAndUpdateLines(f, vars)
+	if err != nil {
+		return err
+	}
+
+	for k, v := range vars {
+		if !updated[k] {
+			lines = append(lines, k+"="+v)
+		}
+	}
+
+	return rewriteFile(f, lines)
+}
+
+func readAndUpdateLines(f *os.File, vars map[string]string) ([]string, map[string]bool, error) {
+	updated := make(map[string]bool)
+	var lines []string
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := replaceEnvLine(scanner.Text(), vars, updated)
+		lines = append(lines, line)
+	}
+	return lines, updated, scanner.Err()
+}
+
+func replaceEnvLine(line string, vars map[string]string, updated map[string]bool) string {
+	for k, v := range vars {
+		re := regexp.MustCompile(`(?i)^` + regexp.QuoteMeta(k) + `\s*=.*$`)
+		if re.MatchString(line) {
+			updated[k] = true
+			return k + "=" + v
+		}
+	}
+	return line
+}
+
+func rewriteFile(f *os.File, lines []string) error {
+	if err := f.Truncate(0); err != nil {
+		return err
+	}
+	if _, err := f.Seek(0, 0); err != nil {
+		return err
+	}
+	w := bufio.NewWriter(f)
+	for _, l := range lines {
+		if _, err := fmt.Fprintln(w, l); err != nil {
+			return err
+		}
+	}
+	return w.Flush()
+}
+
+// stepStartInfra starts postgres + traefik for dev-local mode.
+func stepStartInfra(cfg SetupConfig, rt, cf, envFile string) error {
+	if _, err := os.Stat(cf); err != nil {
+		return fmt.Errorf("compose file not found: %s", cf)
+	}
+	if _, err := os.Stat(envFile); err != nil {
+		return fmt.Errorf(".env not found: %s", envFile)
+	}
+	args := []string{cmdCompose, "-f", cf, flagEnvFile, envFile, "up", "-d", svcPostgres, "traefik"}
+	cmd := podmanEnv(exec.CommandContext(context.Background(), rt, args...), rt, cfg.SocketPath, cfg.Environment)
+	out, e := cmd.CombinedOutput()
+	if e != nil {
+		return fmt.Errorf("failed to start infra: %s", strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// patchEnvForLocal rewrites DATABASE_URL and disables Traefik for local dev.
+func patchEnvForLocal(envFile string) error {
+	data, err := os.ReadFile(envFile)
+	if err != nil {
+		return err
+	}
+	content := string(data)
+	content = strings.ReplaceAll(content, "@postgres:", "@localhost:")
+	content = strings.ReplaceAll(content, "TRAEFIK_ENABLED=true", "TRAEFIK_ENABLED=false")
+	return os.WriteFile(envFile, []byte(content), 0o600)
+}
