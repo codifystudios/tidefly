@@ -1,0 +1,209 @@
+<script lang="ts">
+import { HardDriveIcon, SearchIcon, Trash2Icon } from "@lucide/svelte";
+import { createMutation } from "@tanstack/svelte-query";
+import {
+	type ColumnDef,
+	type ColumnFiltersState,
+	getCoreRowModel,
+	getFilteredRowModel,
+} from "@tanstack/table-core";
+import { getContext } from "svelte";
+import { goto } from "$app/navigation";
+import type { Volume } from "$lib/api/v1/types";
+import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
+import { volumesApi } from "$lib/api/v1/volumes";
+import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
+import { Button } from "$lib/components/ui/button/index.js";
+import { createSvelteTable, FlexRender } from "$lib/components/ui/data-table/index.js";
+import * as Table from "$lib/components/ui/table/index.js";
+import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+import { auth } from "$lib/stores/auth.svelte";
+
+const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
+const isAdmin = $derived(auth.user?.role === "admin");
+
+let deletedNames = $state<Set<string>>(new Set());
+
+const deleteMutation = createMutation(() => ({
+	mutationFn: (name: string) => volumesApi.delete(name),
+	onSuccess: (_: unknown, name: string) => {
+		deletedNames = new Set([...deletedNames, name]);
+	},
+}));
+
+let globalFilter = $state("");
+let columnFilters = $state<ColumnFiltersState>([]);
+let usedBy = $state<Record<string, { id: string; name: string }[]>>({});
+let deleteTarget = $state<Volume | null>(null);
+
+const volumes = $derived((ctx.data?.volumes ?? []).filter((v) => !deletedNames.has(v.name)));
+const isPending = $derived(ctx.isPending);
+
+$effect(() => {
+	volumes.forEach((v) => {
+		if (usedBy[v.name] === undefined) fetchContainers(v.name);
+	});
+});
+
+async function fetchContainers(volumeName: string) {
+	try {
+		const res = await fetch(`/api/v1/volumes/${encodeURIComponent(volumeName)}/containers`);
+		usedBy[volumeName] = res.ok ? await res.json() : [];
+	} catch {
+		usedBy[volumeName] = [];
+	}
+}
+
+function formatDate(iso: string) {
+	return new Date(iso).toLocaleDateString("de-DE", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	});
+}
+
+const columns: ColumnDef<Volume>[] = [
+	{ accessorKey: "name", header: "Name" },
+	{ id: "usedBy", header: "Used by" },
+	{ accessorKey: "driver", header: "Driver" },
+	{ accessorKey: "mountpath", header: "Mountpath" },
+	{ accessorKey: "created_at", header: "Created" },
+	{ id: "actions", header: "Actions" },
+];
+
+const table = createSvelteTable({
+	get data() {
+		return volumes;
+	},
+	columns,
+	state: {
+		get globalFilter() {
+			return globalFilter;
+		},
+		get columnFilters() {
+			return columnFilters;
+		},
+	},
+	onGlobalFilterChange: (updater) => {
+		globalFilter = typeof updater === "function" ? updater(globalFilter) : updater;
+	},
+	onColumnFiltersChange: (updater) => {
+		columnFilters = typeof updater === "function" ? updater(columnFilters) : updater;
+	},
+	getCoreRowModel: getCoreRowModel(),
+	getFilteredRowModel: getFilteredRowModel(),
+	globalFilterFn: "includesString",
+});
+</script>
+
+<div class="space-y-4">
+  <div class="relative max-w-xs">
+    <SearchIcon class="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+    <input type="text" placeholder="Search volumes..." bind:value={globalFilter}
+           class="w-full pl-8 pr-3 py-1.5 text-sm bg-muted/50 border rounded-lg focus:outline-none focus:ring-1 focus:ring-ring" />
+  </div>
+
+  <div class="bg-card border rounded-xl overflow-hidden">
+    {#if isPending}
+      {#each Array(3) as _, i (i)}
+        <div class="px-4 py-3 border-b flex items-center gap-4 animate-pulse">
+          <div class="flex-1 space-y-1.5">
+            <div class="h-3.5 bg-muted rounded w-48"></div>
+            <div class="h-3 bg-muted rounded w-64"></div>
+          </div>
+        </div>
+      {/each}
+    {:else}
+      <Table.Root>
+        <Table.Header>
+          {#each table.getHeaderGroups() as hg (hg.id)}
+            <Table.Row class="border-b hover:bg-transparent">
+              {#each hg.headers as header (header.id)}
+                <Table.Head class="text-xs font-medium text-muted-foreground h-9 px-4">
+                  {#if !header.isPlaceholder}
+                    <FlexRender content={header.column.columnDef.header} context={header.getContext()} />
+                  {/if}
+                </Table.Head>
+              {/each}
+            </Table.Row>
+          {/each}
+        </Table.Header>
+        <Table.Body>
+          {#each table.getRowModel().rows as row (row.id)}
+            {@const v = row.original}
+            {@const containers = usedBy[v.name] ?? []}
+            <Table.Row class="border-b last:border-0 hover:bg-muted/30 group">
+              <Table.Cell class="px-4 py-3 font-mono text-sm font-medium">{v.name}</Table.Cell>
+              <Table.Cell class="px-4 py-3">
+                <div class="flex flex-wrap gap-1">
+                  {#if containers.length === 0}
+                    <span class="text-xs text-muted-foreground/50">—</span>
+                  {:else}
+                    {#each containers as ct}
+                      <button onclick={() => goto(`/dashboard/containers/${ct.id}`)}
+                              class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 transition-colors">
+                        {ct.name}
+                      </button>
+                    {/each}
+                  {/if}
+                </div>
+              </Table.Cell>
+              <Table.Cell class="px-4 py-3 text-xs text-muted-foreground">{v.driver}</Table.Cell>
+              <Table.Cell class="px-4 py-3 text-xs text-muted-foreground font-mono truncate max-w-48">{v.mountpath}</Table.Cell>
+              <Table.Cell class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{formatDate(v.created_at)}</Table.Cell>
+              <Table.Cell class="px-4 py-3">
+                {#if isAdmin}
+                  {#if containers.length > 0}
+                    <Tooltip.Root>
+                      <Tooltip.Trigger>
+                        <Button variant="ghost" size="icon" class="size-7 text-muted-foreground cursor-not-allowed" disabled>
+                          <Trash2Icon class="size-3" />
+                        </Button>
+                      </Tooltip.Trigger>
+                      <Tooltip.Content>In use by: {containers.map((c) => c.name).join(", ")}</Tooltip.Content>
+                    </Tooltip.Root>
+                  {:else}
+                    <Button variant="ghost" size="icon" class="size-7 text-destructive hover:text-destructive"
+                            onclick={() => (deleteTarget = v)}>
+                      <Trash2Icon class="size-3" />
+                    </Button>
+                  {/if}
+                {/if}
+              </Table.Cell>
+            </Table.Row>
+          {:else}
+            <Table.Row>
+              <Table.Cell colspan={columns.length} class="py-12 text-center">
+                <HardDriveIcon class="size-8 mx-auto mb-2 text-muted-foreground opacity-30" />
+                <p class="text-sm text-muted-foreground">No volumes found</p>
+              </Table.Cell>
+            </Table.Row>
+          {/each}
+        </Table.Body>
+      </Table.Root>
+    {/if}
+  </div>
+</div>
+
+<AlertDialog.Root open={deleteTarget !== null} onOpenChange={(o) => { if (!o) deleteTarget = null; }}>
+  <AlertDialog.Content>
+    <AlertDialog.Header>
+      <AlertDialog.Title>Delete volume "{deleteTarget?.name}"?</AlertDialog.Title>
+      <AlertDialog.Description>
+        All data stored in this volume will be <span class="font-medium text-destructive">permanently lost</span>. This action cannot be undone.
+      </AlertDialog.Description>
+    </AlertDialog.Header>
+    <AlertDialog.Footer>
+      <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+      <AlertDialog.Action
+              class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onclick={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget.name);
+          deleteTarget = null;
+        }}
+      >
+        Delete Volume
+      </AlertDialog.Action>
+    </AlertDialog.Footer>
+  </AlertDialog.Content>
+</AlertDialog.Root>
