@@ -74,6 +74,7 @@ jobs:
           build-args: |
             VERSION=${{ github.ref_name }}
             COMMIT=${{ github.sha }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp }}
 
   release:
     name: GitHub Release
@@ -98,14 +99,6 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           name: Tidefly ${{ github.ref_name }}
-          body: |
-            ## Installation
-
-            curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install.sh | bash
-
-            ## Docker
-
-            tidefly/tidefly-plane, tidefly/tidefly-ui, tidefly/tidefly-agent
           files: dist/*
           draft: true
           prerelease: ${{ contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') }}

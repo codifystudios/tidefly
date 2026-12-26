@@ -73,5 +73,6 @@ jobs:
           node-version: 24
       - run: npm install -g pnpm@12.30.1
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web run lint
       - run: pnpm --filter web run check
       - run: pnpm --filter web run build

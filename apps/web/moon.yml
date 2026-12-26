@@ -18,8 +18,6 @@ tasks:
 
   lint:
     command: 'pnpm run lint'
-    options:
-      runInCI: false
 
   format:
     command: 'pnpm run format'

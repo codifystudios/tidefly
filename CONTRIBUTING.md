@@ -1,4 +1,4 @@
-# Contributing to Tidefly Plane
+# Contributing to Tidefly
 
 Thanks for your interest in contributing!
 
