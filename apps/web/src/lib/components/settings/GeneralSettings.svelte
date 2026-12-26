@@ -1,59 +1,59 @@
 <script lang="ts">
-    import { GlobeIcon, RouteIcon, TriangleAlertIcon } from "@lucide/svelte";
-    import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
-    import { toast } from "svelte-sonner";
-    import { adminApi } from "$lib/api/v1/admin";
-    import { Button } from "$lib/components/ui/button/index.js";
-    import { Input } from "$lib/components/ui/input/index.js";
-    import { Label } from "$lib/components/ui/label/index.js";
-    import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+import { GlobeIcon, RouteIcon, TriangleAlertIcon } from "@lucide/svelte";
+import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
+import { toast } from "svelte-sonner";
+import { adminApi } from "$lib/api/v1/admin";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Input } from "$lib/components/ui/input/index.js";
+import { Label } from "$lib/components/ui/label/index.js";
+import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 
-    const qc = useQueryClient();
+const qc = useQueryClient();
 
-    const settingsQuery = createQuery(() => ({
-        queryKey: ["admin-settings"],
-        queryFn: () => adminApi.getSettings(),
-    }));
+const settingsQuery = createQuery(() => ({
+	queryKey: ["admin-settings"],
+	queryFn: () => adminApi.getSettings(),
+}));
 
-    const updateMutation = createMutation(() => ({
-        mutationFn: (data: Record<string, unknown>) => adminApi.updateSettings(data),
-        onSuccess: () => {
-            qc.invalidateQueries({ queryKey: ["admin-settings"] });
-            toast.success("Settings saved");
-        },
-        onError: () => toast.error("Failed to save settings"),
-    }));
+const updateMutation = createMutation(() => ({
+	mutationFn: (data: Record<string, unknown>) => adminApi.updateSettings(data),
+	onSuccess: () => {
+		qc.invalidateQueries({ queryKey: ["admin-settings"] });
+		toast.success("Settings saved");
+	},
+	onError: () => toast.error("Failed to save settings"),
+}));
 
-    const settings = $derived(settingsQuery.data ?? null);
+const settings = $derived(settingsQuery.data ?? null);
 
-    let instanceName = $state("");
-    let traefikBaseDomain = $state("");
-    let apiDocsEnabled = $state(false);
-    let traefikDashboardEnabled = $state(false);
+let instanceName = $state("");
+let traefikBaseDomain = $state("");
+let apiDocsEnabled = $state(false);
+let traefikDashboardEnabled = $state(false);
 
-    $effect(() => {
-        if (settings) {
-            instanceName = settings.instance_name ?? "";
-            traefikBaseDomain = settings.traefik_base_domain ?? "";
-            apiDocsEnabled = settings.api_docs_enabled ?? false;
-            traefikDashboardEnabled = settings.traefik_dashboard_enabled ?? false;
-        }
-    });
+$effect(() => {
+	if (settings) {
+		instanceName = settings.instance_name ?? "";
+		traefikBaseDomain = settings.traefik_base_domain ?? "";
+		apiDocsEnabled = settings.api_docs_enabled ?? false;
+		traefikDashboardEnabled = settings.traefik_dashboard_enabled ?? false;
+	}
+});
 
-    function save() {
-        updateMutation.mutate({
-            instance_name: instanceName,
-            traefik_base_domain: traefikBaseDomain,
-        });
-    }
+function save() {
+	updateMutation.mutate({
+		instance_name: instanceName,
+		traefik_base_domain: traefikBaseDomain,
+	});
+}
 
-    function saveApiDocs() {
-        updateMutation.mutate({ api_docs_enabled: apiDocsEnabled });
-    }
+function saveApiDocs() {
+	updateMutation.mutate({ api_docs_enabled: apiDocsEnabled });
+}
 
-    function saveTraefikDashboard() {
-        updateMutation.mutate({ traefik_dashboard_enabled: traefikDashboardEnabled });
-    }
+function saveTraefikDashboard() {
+	updateMutation.mutate({ traefik_dashboard_enabled: traefikDashboardEnabled });
+}
 </script>
 
 <div class="space-y-4">

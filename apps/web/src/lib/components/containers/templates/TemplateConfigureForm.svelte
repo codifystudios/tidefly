@@ -1,66 +1,65 @@
 <script lang="ts">
-    import { CheckIcon, CircleIcon, GlobeIcon } from "@lucide/svelte";
-    import type { ServiceTemplate, TemplateField } from "$lib/api/v1/types";
-    import type { Project } from "$lib/api/v1/types";
-    import PortInput from "$lib/components/containers/PortInput.svelte";
-    import { Button } from "$lib/components/ui/button";
-    import { auth } from "$lib/stores/auth.svelte.js";
+import { CheckIcon, CircleIcon, GlobeIcon } from "@lucide/svelte";
+import type { Project, ServiceTemplate, TemplateField } from "$lib/api/v1/types";
+import PortInput from "$lib/components/containers/PortInput.svelte";
+import { Button } from "$lib/components/ui/button";
+import { auth } from "$lib/stores/auth.svelte.js";
 
-    type Props = {
-        selected: ServiceTemplate;
-        selectedVersion: string;
-        fields: Record<string, string>;
-        expose: boolean;
-        projectId: string;
-        projects: Project[];
-        isPendingProjects: boolean;
-        deployError: string | null;
-        isValid: boolean;
-        onVersionChange: (v: string) => void;
-        onFieldChange: (key: string, value: string) => void;
-        onExposeToggle: () => void;
-        onProjectChange: (id: string) => void;
-        onBack: () => void;
-        onDeploy: () => void;
-    };
+type Props = {
+	selected: ServiceTemplate;
+	selectedVersion: string;
+	fields: Record<string, string>;
+	expose: boolean;
+	projectId: string;
+	projects: Project[];
+	isPendingProjects: boolean;
+	deployError: string | null;
+	isValid: boolean;
+	onVersionChange: (v: string) => void;
+	onFieldChange: (key: string, value: string) => void;
+	onExposeToggle: () => void;
+	onProjectChange: (id: string) => void;
+	onBack: () => void;
+	onDeploy: () => void;
+};
 
-    let {
-        selected,
-        selectedVersion,
-        fields,
-        expose,
-        projectId,
-        projects,
-        isPendingProjects,
-        deployError,
-        isValid,
-        onVersionChange,
-        onFieldChange,
-        onExposeToggle,
-        onProjectChange,
-        onBack,
-        onDeploy,
-    }: Props = $props();
+let {
+	selected,
+	selectedVersion,
+	fields,
+	expose,
+	projectId,
+	projects,
+	isPendingProjects,
+	deployError,
+	isValid,
+	onVersionChange,
+	onFieldChange,
+	onExposeToggle,
+	onProjectChange,
+	onBack,
+	onDeploy,
+}: Props = $props();
 
-    const isAdmin = $derived(auth.user?.role === "admin");
+const isAdmin = $derived(auth.user?.role === "admin");
 
-    const exposeFields = $derived(
-        (selected.fields ?? []).filter(
-            (f: TemplateField) => f.type !== "credential" && (f.key === "domain" || f.key === "port")
-        )
-    );
+const exposeFields = $derived(
+	(selected.fields ?? []).filter(
+		(f: TemplateField) => f.type !== "credential" && (f.key === "domain" || f.key === "port")
+	)
+);
 
-    const otherFields = $derived(
-        (selected.fields ?? []).filter(
-            (f: TemplateField) =>
-                f.type !== "credential" &&
-                f.key !== "domain" &&
-                f.key !== "port" &&
-                (!f.depends_on || fields[f.depends_on] === "true")
-        )
-    );
+const otherFields = $derived(
+	(selected.fields ?? []).filter(
+		(f: TemplateField) =>
+			f.type !== "credential" &&
+			f.key !== "domain" &&
+			f.key !== "port" &&
+			(!f.depends_on || fields[f.depends_on] === "true")
+	)
+);
 
-    const selectedProject = $derived(projects.find((p) => p.id === projectId));
+const selectedProject = $derived(projects.find((p) => p.id === projectId));
 </script>
 
 <div class="space-y-4">

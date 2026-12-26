@@ -1,62 +1,62 @@
 <script lang="ts">
-    import { DatabaseIcon, LoaderIcon, SearchIcon, ChevronRightIcon } from "@lucide/svelte";
-    import type { TemplateSummary } from "$lib/api/v1/types";
+import { ChevronRightIcon, DatabaseIcon, LoaderIcon, SearchIcon } from "@lucide/svelte";
+import type { TemplateSummary } from "$lib/api/v1/types";
 
-    type Props = {
-        summaries: TemplateSummary[];
-        loading: boolean;
-        onSelect: (slug: string) => void;
-    };
+type Props = {
+	summaries: TemplateSummary[];
+	loading: boolean;
+	onSelect: (slug: string) => void;
+};
 
-    let { summaries, loading, onSelect }: Props = $props();
+let { summaries, loading, onSelect }: Props = $props();
 
-    let search = $state("");
-    let activeCategory = $state<string | null>(null);
+let search = $state("");
+let activeCategory = $state<string | null>(null);
 
-    const categories = $derived([...new Set(summaries.map((t) => t.category))].sort());
+const categories = $derived([...new Set(summaries.map((t) => t.category))].sort());
 
-    const filtered = $derived(
-        summaries.filter((t) => {
-            const matchesCategory = !activeCategory || t.category === activeCategory;
-            const q = search.toLowerCase();
-            const matchesSearch =
-                !q ||
-                t.name.toLowerCase().includes(q) ||
-                t.description.toLowerCase().includes(q) ||
-                (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q));
-            return matchesCategory && matchesSearch;
-        })
-    );
+const filtered = $derived(
+	summaries.filter((t) => {
+		const matchesCategory = !activeCategory || t.category === activeCategory;
+		const q = search.toLowerCase();
+		const matchesSearch =
+			!q ||
+			t.name.toLowerCase().includes(q) ||
+			t.description.toLowerCase().includes(q) ||
+			(t.tags ?? []).some((tag) => tag.toLowerCase().includes(q));
+		return matchesCategory && matchesSearch;
+	})
+);
 
-    const grouped = $derived(
-        filtered.reduce<Record<string, TemplateSummary[]>>((acc, t) => {
-            if (!acc[t.category]) acc[t.category] = [];
-            acc[t.category].push(t);
-            return acc;
-        }, {})
-    );
+const grouped = $derived(
+	filtered.reduce<Record<string, TemplateSummary[]>>((acc, t) => {
+		if (!acc[t.category]) acc[t.category] = [];
+		acc[t.category].push(t);
+		return acc;
+	}, {})
+);
 
-    const categoryColor: Record<string, string> = {
-        database: "bg-blue-500/10 text-blue-500",
-        cache: "bg-orange-500/10 text-orange-500",
-        messaging: "bg-purple-500/10 text-purple-500",
-        devtools: "bg-green-500/10 text-green-500",
-        utilities: "bg-green-500/10 text-green-500",
-        automation: "bg-pink-500/10 text-pink-500",
-        monitoring: "bg-yellow-500/10 text-yellow-500",
-        auth: "bg-red-500/10 text-red-500",
-    };
+const categoryColor: Record<string, string> = {
+	database: "bg-blue-500/10 text-blue-500",
+	cache: "bg-orange-500/10 text-orange-500",
+	messaging: "bg-purple-500/10 text-purple-500",
+	devtools: "bg-green-500/10 text-green-500",
+	utilities: "bg-green-500/10 text-green-500",
+	automation: "bg-pink-500/10 text-pink-500",
+	monitoring: "bg-yellow-500/10 text-yellow-500",
+	auth: "bg-red-500/10 text-red-500",
+};
 
-    const categoryLabel: Record<string, string> = {
-        database: "Databases",
-        cache: "Caches",
-        messaging: "Messaging",
-        devtools: "Dev Tools",
-        utilities: "Utilities",
-        automation: "Automation",
-        monitoring: "Monitoring",
-        auth: "Auth",
-    };
+const categoryLabel: Record<string, string> = {
+	database: "Databases",
+	cache: "Caches",
+	messaging: "Messaging",
+	devtools: "Dev Tools",
+	utilities: "Utilities",
+	automation: "Automation",
+	monitoring: "Monitoring",
+	auth: "Auth",
+};
 </script>
 
 <div class="space-y-4">

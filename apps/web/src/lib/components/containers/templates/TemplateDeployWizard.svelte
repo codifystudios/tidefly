@@ -1,128 +1,128 @@
 <script lang="ts">
-    import { CheckIcon, CopyIcon, LoaderIcon } from "@lucide/svelte";
-    import { useQueryClient } from "@tanstack/svelte-query";
-    import { getContext } from "svelte";
-    import { goto } from "$app/navigation";
-    import { ApiError } from "$lib/api/client";
-    import { servicesApi } from "$lib/api/v1/manifest";
-    import { templatesApi } from "$lib/api/v1/templates";
-    import type { ServiceTemplate, TemplateField, TemplateSummary } from "$lib/api/v1/types";
-    import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
-    import { Button } from "$lib/components/ui/button";
-    import { auth } from "$lib/stores/auth.svelte.js";
-    import { wsStore } from "$lib/stores/ws.svelte.js";
-    import TemplateConfigureForm from "./TemplateConfigureForm.svelte";
-    import TemplatePicker from "./TemplatePicker.svelte";
+import { CheckIcon, CopyIcon, LoaderIcon } from "@lucide/svelte";
+import { useQueryClient } from "@tanstack/svelte-query";
+import { getContext } from "svelte";
+import { goto } from "$app/navigation";
+import { ApiError } from "$lib/api/client";
+import { servicesApi } from "$lib/api/v1/manifest";
+import { templatesApi } from "$lib/api/v1/templates";
+import type { ServiceTemplate, TemplateField, TemplateSummary } from "$lib/api/v1/types";
+import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
+import { Button } from "$lib/components/ui/button";
+import { auth } from "$lib/stores/auth.svelte.js";
+import { wsStore } from "$lib/stores/ws.svelte.js";
+import TemplateConfigureForm from "./TemplateConfigureForm.svelte";
+import TemplatePicker from "./TemplatePicker.svelte";
 
-    let { summaries }: { summaries: TemplateSummary[] } = $props();
+let { summaries }: { summaries: TemplateSummary[] } = $props();
 
-    const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
-    const qc = useQueryClient();
+const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
+const qc = useQueryClient();
 
-    const isAdmin = $derived(auth.user?.role === "admin");
-    const allProjects = $derived(ctx.data?.projects ?? []);
-    const visibleProjects = $derived(
-        isAdmin ? allProjects : allProjects.filter((p) => auth.projectIds.includes(p.id))
-    );
+const isAdmin = $derived(auth.user?.role === "admin");
+const allProjects = $derived(ctx.data?.projects ?? []);
+const visibleProjects = $derived(
+	isAdmin ? allProjects : allProjects.filter((p) => auth.projectIds.includes(p.id))
+);
 
-    type Step = "pick" | "configure" | "deploying" | "done";
-    let step = $state<Step>("pick");
-    let selected = $state<ServiceTemplate | null>(null);
-    let selectedVersion = $state("");
-    let loadingDetail = $state(false);
-    let projectId = $state("");
-    let fields = $state<Record<string, string>>({});
-    let deployError = $state<string | null>(null);
-    let deployedName = $state<string | null>(null);
-    let deployedUrl = $state<string | null>(null);
-    let credentials = $state<Record<string, string>>({});
-    let copiedKey = $state<string | null>(null);
-    let expose = $state(false);
+type Step = "pick" | "configure" | "deploying" | "done";
+let step = $state<Step>("pick");
+let selected = $state<ServiceTemplate | null>(null);
+let selectedVersion = $state("");
+let loadingDetail = $state(false);
+let projectId = $state("");
+let fields = $state<Record<string, string>>({});
+let deployError = $state<string | null>(null);
+let deployedName = $state<string | null>(null);
+let deployedUrl = $state<string | null>(null);
+let credentials = $state<Record<string, string>>({});
+let copiedKey = $state<string | null>(null);
+let expose = $state(false);
 
-    $effect(() => {
-        if (projectId === "" && visibleProjects.length === 1) {
-            projectId = visibleProjects[0].id;
-        }
-    });
+$effect(() => {
+	if (projectId === "" && visibleProjects.length === 1) {
+		projectId = visibleProjects[0].id;
+	}
+});
 
-    const isValid = $derived(
-        selected !== null &&
-        projectId !== "" &&
-        (selected.fields ?? [])
-            .filter(
-                (f: TemplateField) =>
-                    f.type !== "credential" &&
-                    f.key !== "domain" &&
-                    f.key !== "port" &&
-                    (!f.depends_on || fields[f.depends_on] === "true")
-            )
-            .every((f: TemplateField) => !f.required || String(fields[f.key] ?? "").trim() !== "") &&
-        (!expose ||
-            (selected.fields ?? [])
-                .filter((f: TemplateField) => f.key === "domain" || f.key === "port")
-                .every((f: TemplateField) => !f.required || String(fields[f.key] ?? "").trim() !== ""))
-    );
+const isValid = $derived(
+	selected !== null &&
+		projectId !== "" &&
+		(selected.fields ?? [])
+			.filter(
+				(f: TemplateField) =>
+					f.type !== "credential" &&
+					f.key !== "domain" &&
+					f.key !== "port" &&
+					(!f.depends_on || fields[f.depends_on] === "true")
+			)
+			.every((f: TemplateField) => !f.required || String(fields[f.key] ?? "").trim() !== "") &&
+		(!expose ||
+			(selected.fields ?? [])
+				.filter((f: TemplateField) => f.key === "domain" || f.key === "port")
+				.every((f: TemplateField) => !f.required || String(fields[f.key] ?? "").trim() !== ""))
+);
 
-    const selectedProject = $derived(visibleProjects.find((p) => p.id === projectId));
+const selectedProject = $derived(visibleProjects.find((p) => p.id === projectId));
 
-    async function selectTemplate(slug: string) {
-        loadingDetail = true;
-        try {
-            selected = await templatesApi.get(slug);
-            selectedVersion = selected.default_version ?? selected.versions?.[0] ?? "latest";
-            fields = Object.fromEntries(
-                (selected.fields ?? [])
-                    .filter((f: TemplateField) => f.type !== "credential")
-                    .map((f: TemplateField) => [f.key, String(f.default ?? "")])
-            );
-            step = "configure";
-        } catch (e) {
-            console.error(e);
-        } finally {
-            loadingDetail = false;
-        }
-    }
+async function selectTemplate(slug: string) {
+	loadingDetail = true;
+	try {
+		selected = await templatesApi.get(slug);
+		selectedVersion = selected.default_version ?? selected.versions?.[0] ?? "latest";
+		fields = Object.fromEntries(
+			(selected.fields ?? [])
+				.filter((f: TemplateField) => f.type !== "credential")
+				.map((f: TemplateField) => [f.key, String(f.default ?? "")])
+		);
+		step = "configure";
+	} catch (e) {
+		console.error(e);
+	} finally {
+		loadingDetail = false;
+	}
+}
 
-    async function deploy() {
-        if (!selected || !isValid) return;
-        step = "deploying";
-        deployError = null;
-        wsStore.setDeployDoneCallback(() => {
-            goto("/dashboard/containers");
-        });
-        try {
-            const result = await servicesApi.createFromTemplate({
-                slug: selected.slug,
-                version: selectedVersion,
-                fields,
-                project_id: projectId,
-                expose,
-            });
-            credentials = result.credentials ?? {};
-            deployedName = selected.name;
-            step = "done";
-        } catch (e) {
-            deployError = e instanceof ApiError ? e.message : "Deploy failed";
-            step = "configure";
-            wsStore.setDeployDoneCallback(null);
-        }
-    }
+async function deploy() {
+	if (!selected || !isValid) return;
+	step = "deploying";
+	deployError = null;
+	wsStore.setDeployDoneCallback(() => {
+		goto("/dashboard/containers");
+	});
+	try {
+		const result = await servicesApi.createFromTemplate({
+			slug: selected.slug,
+			version: selectedVersion,
+			fields,
+			project_id: projectId,
+			expose,
+		});
+		credentials = result.credentials ?? {};
+		deployedName = selected.name;
+		step = "done";
+	} catch (e) {
+		deployError = e instanceof ApiError ? e.message : "Deploy failed";
+		step = "configure";
+		wsStore.setDeployDoneCallback(null);
+	}
+}
 
-    async function copyToClipboard(value: string, key: string) {
-        await navigator.clipboard.writeText(value);
-        copiedKey = key;
-        setTimeout(() => (copiedKey = null), 2000);
-    }
+async function copyToClipboard(value: string, key: string) {
+	await navigator.clipboard.writeText(value);
+	copiedKey = key;
+	setTimeout(() => (copiedKey = null), 2000);
+}
 
-    function reset() {
-        step = "pick";
-        selected = null;
-        fields = {};
-        credentials = {};
-        deployedName = null;
-        deployedUrl = null;
-        expose = false;
-    }
+function reset() {
+	step = "pick";
+	selected = null;
+	fields = {};
+	credentials = {};
+	deployedName = null;
+	deployedUrl = null;
+	expose = false;
+}
 </script>
 
 <div class="w-full {step !== 'pick' ? 'max-w-2xl mx-auto' : ''} space-y-4">

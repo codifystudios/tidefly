@@ -53,7 +53,6 @@ export interface SystemSettings {
 	traefik_base_domain: string;
 	api_docs_enabled: boolean;
 	traefik_dashboard_enabled: boolean;
-
 }
 
 export interface UpdateSettingsRequest {
