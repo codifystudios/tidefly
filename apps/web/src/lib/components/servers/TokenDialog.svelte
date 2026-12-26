@@ -55,7 +55,7 @@ function close() {
 
 const installCmd = $derived(
 	createdToken
-		? `curl -fsSL https://raw.githubusercontent.com/tidefly-oss/tidefly-agent/main/scripts/install.sh | sudo PLANE_TOKEN=${createdToken} PLANE_ENDPOINT=YOUR_PLANE_HOST:7443 sh`
+		? `curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh | sudo PLANE_TOKEN=${createdToken} PLANE_ENDPOINT=YOUR_PLANE_HOST:7443 sh`
 		: ""
 );
 

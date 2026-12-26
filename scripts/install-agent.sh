@@ -4,7 +4,7 @@
 # Supports: Docker, Podman (rootful + rootless)
 # =============================================================================
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/tidefly-oss/tidefly-agent/main/scripts/install.sh \
+#   curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh \
 #     | PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=plane.example.com:7443 sh
 # =============================================================================
 set -eu

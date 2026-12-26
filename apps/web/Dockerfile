@@ -1,39 +1,26 @@
-# =============================================================================
-# Build Stage
-# =============================================================================
-FROM node:24-alpine AS builder
+FROM node:24-alpine AS base
 WORKDIR /app
+RUN npm install -g pnpm@12.30.1
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json apps/web/
 
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,id=tidefly-ui-npm,target=/root/.npm \
-    npm ci --prefer-offline
-
-COPY . .
-
+FROM base AS builder
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY apps/web apps/web
 ARG VERSION=dev
 ENV PUBLIC_VERSION=${VERSION}
+RUN pnpm --filter web run prepare && pnpm --filter web run build
 
-RUN --mount=type=cache,id=tidefly-ui-vite,target=/app/node_modules/.vite \
-    npm run build
-
-# =============================================================================
-# Runtime Stage
-# =============================================================================
-FROM node:24-alpine AS runtime
-WORKDIR /app
-
-# Only production deps — skips all devDependencies (~80% smaller node_modules)
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,id=tidefly-ui-npm,target=/root/.npm \
-    npm ci --omit=dev --prefer-offline --ignore-scripts
-
-COPY --from=builder /app/build ./build
+FROM base AS runtime
+RUN pnpm install --frozen-lockfile --prod --ignore-scripts
+COPY --from=builder /app/apps/web/build ./apps/web/build
+WORKDIR /app/apps/web
 
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="tidefly-ui" \
       org.opencontainers.image.description="Tidefly Dashboard" \
       org.opencontainers.image.version="${VERSION}" \
-      org.opencontainers.image.source="https://github.com/tidefly-oss/tidefly-ui" \
+      org.opencontainers.image.source="https://github.com/codifystudios/tidefly" \
       org.opencontainers.image.licenses="AGPL-3.0"
 
 ENV NODE_ENV=production \

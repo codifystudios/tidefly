@@ -1,0 +1,103 @@
+language: go
+
+fileGroups:
+  backend:
+    - 'cmd/**/*'
+    - 'internal/**/*'
+    - 'go.mod'
+    - 'go.sum'
+
+tasks:
+  dev:
+    script: |
+      set -a
+      . "$HOME/.local/share/tidefly-plane/.env.dev"
+      set +a
+      go run github.com/google/wire/cmd/wire@v0.7.0 ./internal/plane/bootstrap
+      go run github.com/air-verse/air@latest
+    options:
+      cache: false
+      persistent: true
+      runInCI: false
+
+  dev-agent:
+    command: 'go run ./cmd/tidefly-agent'
+    env:
+      LOG_LEVEL: 'debug'
+    options:
+      cache: false
+      persistent: true
+      runInCI: false
+
+  setup:
+    command: 'go run ./cmd/tidefly-installer'
+    options:
+      cache: false
+      interactive: true
+      runInCI: false
+
+  uninstall:
+    command: 'go run ./cmd/tidefly-installer uninstall'
+    options:
+      cache: false
+      interactive: true
+      runInCI: false
+
+  wire:
+    command: 'go run github.com/google/wire/cmd/wire@v0.7.0 ./internal/plane/bootstrap'
+    options:
+      cache: false
+      runInCI: false
+
+  proto:
+    command: 'bash scripts/gen-proto.sh'
+    options:
+      cache: false
+      runInCI: false
+
+  build:
+    script: |
+      mkdir -p bin
+      ver=$(git describe --tags --always --dirty 2>/dev/null || echo dev)
+      pkg=github.com/codifystudios/tidefly/internal/plane/platform/version
+      CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X $pkg.Version=$ver" -o bin/tidefly-plane ./cmd/tidefly-plane
+      CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$ver" -o bin/tidefly-agent ./cmd/tidefly-agent
+      CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/tidefly-tui ./cmd/tidefly-installer
+    inputs:
+      - '@group(backend)'
+    outputs:
+      - 'bin'
+
+  test:
+    command: 'go test ./...'
+    inputs:
+      - '@group(backend)'
+
+  lint:
+    command: 'golangci-lint run ./...'
+    inputs:
+      - '@group(backend)'
+      - '.golangci.yaml'
+
+  format:
+    command: 'go fmt ./...'
+    options:
+      cache: false
+
+  docker-plane:
+    command: 'docker build -f deploy/plane.Dockerfile -t tidefly/tidefly-plane:dev .'
+    options:
+      cache: false
+      runInCI: false
+
+  docker-agent:
+    command: 'docker build -f deploy/agent.Dockerfile -t tidefly/tidefly-agent:dev .'
+    options:
+      cache: false
+      runInCI: false
+
+  docker-web:
+    command: 'docker build -f apps/web/Dockerfile -t tidefly/tidefly-ui:dev .'
+    options:
+      cache: false
+      runInCI: false

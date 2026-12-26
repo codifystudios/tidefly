@@ -1,7 +1,7 @@
 # =============================================================================
 # Build Stage
 # =============================================================================
-FROM golang:1.26-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache git ca-certificates tzdata
 
@@ -16,7 +16,7 @@ RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
 # Wire installieren
 RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
     --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
-    go install github.com/google/wire/cmd/wire@latest
+    go install github.com/google/wire/cmd/wire@v0.7.0
 
 COPY . .
 
@@ -27,15 +27,15 @@ ARG BUILD_DATE=unknown
 # Wire + main binary
 RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
     --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
-    wire ./internal/bootstrap/ && \
+    wire ./internal/plane/bootstrap/ && \
     mkdir -p /out && \
     CGO_ENABLED=0 GOOS=linux \
     go build \
       -trimpath \
       -ldflags="-s -w \
-        -X github.com/tidefly-oss/tidefly-plane/internal/platform/version.Version=${VERSION} \
-        -X github.com/tidefly-oss/tidefly-plane/internal/platform/version.Commit=${COMMIT} \
-        -X github.com/tidefly-oss/tidefly-plane/internal/platform/version.BuildDate=${BUILD_DATE}" \
+        -X github.com/codifystudios/tidefly/internal/plane/platform/version.Version=${VERSION} \
+        -X github.com/codifystudios/tidefly/internal/plane/platform/version.Commit=${COMMIT} \
+        -X github.com/codifystudios/tidefly/internal/plane/platform/version.BuildDate=${BUILD_DATE}" \
       -o /out/tidefly-plane \
       ./cmd/tidefly-plane
 
@@ -69,7 +69,7 @@ LABEL org.opencontainers.image.title="tidefly-plane" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
-      org.opencontainers.image.source="https://github.com/tidefly-oss/tidefly-plane" \
+      org.opencontainers.image.source="https://github.com/codifystudios/tidefly" \
       org.opencontainers.image.licenses="AGPL-3.0"
 
 EXPOSE 8181 7443

@@ -1,11 +1,11 @@
 # tidefly-agent
 
-Worker agent for [Tidefly](https://github.com/tidefly-oss/tidefly-plane) — connects to the Plane via gRPC mTLS and manages containers on remote servers.
+Worker agent for [Tidefly](https://github.com/codifystudios/tidefly) — connects to the Plane via gRPC mTLS and manages containers on remote servers.
 
 ## Quick Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tidefly-oss/tidefly-agent/main/scripts/install.sh | \
+curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh | \
   PLANE_TOKEN=tfy_reg_xxx \
   PLANE_ENDPOINT=plane.example.com:7443 \
   sh
@@ -53,17 +53,9 @@ docker logs -f tidefly-agent
 ## Development
 
 ```bash
-# Run locally (requires .env in project root)
-task run
-
-# Build binary
-task build
-
-# Cross-compile all platforms
-task build-all
-
-# Lint
-task lint
+moon run backend:dev-agent
+moon run backend:build
+moon run backend:docker-agent
 ```
 
 ## Architecture
@@ -79,4 +71,4 @@ Tidefly Plane ──gRPC mTLS──► tidefly-agent
 
 ## License
 
-AGPLv3 — see [LICENSE](LICENSE)
+AGPLv3 — see [LICENSE](../LICENSE)

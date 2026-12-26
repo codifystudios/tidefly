@@ -12,7 +12,7 @@ During the alpha/beta phase, only the latest release receives security fixes.
 
 **Please do NOT report security vulnerabilities via GitHub Issues.**
 
-Report vulnerabilities via [GitHub Private Security Advisories](https://github.com/tidefly-oss/tidefly-plane/security/advisories/new).
+Report vulnerabilities via [GitHub Private Security Advisories](https://github.com/codifystudios/tidefly/security/advisories/new).
 
 Include:
 - Description of the vulnerability

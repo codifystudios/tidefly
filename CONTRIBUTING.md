@@ -6,77 +6,42 @@ Thanks for your interest in contributing!
 
 ### Prerequisites
 
-- Go 1.26+
-- Docker (and optionally Podman — always test with both runtimes)
-- [Task](https://taskfile.dev) (`go install github.com/go-task/task/v3/cmd/task@latest`)
-- [Wire](https://github.com/google/wire) (`go install github.com/google/wire/cmd/wire@latest`)
-- [Air](https://github.com/air-verse/air) (`go install github.com/air-verse/air@latest`)
-- [protoc](https://grpc.io/docs/protoc-installation/) + Go plugins (only needed when modifying the agent gRPC protocol)
-```bash
-go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
-go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
-```
+- The toolchain pinned in `.prototools` (Go, Node, pnpm, moon)
+- Docker and Podman, test with both
+- golangci-lint
+- protoc with `protoc-gen-go` and `protoc-gen-go-grpc`, only for protocol changes
 
 ### Setup
 ```bash
-git clone https://github.com/tidefly-oss/tidefly-plane
-cd tidefly-plane
-task setup        # creates manifest/development/.env and generates secrets
-task dev:up       # starts Postgres, Redis, Caddy
-task dev          # starts backend with hot reload (runs wire first)
+git clone https://github.com/codifystudios/tidefly
+cd tidefly
+pnpm install
+moon run backend:setup   # installer: starts services, writes the dev environment
+moon run backend:dev     # plane with hot reload
+moon run web:dev         # dashboard
 ```
 
 ## Development Workflow
 ```bash
-task wire         # regenerate Wire DI bindings after changing providers
-task test         # run all tests
-task lint         # run golangci-lint
-task tidy         # go mod tidy
+moon run backend:wire    # after changing providers
+moon run :test
+moon run :lint
+moon run :build
 ```
 
 ### Modifying the Agent Protocol
 
-If you change `internal/api/v1/proto/agent/agent.proto`, regenerate the Go bindings:
-```bash
-bash scripts/gen-proto.sh
-```
-
-Commit the generated `*.pb.go` and `*_grpc.pb.go` files alongside your proto changes.
+After changing `internal/proto/agent.proto`, run `moon run backend:proto` and commit the generated files.
 
 ## Project Structure
 ```
-cmd/tidefly-plane/        entry point
-internal/
-  api/
-    v1/                   route registration per domain
-    v1/proto/agent/       gRPC protobuf definitions + generated code
-    adapter/              Echo v5 ↔ Huma adapter
-    middleware/           Echo & Huma middleware
-    shared/               shared helpers (Op() factory)
-  bootstrap/              Wire DI providers + wire_gen.go
-  ca/                     internal mTLS certificate authority
-  config/                 environment config + validation
-  jobs/                   asynq background jobs
-  logger/                 structured slog wrapper
-  metrics/                Prometheus registry
-  models/                 GORM models
-  services/
-    agent/                gRPC server + worker registry + client
-    caddy/                Caddy Admin API client
-    git/                  Git integration service
-    logwatcher/           container log streaming
-    notifications/        notification service
-    notifier/             external notification delivery (Slack, Discord, SMTP)
-    runtime/              Docker/Podman runtime abstraction
-    template/             service template loader
-    webhook/              webhook delivery service
-  version/                version info (set via ldflags at build time)
-deploy/
-  development/            docker-compose + .env for local dev
-  production/             Dockerfile + docker-compose + .env for production
-scripts/
-  gen-proto.sh            regenerate protobuf bindings
-  init-env.sh             generate .env with random secrets
+cmd/                 tidefly-plane, tidefly-agent, tidefly-installer, healthcheck
+internal/plane/      control plane
+internal/agent/      worker node agent
+internal/installer/  setup wizard
+internal/proto/      plane and agent protocol
+apps/web/            SvelteKit dashboard
+deploy/              Dockerfiles and environment examples
 ```
 
 ## Code Style
@@ -98,4 +63,4 @@ scripts/
 ## Reporting Security Issues
 
 Please do **not** open a public issue for security vulnerabilities.  
-Use [GitHub Private Security Advisories](https://github.com/tidefly-oss/tidefly-plane/security/advisories/new) instead.
+Use [GitHub Private Security Advisories](https://github.com/codifystudios/tidefly/security/advisories/new) instead.

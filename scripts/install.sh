@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="tidefly-oss/tidefly-tui"
+REPO="codifystudios/tidefly"
 BINARY="tidefly-tui"
 
 RED='\033[0;31m'

@@ -1,7 +1,7 @@
 # =============================================================================
 # Build Stage
 # =============================================================================
-FROM golang:1.26-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 WORKDIR /app
 
@@ -25,9 +25,7 @@ RUN --mount=type=cache,id=gomod-agent,target=/go/pkg/mod \
     go build \
       -trimpath \
       -ldflags="-s -w \
-        -X github.com/tidefly-oss/tidefly-agent/internal/version.Version=${VERSION} \
-        -X github.com/tidefly-oss/tidefly-agent/internal/version.Commit=${COMMIT} \
-        -X github.com/tidefly-oss/tidefly-agent/internal/version.BuildDate=${BUILD_DATE}" \
+        -X main.version=${VERSION}" \
       -o /out/tidefly-agent \
       ./cmd/tidefly-agent
 
@@ -49,7 +47,7 @@ LABEL org.opencontainers.image.title="tidefly-agent" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
-      org.opencontainers.image.source="https://github.com/tidefly-oss/tidefly-agent" \
+      org.opencontainers.image.source="https://github.com/codifystudios/tidefly" \
       org.opencontainers.image.licenses="AGPL-3.0"
 
 VOLUME ["/etc/tidefly-agent"]

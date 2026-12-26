@@ -1,12 +1,12 @@
 # Tidefly TUI
 
-> Interactive setup wizard for [Tidefly](https://github.com/tidefly-oss/tidefly-plane) — built with Bubble Tea.
+> Interactive setup wizard for [Tidefly](https://github.com/codifystudios/tidefly) — built with Bubble Tea.
 
 This repository contains the terminal UI installer that guides you through setting up Tidefly on your server. It detects Docker/Podman, generates secrets, configures Caddy, SMTP, and starts all services automatically.
 
 ## Installation
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tidefly-oss/tidefly-tui/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install.sh | bash
 tidefly-tui
 ```
 
@@ -19,10 +19,10 @@ tidefly-tui
 
 | Repo                                                                  | Description                                            |
 |-----------------------------------------------------------------------|--------------------------------------------------------|
-| [tidefly-plane](https://github.com/tidefly-oss/tidefly-plane)         | Go backend — API, deployment engine, worker management |
-| [tidefly-agent](https://github.com/tidefly-oss/tidefly-agent)         | Worker agent — runs on remote nodes, connects via mTLS |
-| [tidefly-ui](https://github.com/tidefly-oss/tidefly-ui)               | SvelteKit frontend dashboard                           |
-| [tidefly-tui](https://github.com/tidefly-oss/tidefly-tui)             | This repo — Bubble Tea setup wizard                    |
+| [tidefly-plane](https://github.com/codifystudios/tidefly)         | Go backend — API, deployment engine, worker management |
+| [tidefly-agent](https://github.com/codifystudios/tidefly)         | Worker agent — runs on remote nodes, connects via mTLS |
+| [tidefly-ui](https://github.com/codifystudios/tidefly)               | SvelteKit frontend dashboard                           |
+| [tidefly-tui](https://github.com/codifystudios/tidefly)             | This repo — Bubble Tea setup wizard                    |
 | [tidefly-templates](https://github.com/tidefly-oss/tidefly-templates) | Service deploy templates                               |
 | [tidefly-docs](https://github.com/tidefly-oss/tidefly-docs)           | Documentation (coming soon)                            |
 
@@ -33,23 +33,23 @@ Home → Runtime → Environment → Dashboard → Caddy → SMTP → Start → 
 
 ## Run from Source
 ```bash
-git clone https://github.com/tidefly-oss/tidefly-tui
-cd tidefly-tui
+git clone https://github.com/codifystudios/tidefly
+cd tidefly
 go run ./cmd/tidefly-installer
 ```
 
 ## Contributing
 
-See [contributing.md](contributing.md) for setup instructions and guidelines.
+See [contributing.md](../CONTRIBUTING.md) for setup instructions and guidelines.
 
 ## Security
 
-Please do **not** open public issues for security vulnerabilities — use [GitHub Private Security Advisories](https://github.com/tidefly-oss/tidefly-tui/security/advisories/new) instead.
+Please do **not** open public issues for security vulnerabilities — use [GitHub Private Security Advisories](https://github.com/codifystudios/tidefly/security/advisories/new) instead.
 
 
 ## License
 
-AGPLv3 — see [LICENSE](LICENSE)
+AGPLv3 — see [LICENSE](../LICENSE)
 
 ---
 

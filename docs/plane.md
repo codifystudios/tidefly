@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tidefly-oss/tidefly-plane/releases"><img src="https://img.shields.io/github/v/release/tidefly-oss/tidefly-plane?include_prereleases&label=version&color=7c3aed" alt="Version" /></a>
-  <a href="https://github.com/tidefly-oss/tidefly-plane/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-06b6d4" alt="License" /></a>
-  <a href="https://github.com/tidefly-oss/tidefly-plane/actions"><img src="https://img.shields.io/github/actions/workflow/status/tidefly-oss/tidefly-plane/ci.yaml?branch=main&label=CI" alt="CI" /></a>
+  <a href="https://github.com/codifystudios/tidefly/releases"><img src="https://img.shields.io/github/v/release/codifystudios/tidefly?include_prereleases&label=version&color=7c3aed" alt="Version" /></a>
+  <a href="https://github.com/codifystudios/tidefly/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-06b6d4" alt="License" /></a>
+  <a href="https://github.com/codifystudios/tidefly/actions"><img src="https://img.shields.io/github/actions/workflow/status/codifystudios/tidefly/ci.yaml?branch=main&label=CI" alt="CI" /></a>
 </p>
 
 ---
@@ -32,26 +32,21 @@
 
 The recommended way to install Tidefly is via the TUI setup wizard:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tidefly-oss/tidefly-tui/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install.sh | bash
 ```
 
 ### Development
 
 #### Prerequisites
 
-- Go 1.24+
-- Docker
-- [Task](https://taskfile.dev) — `go install github.com/go-task/task/v3/cmd/task@latest`
-- [Wire](https://github.com/google/wire) — `go install github.com/google/wire/cmd/wire@latest`
-- [Air](https://github.com/air-verse/air) — `go install github.com/air-verse/air@latest`
+See [CONTRIBUTING](../CONTRIBUTING.md#prerequisites).
 
 #### Setup
 ```bash
-git clone https://github.com/tidefly-oss/tidefly-plane
-cd tidefly-plane
-task setup      # generates manifest/development/.env with secrets
-task dev:up     # starts Postgres, Redis, Caddy
-task dev        # starts backend with hot reload
+git clone https://github.com/codifystudios/tidefly
+cd tidefly
+moon run backend:setup
+moon run backend:dev
 ```
 
 Backend available at `http://localhost:8181`.
@@ -60,37 +55,30 @@ Backend available at `http://localhost:8181`.
 
 ## Configuration
 
-All configuration is done via environment variables. Run `task setup` to generate a `.env` with secure defaults.
-
-See [`.env.example`](.env.example) for all available options.
+All configuration is done via environment variables, see [`plane.env.example`](../deploy/plane.env.example).
 
 ---
 
 ## Tasks
 ```
-task setup              Generate dev .env and secrets
-task dev                Start backend with hot reload
-task dev:up             Start dev infra (Postgres, Redis, Caddy)
-task dev:down           Stop dev infra
-task dev:reset          Stop dev infra and delete all volumes
-task wire               Regenerate Wire DI bindings
-task build              Build production binary
-task build:docker       Build Docker image
-task lint               Run golangci-lint
-task test               Run all tests
-task tidy               go mod tidy
+moon run backend:dev           plane with hot reload
+moon run backend:wire          regenerate Wire bindings
+moon run backend:build         build all binaries
+moon run backend:test          run all tests
+moon run backend:lint          run golangci-lint
+moon run backend:docker-plane  build the plane image
 ```
 
 ---
 
 ## Project Structure
 
-The codebase follows a **feature-first flat layout** based on the [Uber Go Style Guide](https://github.com/uber-go/guide/blob/master/style.md). Every feature lives in its own package directly under `internal/` — no layered `handlers/services/repositories` nesting.
+The codebase follows a **feature-first flat layout** based on the [Uber Go Style Guide](https://github.com/uber-go/guide/blob/master/style.md). Every feature lives in its own package directly under `internal/plane/` — no layered `handlers/services/repositories` nesting.
 
 ```
 cmd/tidefly-plane/      entry point (main.go)
 
-internal/
+internal/plane/
   ├── platform/         cross-cutting concerns (no business logic)
   │   ├── ca/           internal mTLS certificate authority
   │   ├── config/       environment config + validation
@@ -115,7 +103,7 @@ internal/
   ├── queue/            asynq enqueue helpers (zero internal imports — breaks cycles)
   ├── logmon/           container log monitor (background service)
   │
-  └── [feature packages — one per domain, flat under internal/]
+  └── [feature packages — one per domain, flat under internal/plane/]
       ├── admin/        user + settings management
       ├── agent/        gRPC server, client, registry + HTTP handler
       ├── auth/         JWT, sessions, password hashing
@@ -185,18 +173,18 @@ We follow the [Uber Go Style Guide](https://github.com/uber-go/guide/blob/master
 
 ## Contributing
 
-See [contributing.md](contributing.md) for setup instructions and guidelines.
+See [contributing.md](../CONTRIBUTING.md) for setup instructions and guidelines.
 
 ---
 
 ## Security
 
 Please do **not** open public issues for security vulnerabilities.
-Use [GitHub Private Security Advisories](https://github.com/tidefly-oss/tidefly-plane/security/advisories/new) instead.
+Use [GitHub Private Security Advisories](https://github.com/codifystudios/tidefly/security/advisories/new) instead.
 
 ## License
 
-AGPLv3 — see [LICENSE](LICENSE)
+AGPLv3 — see [LICENSE](../LICENSE)
 
 ---
 

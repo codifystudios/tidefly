@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tidefly-oss/tidefly-ui/releases"><img src="https://img.shields.io/github/v/release/tidefly-oss/tidefly-ui?include_prereleases&label=version&color=7c3aed" alt="Version" /></a>
-  <a href="https://github.com/tidefly-oss/tidefly-ui/blob/main/LICENSE">
+  <a href="https://github.com/codifystudios/tidefly/releases"><img src="https://img.shields.io/github/v/release/codifystudios/tidefly?include_prereleases&label=version&color=7c3aed" alt="Version" /></a>
+  <a href="https://github.com/codifystudios/tidefly/blob/main/LICENSE">
   <img src="https://img.shields.io/badge/license-AGPLv3-06b6d4" alt="License" />
 </a>
-  <a href="https://github.com/tidefly-oss/tidefly-ui/actions"><img src="https://img.shields.io/github/actions/workflow/status/tidefly-oss/tidefly-ui/ci.yaml?branch=main&label=CI" alt="CI" /></a>
+  <a href="https://github.com/codifystudios/tidefly/actions"><img src="https://img.shields.io/github/actions/workflow/status/codifystudios/tidefly/ci.yaml?branch=main&label=CI" alt="CI" /></a>
 </p>
 
 ---
@@ -43,10 +43,10 @@
 
 | Repo                                                                  | Description                                            |
 |-----------------------------------------------------------------------|--------------------------------------------------------|
-| [tidefly-plane](https://github.com/tidefly-oss/tidefly-plane)         | Go backend — API, deployment engine, worker management |
-| [tidefly-agent](https://github.com/tidefly-oss/tidefly-agent)         | Worker agent — runs on remote nodes, connects via mTLS |
-| [tidefly-ui](https://github.com/tidefly-oss/tidefly-ui)               | This repo — SvelteKit frontend                         |
-| [tidefly-tui](https://github.com/tidefly-oss/tidefly-tui)             | Bubble Tea setup wizard                                |
+| [tidefly-plane](https://github.com/codifystudios/tidefly)         | Go backend — API, deployment engine, worker management |
+| [tidefly-agent](https://github.com/codifystudios/tidefly)         | Worker agent — runs on remote nodes, connects via mTLS |
+| [tidefly-ui](https://github.com/codifystudios/tidefly)               | This repo — SvelteKit frontend                         |
+| [tidefly-tui](https://github.com/codifystudios/tidefly)             | Bubble Tea setup wizard                                |
 | [tidefly-templates](https://github.com/tidefly-oss/tidefly-templates) | Service deploy templates                               |
 | [tidefly-docs](https://github.com/tidefly-oss/tidefly-docs)           | Documentation (coming soon)                            |
 
@@ -56,14 +56,14 @@
 
 ### Prerequisites
 
-- Node.js 22+
-- [pnpm](https://pnpm.io) — `npm install -g pnpm`
-- A running [tidefly-plane](https://github.com/tidefly-oss/tidefly-plane) instance
+- Node.js 24
+- [pnpm](https://pnpm.io), version pinned in `.prototools`
+- A running [tidefly-plane](https://github.com/codifystudios/tidefly) instance
 
 ---
 
 <div align="center">
 
-Built with ❤️ · [AGPLv3](https://github.com/tidefly-oss/tidefly-plane/blob/main/LICENSE) · [Report a vulnerability](https://github.com/tidefly-oss/tidefly-plane/security/advisories/new)
+Built with ❤️ · [AGPLv3](https://github.com/codifystudios/tidefly/blob/main/LICENSE) · [Report a vulnerability](https://github.com/codifystudios/tidefly/security/advisories/new)
 
 </div>

@@ -1,0 +1,28 @@
+language: typescript
+
+tasks:
+  dev:
+    command: 'pnpm run dev'
+    options:
+      cache: false
+      persistent: true
+      runInCI: false
+
+  build:
+    command: 'pnpm run build'
+    outputs:
+      - 'build'
+
+  check:
+    command: 'pnpm run check'
+
+  lint:
+    command: 'pnpm run lint'
+    options:
+      runInCI: false
+
+  format:
+    command: 'pnpm run format'
+    options:
+      cache: false
+      runInCI: false
