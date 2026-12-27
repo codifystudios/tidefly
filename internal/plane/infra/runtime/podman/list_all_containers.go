@@ -9,13 +9,14 @@ import (
 )
 
 // ListAllContainers returns every container on the host, including those
-// marked tidefly-plane.internal. Used for port-conflict detection.
+// marked internal. Used for port-conflict detection.
 func (p *Runtime) ListAllContainers(ctx context.Context) ([]runtime.Container, error) {
 	var raw []struct {
-		ID    *string  `json:"Id"`
-		Names []string `json:"Names"`
-		Image *string  `json:"Image"`
-		State *string  `json:"State"`
+		ID     *string           `json:"Id"`
+		Names  []string          `json:"Names"`
+		Image  *string           `json:"Image"`
+		State  *string           `json:"State"`
+		Labels map[string]string `json:"Labels"`
 	}
 
 	if _, err := p.c.getJSON(ctx, "/libpod/containers/json?all=true", nil, &raw); err != nil {
@@ -30,10 +31,11 @@ func (p *Runtime) ListAllContainers(ctx context.Context) ([]runtime.Container, e
 		}
 		result = append(
 			result, runtime.Container{
-				ID:    derefStr(c.ID), // full ID for reliable Inspect
-				Name:  name,
-				Image: derefStr(c.Image),
-				State: derefStr(c.State),
+				ID:     derefStr(c.ID), // full ID for reliable Inspect
+				Name:   name,
+				Image:  derefStr(c.Image),
+				State:  derefStr(c.State),
+				Labels: c.Labels,
 			},
 		)
 	}

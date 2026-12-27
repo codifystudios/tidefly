@@ -165,7 +165,7 @@ func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeC
 	var removed, errors int
 	if p.StoppedContainers {
 		for _, c := range allContainers {
-			if c.Status == runtime.StatusRunning || c.Status == runtime.StatusPaused || c.Created.After(cutoff) {
+			if !runtime.Prunable(c, cutoff) {
 				continue
 			}
 			if err := w.h.rt.DeleteContainer(ctx, c.ID, false); err != nil {
@@ -200,7 +200,7 @@ func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeC
 			return fmt.Errorf("cleanup: list volumes: %w", err)
 		}
 		for _, v := range volumes {
-			if v.CreatedAt.After(cutoff) {
+			if !runtime.Owned(v.Labels) || v.CreatedAt.After(cutoff) {
 				continue
 			}
 			if _, inUse := usedVolumes[v.Mountpath]; inUse {

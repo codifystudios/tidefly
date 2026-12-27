@@ -4,6 +4,7 @@ fileGroups:
   backend:
     - 'cmd/**/*'
     - 'internal/**/*'
+    - 'tests/**/*'
     - 'go.mod'
     - 'go.sum'
 

@@ -90,7 +90,7 @@ func normalize(raw rawTraefikLine) traefikEntry {
 }
 
 func (h *Handler) resolveProxyContainer(ctx context.Context) (string, error) {
-	containers, err := h.runtime.ListContainers(ctx, true)
+	containers, err := h.runtime.ListAllContainers(ctx)
 	if err != nil {
 		return "", fmt.Errorf("list containers: %w", err)
 	}

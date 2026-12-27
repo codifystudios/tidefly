@@ -30,15 +30,11 @@ only through its compatible socket.
 docker logs -f tidefly-agent
 ```
 
-## Shared hosts
+## Cleanup
 
-The cleanup job removes **every** stopped container older than a day, also ones Tidefly did not
-create. On a host that runs anything else, set this until that is fixed:
-
-```sh
-JOBS_CLEANUP_STOPPED_CONTAINERS=false
-JOBS_CLEANUP_DANGLING_IMAGES=false
-```
+The cleanup job is off by default. `JOBS_CLEANUP_STOPPED_CONTAINERS` and
+`JOBS_CLEANUP_UNUSED_VOLUMES` only touch what Tidefly deployed;
+`JOBS_CLEANUP_DANGLING_IMAGES` applies to the whole host.
 
 ## Before exposing it
 

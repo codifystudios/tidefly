@@ -10,7 +10,7 @@ import (
 )
 
 // ListAllContainers returns every container on the host, including those
-// marked tidefly-plane.internal. Used for port-conflict detection.
+// marked internal. Used for port-conflict detection.
 func (d *Runtime) ListAllContainers(ctx context.Context) ([]runtime.Container, error) {
 	list, err := d.client.ContainerList(ctx, container.ListOptions{All: true})
 	if err != nil {
@@ -24,10 +24,11 @@ func (d *Runtime) ListAllContainers(ctx context.Context) ([]runtime.Container, e
 		}
 		result = append(
 			result, runtime.Container{
-				ID:    c.ID, // full ID for reliable Inspect
-				Name:  name,
-				Image: c.Image,
-				State: c.State,
+				ID:     c.ID, // full ID for reliable Inspect
+				Name:   name,
+				Image:  c.Image,
+				State:  c.State,
+				Labels: c.Labels,
 			},
 		)
 	}

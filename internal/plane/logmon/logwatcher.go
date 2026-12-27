@@ -159,8 +159,7 @@ func (w *Watcher) reconcile(ctx context.Context) {
 	}
 
 	for _, c := range containers {
-		// Interne Tidefly-Container nicht watchen
-		if c.Labels["tidefly.internal"] == "true" {
+		if !runtime.Owned(c.Labels) {
 			continue
 		}
 

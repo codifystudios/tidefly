@@ -38,5 +38,5 @@ Run one with `moon run <task>`.
 
 ## Tests
 
-Go tests live under `tests/`. There are none yet; adding them is part of the
+Go tests live under `tests/`. There are only a few yet; adding them is part of the
 [roadmap](../ROADMAP.md). The rules are in the [style guide](style-guide.md#tests).
