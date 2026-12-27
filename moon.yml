@@ -14,7 +14,6 @@ tasks:
       set -a
       . "$HOME/.local/share/tidefly-plane/.env.dev"
       set +a
-      go run github.com/google/wire/cmd/wire@v0.7.0 ./internal/plane/bootstrap
       go run github.com/air-verse/air@latest
     options:
       cache: false
@@ -42,12 +41,6 @@ tasks:
     options:
       cache: false
       interactive: true
-      runInCI: false
-
-  wire:
-    command: 'go run github.com/google/wire/cmd/wire@v0.7.0 ./internal/plane/bootstrap'
-    options:
-      cache: false
       runInCI: false
 
   proto:

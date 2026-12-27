@@ -80,6 +80,7 @@ func NewApp(
 	agentClient *agent.Client,
 	bus *eventbus.Bus,
 	ingressAdapter ingress.Adapter,
+	rec *reconciler.Reconciler,
 ) *App {
 	app := &App{
 		cfg:             cfg,
@@ -102,7 +103,7 @@ func NewApp(
 		agentClient:     agentClient,
 		bus:             bus,
 		ingress:         ingressAdapter,
-		reconciler:      reconciler.New(db, rt, ingressAdapter, notifSvc, log, agentClient),
+		reconciler:      rec,
 	}
 
 	log.SetNotifier(

@@ -28,7 +28,7 @@ is created on startup by GORM.
 
 | For | Today | Planned |
 | --- | --- | --- |
-| Wiring | Wire | Uber Fx |
+| Wiring | Uber Fx | one `fx.Module` per feature |
 | HTTP and OpenAPI | Huma on chi | unchanged |
 | Database | GORM, AutoMigrate | go-jet on pgx, SQL migrations |
 | Jobs | River | unchanged |

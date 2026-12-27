@@ -3,7 +3,7 @@
 //
 // When K8s support is added:
 //  1. Implement Adapter using client-go to create/patch/delete Ingress objects.
-//  2. Bind it in Wire instead of the Caddy adapter when the runtime is K8s.
+//  2. Provide it in bootstrap instead of the Traefik adapter when the runtime is K8s.
 //  3. No changes to Plane business logic required — the interface is identical.
 package k8singress
 

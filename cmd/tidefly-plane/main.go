@@ -5,11 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/codifystudios/tidefly/internal/plane/bootstrap"
 	"github.com/codifystudios/tidefly/internal/plane/system"
+	"go.uber.org/fx"
 )
 
 var migrateOnly = flag.Bool("migrate-only", false, "run database migrations and exit")
@@ -33,18 +32,34 @@ func main() {
 }
 
 func run() error {
-	app, cleanup, err := bootstrap.InitializeApp()
-	if err != nil {
-		return fmt.Errorf("init: %w", err)
-	}
-	defer cleanup()
-
 	if *migrateOnly {
+		app := fx.New(bootstrap.Module(), fx.Invoke(func(*bootstrap.App) {}), fx.NopLogger)
+		if err := app.Err(); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
 		fmt.Println("Migrations completed successfully.")
 		return nil
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	app := fx.New(bootstrap.Module(), bootstrap.Serve(), fx.NopLogger)
+	if err := app.Err(); err != nil {
+		return fmt.Errorf("init: %w", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), app.StartTimeout())
+	defer cancel()
+	if err := app.Start(ctx); err != nil {
+		return fmt.Errorf("start: %w", err)
+	}
+	sig := <-app.Wait()
+
+	stopCtx, stop := context.WithTimeout(context.Background(), app.StopTimeout())
 	defer stop()
-	return app.Run(ctx)
+	if err := app.Stop(stopCtx); err != nil {
+		return fmt.Errorf("stop: %w", err)
+	}
+	if sig.ExitCode != 0 {
+		return fmt.Errorf("exit code %d", sig.ExitCode)
+	}
+	return nil
 }

@@ -13,21 +13,15 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
     go mod download && go mod verify
 
-# Wire installieren
-RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
-    --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
-    go install github.com/google/wire/cmd/wire@v0.7.0
-
 COPY . .
 
 ARG VERSION=v0.0.1-alpha.1
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
 
-# Wire + main binary
+# Main binary
 RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
     --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
-    wire ./internal/plane/bootstrap/ && \
     mkdir -p /out && \
     CGO_ENABLED=0 GOOS=linux \
     go build \

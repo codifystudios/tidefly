@@ -30,7 +30,6 @@ listens on <http://localhost:8181>. Set `API_DOCS_ENABLED=true` for the API refe
 | `backend:test` | Go tests |
 | `backend:lint` | golangci-lint |
 | `backend:build` | all binaries into `bin/` |
-| `backend:wire` | regenerate the wiring after changing providers |
 | `backend:proto` | regenerate the protocol code |
 | `web:check`, `web:lint`, `web:build` | dashboard |
 

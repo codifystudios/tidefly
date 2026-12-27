@@ -6,10 +6,10 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 	"github.com/codifystudios/tidefly/internal/plane/scheduler"
-	"github.com/google/wire"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
+	"go.uber.org/fx"
 	"gorm.io/gorm"
 
 	"github.com/codifystudios/tidefly/internal/plane/agent"
@@ -34,37 +34,11 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/webhook"
 )
 
-var ProviderSet = wire.NewSet(
-	ProvideConfig,
-	ProvideLogger,
-	ProvideDatabase,
-	ProvidePgxPool,
-	ProvideRuntime,
-	ProvideJWTService,
-	ProvideTokenStore,
-	ProvideTraefikProvider,
-	ProvideTraefikIngress,
-	ProvideTemplateLoader,
-	ProvideNotificationService,
-	ProvideNotifier,
-	ProvideGitService,
-	ProvideWebhookService,
-	ProvideReconciler,
-	ProvideJobServer,
-	ProvideMetricsRegistry,
-	ProvideEventBus,
-	ProvideCAService,
-	ProvideAgentServer,
-	ProvideAgentClient,
-	ProvideScheduler,
-	NewApp,
-)
-
 func ProvideConfig() (*config.Config, error) {
 	return config.Load()
 }
 
-func ProvideLogger(cfg *config.Config) (*applogger.Logger, func(), error) {
+func ProvideLogger(cfg *config.Config) (*applogger.Logger, error) {
 	dbLogLevel := applogger.DBLogWarnAndAbove
 	switch cfg.Logger.DBLevel {
 	case "error":
@@ -74,36 +48,37 @@ func ProvideLogger(cfg *config.Config) (*applogger.Logger, func(), error) {
 	}
 	log, err := applogger.New(cfg.IsDevelopment(), nil, applogger.WithDBLogLevel(dbLogLevel))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return log, func() {}, nil
+	return log, nil
 }
 
-func ProvideDatabase(cfg *config.Config, log *applogger.Logger) (*gorm.DB, func(), error) {
+func ProvideDatabase(cfg *config.Config, log *applogger.Logger) (*gorm.DB, error) {
 	db, err := database.Connect(cfg.Database.URL, cfg.IsDevelopment())
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if err := database.AutoMigrate(db); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	db = db.Session(&gorm.Session{
 		Logger: applogger.NewGORMLogger(cfg.IsDevelopment(), cfg.Logger.SlowQueryMS),
 	})
 	log.SetDB(db)
-	return db, func() {}, nil
+	return db, nil
 }
 
-func ProvidePgxPool(cfg *config.Config) (*pgxpool.Pool, func(), error) {
+func ProvidePgxPool(lc fx.Lifecycle, cfg *config.Config) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(context.Background(), cfg.Database.URL)
 	if err != nil {
-		return nil, nil, fmt.Errorf("pgxpool: %w", err)
+		return nil, fmt.Errorf("pgxpool: %w", err)
 	}
 	if err := pool.Ping(context.Background()); err != nil {
 		pool.Close()
-		return nil, nil, fmt.Errorf("pgxpool: ping failed: %w", err)
+		return nil, fmt.Errorf("pgxpool: ping failed: %w", err)
 	}
-	return pool, func() { pool.Close() }, nil
+	lc.Append(fx.StopHook(pool.Close))
+	return pool, nil
 }
 
 func ProvideRuntime(cfg *config.Config, db *gorm.DB) (runtime.Runtime, error) {
@@ -201,31 +176,31 @@ func ProvideJobServer(
 	rec *reconciler.Reconciler,
 	bus *eventbus.Bus,
 	gitSvc *git.Service,
-) (*jobs.Server, func(), error) {
+) (*jobs.Server, error) {
 	if !cfg.Jobs.Enabled {
-		return nil, func() {}, nil
+		return nil, nil
 	}
 
 	ctx := context.Background()
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
-		return nil, nil, fmt.Errorf("river migrate: acquire conn: %w", err)
+		return nil, fmt.Errorf("river migrate: acquire conn: %w", err)
 	}
 	defer conn.Release()
 
 	migrator, err := rivermigrate.New(riverpgxv5.New(pool), &rivermigrate.Config{})
 	if err != nil {
-		return nil, nil, fmt.Errorf("river migrator: %w", err)
+		return nil, fmt.Errorf("river migrator: %w", err)
 	}
 	if _, err := migrator.Migrate(ctx, rivermigrate.DirectionUp, &rivermigrate.MigrateOpts{}); err != nil {
-		return nil, nil, fmt.Errorf("river migrate: %w", err)
+		return nil, fmt.Errorf("river migrate: %w", err)
 	}
 
 	srv, err := jobs.NewServer(pool, cfg.Jobs, rt, db, log, notifSvc, notifier, metricsReg, ingressAdapter, agentClient, sched, rec, bus, gitSvc)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return srv, func() {}, nil
+	return srv, nil
 }
 
 func ProvideCAService(cfg *config.Config, db *gorm.DB) (*ca.Service, error) {
