@@ -1,24 +1,47 @@
 # Tidefly
 
-Container management platform for Docker and Podman.
+Deploy and run containers on your own Docker or Podman hosts.
 
-| Path | Component |
+A control plane with a web dashboard, and an agent on every further server. Git repositories,
+Compose files, Dockerfiles and images go in; Tidefly builds, routes them through Traefik and keeps
+them running.
+
+> **Alpha.** Interfaces and the database schema still change. Do not use it in production yet.
+
+## Read next
+
+| I want to … | Read |
 | --- | --- |
-| `cmd/tidefly-plane`, `internal/plane` | [Control plane](docs/plane.md) |
-| `cmd/tidefly-agent`, `internal/agent` | [Worker node agent](docs/agent.md) |
-| `cmd/tidefly-installer`, `internal/installer` | [Installer](docs/installer.md) |
-| `apps/web` | [Dashboard](docs/web.md) |
-| `internal/proto` | Plane and agent protocol |
+| understand how the parts fit together | [docs/architecture.md](docs/architecture.md) |
+| run it locally, write code, test | [docs/development.md](docs/development.md) |
+| install and run it on a server | [docs/operations.md](docs/operations.md) |
+| cut a release | [docs/releases.md](docs/releases.md) |
+| see what comes next | [ROADMAP.md](ROADMAP.md) |
+| contribute | [CONTRIBUTING.md](CONTRIBUTING.md) and the [style guide](docs/style-guide.md) |
+| report a vulnerability | [SECURITY.md](SECURITY.md) |
 
-## Development
+## What is where
 
-Toolchain versions are pinned in `.prototools`.
+```
+cmd/            tidefly-plane, tidefly-agent, tidefly-installer, healthcheck
+internal/
+  plane/        control plane
+  agent/        worker agent
+  installer/    setup wizard
+  proto/        protocol between plane and agent
+apps/web/       dashboard
+deploy/         Dockerfiles and environment examples
+scripts/        install scripts, protocol generator
+docs/           this documentation
+```
+
+## Quick start
 
 ```sh
-pnpm install
-moon run backend:dev
-moon run web:dev
-moon run :test :lint :build
+proto install && pnpm install
+moon run backend:setup    # wizard: starts the services and writes .env.dev
+moon run backend:dev      # plane on :8181
+moon run web:dev          # dashboard
 ```
 
 ## License

@@ -32,8 +32,8 @@ Include:
 - Never expose Tidefly directly to the public internet without TLS
 - Use strong, unique values for `APP_SECRET_KEY` (minimum 32 characters)
 - Keep Docker socket access restricted — only Tidefly's backend process should have access
-- Rotate secrets regularly via `task rotate-secrets`
-- Enable HTTPS in production — Caddy with Let's Encrypt is built-in
+- Rotate secrets regularly
+- Enable HTTPS in production, Traefik can obtain certificates from Let's Encrypt
 - Review audit logs regularly via `GET /api/v1/logs/audit`
 
 ## Scope
