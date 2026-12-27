@@ -67,9 +67,7 @@ type createOutput struct {
 }
 
 func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*createOutput, error) {
-	gitToken, _ := h.resolveGitToken(input.Body.GitIntegrationID)
-
-	result, err := h.mgr.Create(ctx, input.Body, gitToken)
+	result, err := h.mgr.Create(ctx, input.Body)
 	if err != nil {
 		h.log.Audit(ctx, applogger.AuditEntry{
 			Action:     applogger.AuditContainerDeploy,
@@ -141,7 +139,7 @@ func (h *Handler) createFromTemplate(ctx context.Context, input *createFromTempl
 		Expose:       input.Body.Expose,
 		Domain:       input.Body.Domain,
 	}
-	result, err := h.mgr.Create(ctx, deployArgs, "")
+	result, err := h.mgr.Create(ctx, deployArgs)
 	if err != nil {
 		h.log.Audit(ctx, applogger.AuditEntry{
 			Action:     applogger.AuditContainerDeploy,
@@ -250,10 +248,3 @@ func (h *Handler) redeploy(ctx context.Context, input *redeployInput) (*redeploy
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────────
-
-func (h *Handler) resolveGitToken(integrationID string) (string, error) {
-	if integrationID == "" {
-		return "", nil
-	}
-	return h.mgr.ResolveGitToken(integrationID)
-}

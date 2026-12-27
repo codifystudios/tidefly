@@ -119,6 +119,9 @@ func (h *Handler) create(ctx context.Context, input *webhookCreateInput) (*creat
 	if err != nil {
 		return nil, fmt.Errorf("encrypt secret: %w", err)
 	}
+	if err := h.checkTrigger(ctx, input); err != nil {
+		return nil, err
+	}
 	provider := input.Body.Provider
 	if provider == "" {
 		provider = string(ProviderGeneric)

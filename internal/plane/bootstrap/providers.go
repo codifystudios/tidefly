@@ -200,6 +200,7 @@ func ProvideJobServer(
 	sched *scheduler.Scheduler,
 	rec *reconciler.Reconciler,
 	bus *eventbus.Bus,
+	gitSvc *git.Service,
 ) (*jobs.Server, func(), error) {
 	if !cfg.Jobs.Enabled {
 		return nil, func() {}, nil
@@ -220,7 +221,7 @@ func ProvideJobServer(
 		return nil, nil, fmt.Errorf("river migrate: %w", err)
 	}
 
-	srv, err := jobs.NewServer(pool, cfg.Jobs, rt, db, log, notifSvc, notifier, metricsReg, ingressAdapter, agentClient, sched, rec, bus)
+	srv, err := jobs.NewServer(pool, cfg.Jobs, rt, db, log, notifSvc, notifier, metricsReg, ingressAdapter, agentClient, sched, rec, bus, gitSvc)
 	if err != nil {
 		return nil, nil, err
 	}

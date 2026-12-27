@@ -238,9 +238,6 @@ const providerLabel = $derived(
                                 <Select.Item value="redeploy"
                                     >Redeploy service</Select.Item
                                 >
-                                <Select.Item value="deploy"
-                                    >Full deploy</Select.Item
-                                >
                             </Select.Content>
                         </Select.Root>
                     </div>

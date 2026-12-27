@@ -53,10 +53,12 @@ func NewServer(
 	sched *scheduler.Scheduler,
 	rec *reconciler.Reconciler,
 	bus *eventbus.Bus,
+	secrets SecretResolver,
 ) (*Server, error) {
 	workers := river.NewWorkers()
 
 	svc := newServiceWorkers(db, rt, ingressAdapter, log, notifSvc, notifier, agentClient, sched, bus)
+	svc.secrets = secrets
 	sys := newSystemWorkers(db, rt, log, cfg, notifSvc, notifier, metricsReg, bus)
 
 	river.AddWorker(workers, &DeployWorker{h: svc})
@@ -72,6 +74,7 @@ func NewServer(
 	river.AddWorker(workers, &RuntimeCleanupWorker{h: sys})
 	river.AddWorker(workers, &RuntimeHealthWorker{h: sys})
 	river.AddWorker(workers, NewUpdateCheckWorker(rec))
+	river.AddWorker(workers, NewWebhookWorker(db, svc.redeploy, svc.notifyUpdate))
 
 	riverClient, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Queues: map[string]river.QueueConfig{

@@ -59,7 +59,7 @@ func InitializeApp() (*App, func(), error) {
 	client := ProvideAgentClient(server)
 	scheduler := ProvideScheduler(db)
 	reconciler := ProvideReconciler(db, runtime, adapter, service, logger, client)
-	jobsServer, cleanup4, err := ProvideJobServer(config, pool, runtime, db, logger, service, notifier, registry, adapter, client, scheduler, reconciler, bus)
+	jobsServer, cleanup4, err := ProvideJobServer(config, pool, runtime, db, logger, service, notifier, registry, adapter, client, scheduler, reconciler, bus, gitService)
 	if err != nil {
 		cleanup3()
 		cleanup2()

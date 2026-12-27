@@ -32,7 +32,6 @@ type DeployArgs struct {
 	ComposeYAML  string `json:"compose_yaml,omitempty"`
 	Dockerfile   string `json:"dockerfile,omitempty"`
 	GitURL       string `json:"git_url,omitempty"`
-	GitToken     string `json:"git_token,omitempty"`
 	Name         string `json:"name,omitempty"`
 	StackName    string `json:"stack_name,omitempty"`
 	ProjectID    string `json:"project_id,omitempty"`
@@ -49,7 +48,6 @@ func (DeployArgs) Kind() string { return "service:deploy" }
 type RedeployArgs struct {
 	ServiceID     string `json:"service_id"`
 	ImageOverride string `json:"image_override,omitempty"`
-	GitToken      string `json:"git_token,omitempty"`
 }
 
 func (RedeployArgs) Kind() string { return "service:redeploy" }
@@ -106,6 +104,7 @@ type ServiceWorkers struct {
 	notifier     *notification.Notifier
 	scaleHistory *scaleTracker
 	bus          *eventbus.Bus
+	secrets      SecretResolver
 }
 
 type serviceLogger interface {
@@ -305,6 +304,9 @@ type DeployWorker struct {
 	h *ServiceWorkers
 }
 
+// Timeout leaves room for an image build.
+func (w *DeployWorker) Timeout(*river.Job[DeployArgs]) time.Duration { return buildTimeout }
+
 func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployArgs]) error {
 	p := job.Args
 	w.h.log.Info("jobs", fmt.Sprintf("service deploy started: id=%s", p.ServiceID))
@@ -312,6 +314,12 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployArgs]) err
 	var svc models.Service
 	if err := w.h.db.First(&svc, "id = ?", p.ServiceID).Error; err != nil {
 		return fmt.Errorf("service %q not found: %w", p.ServiceID, err)
+	}
+
+	token, err := GitToken(w.h.db, w.h.secrets, svc.GitIntegrationID)
+	if err != nil {
+		w.h.markFailed(&svc, err)
+		return err
 	}
 
 	conv := converter.New()
@@ -328,7 +336,7 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployArgs]) err
 		Port:         p.Port,
 		Expose:       p.Expose,
 		Branch:       p.Branch,
-		GitToken:     p.GitToken,
+		GitToken:     token,
 		Replicas:     p.Replicas,
 		Strategy:     p.Strategy,
 	})
@@ -515,6 +523,9 @@ type RedeployWorker struct {
 	h *ServiceWorkers
 }
 
+// Timeout leaves room for an image build.
+func (w *RedeployWorker) Timeout(*river.Job[RedeployArgs]) time.Duration { return buildTimeout }
+
 func (w *RedeployWorker) Work(ctx context.Context, job *river.Job[RedeployArgs]) error {
 	p := job.Args
 	var svc models.Service
@@ -542,10 +553,21 @@ func (w *RedeployWorker) Work(ctx context.Context, job *river.Job[RedeployArgs])
 		return fmt.Errorf("resolve: %w", err)
 	}
 
+	if resolved.Build == nil && p.ImageOverride == "" {
+		if src, ok := GitSource(raw.Metadata.Labels, resolved.Container.Image); ok {
+			resolved.Build = src
+		}
+	}
+
 	if resolved.Build != nil {
 		var buildResult *converter.Result
 		if resolved.Build.IsGit {
-			tarBuf, err := converter.BuildGitContext(resolved.Build.GitURL, resolved.Build.Branch, p.GitToken)
+			token, err := GitToken(w.h.db, w.h.secrets, svc.GitIntegrationID)
+			if err != nil {
+				w.h.markFailed(&svc, err)
+				return err
+			}
+			tarBuf, err := converter.BuildGitContext(resolved.Build.GitURL, resolved.Build.Branch, token)
 			if err != nil {
 				w.h.markFailed(&svc, err)
 				return fmt.Errorf("git clone: %w", err)

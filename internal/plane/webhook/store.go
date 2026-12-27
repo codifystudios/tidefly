@@ -106,3 +106,11 @@ func (s *Store) UpdateLastTriggered(ctx context.Context, wh *models.Webhook, sta
 		"last_status":       status,
 	})
 }
+
+// HasService reports whether the service belongs to the project.
+func (s *Store) HasService(ctx context.Context, projectID, serviceID string) bool {
+	var count int64
+	err := s.db.WithContext(ctx).Model(&models.Service{}).
+		Where("id::text = ? AND project_id = ?", serviceID, projectID).Count(&count).Error
+	return err == nil && count > 0
+}

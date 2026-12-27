@@ -29,23 +29,21 @@ var (
 // Kein Import von jobs nötig → kein Zyklus.
 
 type deployArgs struct {
-	ServiceID        string `json:"service_id"`
-	ManifestJSON     string `json:"manifest_json,omitempty"`
-	Image            string `json:"image,omitempty"`
-	ComposeYAML      string `json:"compose_yaml,omitempty"`
-	Dockerfile       string `json:"dockerfile,omitempty"`
-	GitURL           string `json:"git_url,omitempty"`
-	GitToken         string `json:"git_token,omitempty"`
-	Name             string `json:"name,omitempty"`
-	StackName        string `json:"stack_name,omitempty"`
-	ProjectID        string `json:"project_id,omitempty"`
-	Domain           string `json:"domain,omitempty"`
-	Port             int    `json:"port,omitempty"`
-	Expose           bool   `json:"expose,omitempty"`
-	Branch           string `json:"branch,omitempty"`
-	GitIntegrationID string `json:"git_integration_id,omitempty"`
-	Replicas         int    `json:"replicas,omitempty"`
-	Strategy         string `json:"strategy,omitempty"`
+	ServiceID    string `json:"service_id"`
+	ManifestJSON string `json:"manifest_json,omitempty"`
+	Image        string `json:"image,omitempty"`
+	ComposeYAML  string `json:"compose_yaml,omitempty"`
+	Dockerfile   string `json:"dockerfile,omitempty"`
+	GitURL       string `json:"git_url,omitempty"`
+	Name         string `json:"name,omitempty"`
+	StackName    string `json:"stack_name,omitempty"`
+	ProjectID    string `json:"project_id,omitempty"`
+	Domain       string `json:"domain,omitempty"`
+	Port         int    `json:"port,omitempty"`
+	Expose       bool   `json:"expose,omitempty"`
+	Branch       string `json:"branch,omitempty"`
+	Replicas     int    `json:"replicas,omitempty"`
+	Strategy     string `json:"strategy,omitempty"`
 }
 
 func (deployArgs) Kind() string { return "service:deploy" }
@@ -53,7 +51,6 @@ func (deployArgs) Kind() string { return "service:deploy" }
 type redeployArgs struct {
 	ServiceID     string `json:"service_id"`
 	ImageOverride string `json:"image_override,omitempty"`
-	GitToken      string `json:"git_token,omitempty"`
 }
 
 func (redeployArgs) Kind() string { return "service:redeploy" }
@@ -187,18 +184,7 @@ func (m *Manager) Get(id string) (*models.Service, error) {
 	return &svc, nil
 }
 
-func (m *Manager) ResolveGitToken(integrationID string) (string, error) {
-	if integrationID == "" {
-		return "", nil
-	}
-	var integration models.GitIntegration
-	if err := m.db.First(&integration, "id = ?", integrationID).Error; err != nil {
-		return "", fmt.Errorf("git integration not found: %w", err)
-	}
-	return m.gitSvc.ResolveSecret(integration.SecretEncrypted)
-}
-
-func (m *Manager) Create(ctx context.Context, input DeployInput, gitToken string) (*CreateResult, error) {
+func (m *Manager) Create(ctx context.Context, input DeployInput) (*CreateResult, error) {
 	name := input.Name
 	if name == "" && input.ManifestJSON == "" {
 		return nil, fmt.Errorf("%w: name is required", ErrInvalidManifest)
@@ -214,6 +200,7 @@ func (m *Manager) Create(ctx context.Context, input DeployInput, gitToken string
 	svc := &models.Service{
 		ID: uuid.New(), Name: name,
 		Status: models.ServiceStatusDeploying, ManifestService: true, ProjectID: input.ProjectID,
+		GitIntegrationID: input.GitIntegrationID,
 	}
 	if err := m.db.Create(svc).Error; err != nil {
 		return nil, fmt.Errorf("persist service: %w", err)
@@ -221,9 +208,9 @@ func (m *Manager) Create(ctx context.Context, input DeployInput, gitToken string
 	if _, err := m.queue.Insert(ctx, deployArgs{
 		ServiceID: svc.ID.String(), ManifestJSON: input.ManifestJSON, Image: input.Image,
 		ComposeYAML: input.ComposeYAML, Dockerfile: input.Dockerfile, GitURL: input.GitURL,
-		GitToken: gitToken, Name: input.Name, StackName: input.StackName, ProjectID: input.ProjectID,
+		Name: input.Name, StackName: input.StackName, ProjectID: input.ProjectID,
 		Domain: input.Domain, Port: input.Port, Expose: input.Expose, Branch: input.Branch,
-		GitIntegrationID: input.GitIntegrationID, Replicas: input.Replicas, Strategy: input.Strategy,
+		Replicas: input.Replicas, Strategy: input.Strategy,
 	}, &river.InsertOpts{Queue: "critical"}); err != nil {
 		m.db.Delete(svc)
 		return nil, fmt.Errorf("enqueue deploy: %w", err)

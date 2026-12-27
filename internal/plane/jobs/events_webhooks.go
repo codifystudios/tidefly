@@ -232,11 +232,10 @@ func EnqueueDeploy(ctx context.Context, client *river.Client[pgx.Tx], args Deplo
 	return err
 }
 
-func EnqueueRedeploy(ctx context.Context, client *river.Client[pgx.Tx], serviceID, imageOverride, gitToken string) error {
+func EnqueueRedeploy(ctx context.Context, client *river.Client[pgx.Tx], serviceID, imageOverride string) error {
 	_, err := client.Insert(ctx, RedeployArgs{
 		ServiceID:     serviceID,
 		ImageOverride: imageOverride,
-		GitToken:      gitToken,
 	}, &river.InsertOpts{Queue: queueCritical})
 	return err
 }

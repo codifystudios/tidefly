@@ -53,6 +53,9 @@ type Service struct {
 	ManifestService bool   `gorm:"not null;default:false" json:"manifest_service"`
 	ManifestJSON    string `gorm:"type:text;default:''"   json:"manifest_json,omitempty"`
 
+	// GitIntegrationID names the credential for rebuilding from Git.
+	GitIntegrationID string `gorm:"type:varchar(64);default:''" json:"-"`
+
 	// Deployment metadata
 	PublicURL      string `gorm:"type:text;default:''"          json:"public_url,omitempty"`
 	LastError      string `gorm:"type:text;default:''"          json:"last_error,omitempty"`
