@@ -22,7 +22,7 @@ jobs:
           go-version-file: go.mod
       - run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
-          govulncheck ./... || true
+          govulncheck ./...
 
   trivy:
     name: Trivy Scan
