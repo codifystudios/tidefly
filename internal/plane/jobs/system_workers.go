@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/access"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/notification"
 	"github.com/codifystudios/tidefly/internal/plane/platform/config"
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
@@ -47,6 +49,7 @@ func (RuntimeHealthArgs) Kind() string { return "system:runtime_health" }
 
 type SystemWorkers struct {
 	rt       runtime.Runtime
+	nodes    *nodes.Nodes
 	db       *gorm.DB
 	log      *logger.Logger
 	cfg      config.JobsConfig
@@ -57,11 +60,11 @@ type SystemWorkers struct {
 }
 
 func newSystemWorkers(
-	db *gorm.DB, rt runtime.Runtime, log *logger.Logger, cfg config.JobsConfig,
+	db *gorm.DB, n *nodes.Nodes, rt runtime.Runtime, log *logger.Logger, cfg config.JobsConfig,
 	notifSvc *notification.Service, notifier *notification.Notifier, metricsReg *metrics.Registry,
 	bus *eventbus.Bus,
 ) *SystemWorkers {
-	return &SystemWorkers{rt: rt, db: db, log: log, cfg: cfg, notifSvc: notifSvc, notifier: notifier, metrics: metricsReg, bus: bus}
+	return &SystemWorkers{rt: rt, nodes: n, db: db, log: log, cfg: cfg, notifSvc: notifSvc, notifier: notifier, metrics: metricsReg, bus: bus}
 }
 
 const (
@@ -146,15 +149,65 @@ type RuntimeCleanupWorker struct {
 
 func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeCleanupArgs]) error {
 	p := job.Args
-	allContainers, err := w.h.rt.ListContainers(ctx, true)
+	if w.h.nodes != nil {
+		_, failures := w.cleanupAll(ctx, p)
+		if failures > 0 {
+			return fmt.Errorf("cleanup: %d runtime errors", failures)
+		}
+		return nil
+	}
+	_, err := cleanupRuntime(ctx, w.h.db, w.h.rt, p)
+	return err
+}
+
+// cleanupAll runs the same cleanup on the plane and on every connected worker.
+// An offline worker is skipped: its images will be cleaned on the next run.
+func (w *RuntimeCleanupWorker) cleanupAll(ctx context.Context, p RuntimeCleanupArgs) (int, int) {
+	var workers []models.WorkerNode
+	if err := w.h.db.WithContext(ctx).
+		Where("status = ?", models.WorkerStatusConnected).
+		Find(&workers).Error; err != nil {
+		w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: list workers: %v", err))
+		return 0, 1
+	}
+	removed, failures := 0, 0
+	for _, id := range append([]string{""}, workerIDs(workers)...) {
+		rt, err := w.h.nodes.Runtime(ctx, id)
+		if err != nil {
+			if errors.Is(err, nodes.ErrOffline) || errors.Is(err, nodes.ErrGone) {
+				continue
+			}
+			failures++
+			continue
+		}
+		n, err := cleanupRuntime(ctx, w.h.db, rt, p)
+		removed += n
+		if err != nil {
+			failures++
+		}
+	}
+	w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: removed %d resources across %d runtimes, %d errors", removed, len(workers)+1, failures))
+	return removed, failures
+}
+
+func workerIDs(workers []models.WorkerNode) []string {
+	ids := make([]string, 0, len(workers))
+	for _, w := range workers {
+		ids = append(ids, w.ID)
+	}
+	return ids
+}
+
+func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p RuntimeCleanupArgs) (int, error) {
+	allContainers, err := rt.ListContainers(ctx, true)
 	if err != nil {
-		return fmt.Errorf("cleanup: list containers: %w", err)
+		return 0, fmt.Errorf("cleanup: list containers: %w", err)
 	}
 	usedImages := make(map[string]string)
 	usedVolumes := make(map[string]string)
 	for _, c := range allContainers {
 		usedImages[c.Image] = c.Name
-		if details, err := w.h.rt.GetContainer(ctx, c.ID); err == nil {
+		if details, err := rt.GetContainer(ctx, c.ID); err == nil {
 			for _, m := range details.Mounts {
 				if m.Volume != "" {
 					usedVolumes[m.Volume] = c.Name
@@ -169,7 +222,7 @@ func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeC
 			if !runtime.Prunable(c, cutoff) {
 				continue
 			}
-			if err := w.h.rt.DeleteContainer(ctx, c.ID, false); err != nil {
+			if err := rt.DeleteContainer(ctx, c.ID, false); err != nil {
 				errors++
 				continue
 			}
@@ -177,9 +230,9 @@ func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeC
 		}
 	}
 	if p.DanglingImages {
-		images, err := w.h.rt.ListImages(ctx)
+		images, err := rt.ListImages(ctx)
 		if err != nil {
-			return fmt.Errorf("cleanup: list images: %w", err)
+			return removed, fmt.Errorf("cleanup: list images: %w", err)
 		}
 		for _, img := range images {
 			if len(img.Tags) > 0 || img.Created.After(cutoff) {
@@ -188,7 +241,7 @@ func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeC
 			if _, inUse := usedImages[img.ID]; inUse {
 				continue
 			}
-			if err := w.h.rt.DeleteImage(ctx, img.ID, false); err != nil {
+			if err := rt.DeleteImage(ctx, img.ID, false); err != nil {
 				errors++
 				continue
 			}
@@ -196,9 +249,9 @@ func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeC
 		}
 	}
 	if p.UnusedVolumes {
-		volumes, err := w.h.rt.ListVolumes(ctx)
+		volumes, err := rt.ListVolumes(ctx)
 		if err != nil {
-			return fmt.Errorf("cleanup: list volumes: %w", err)
+			return removed, fmt.Errorf("cleanup: list volumes: %w", err)
 		}
 		for _, v := range volumes {
 			if !runtime.Owned(v.Labels) || v.CreatedAt.After(cutoff) {
@@ -207,21 +260,23 @@ func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeC
 			if _, inUse := usedVolumes[v.Name]; inUse {
 				continue
 			}
-			if err := w.h.rt.DeleteVolume(ctx, v.Name); err != nil {
+			if err := rt.DeleteVolume(ctx, v.Name); err != nil {
 				if strings.Contains(err.Error(), "volume is in use") || strings.Contains(err.Error(), "status 409") {
 					continue
 				}
 				errors++
 				continue
 			}
-			if err := access.NewStore(w.h.db).ReleaseVolume(ctx, v.Name); err != nil {
+			if err := access.NewStore(db).ReleaseVolume(ctx, v.Name); err != nil {
 				errors++
 			}
 			removed++
 		}
 	}
-	w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: removed %d resources, %d errors", removed, errors))
-	return nil
+	if errors > 0 {
+		w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: %d resource errors", errors))
+	}
+	return removed, nil
 }
 
 type RuntimeHealthWorker struct {

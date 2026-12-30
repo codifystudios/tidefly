@@ -61,7 +61,7 @@ func NewServer(
 	svc := newServiceWorkers(db, n, ingressAdapter, log, notifSvc, notifier, sched, bus)
 	svc.secrets = secrets
 	svc.locks, svc.reconciler = locks, rec
-	sys := newSystemWorkers(db, n.Local(), log, cfg, notifSvc, notifier, metricsReg, bus)
+	sys := newSystemWorkers(db, n, n.Local(), log, cfg, notifSvc, notifier, metricsReg, bus)
 
 	river.AddWorker(workers, &DeployWorker{h: svc})
 	river.AddWorker(workers, &RedeployWorker{h: svc})
