@@ -199,40 +199,7 @@ func isNewerVersion(latest, current string) bool {
 	}
 	l := strings.TrimPrefix(latest, "v")
 	c := strings.TrimPrefix(current, "v")
-	return l != c && semverGreater(l, c)
-}
-
-func semverGreater(a, b string) bool {
-	aParts := strings.SplitN(a, "-", 2)
-	bParts := strings.SplitN(b, "-", 2)
-	aCore := strings.Split(aParts[0], ".")
-	bCore := strings.Split(bParts[0], ".")
-	for i := 0; i < 3; i++ {
-		av := versionSegment(aCore, i)
-		bv := versionSegment(bCore, i)
-		if av != bv {
-			return av > bv
-		}
-	}
-	if len(aParts) == 1 && len(bParts) > 1 {
-		return true
-	}
-	if len(aParts) > 1 && len(bParts) == 1 {
-		return false
-	}
-	if len(aParts) > 1 && len(bParts) > 1 {
-		return aParts[1] > bParts[1]
-	}
-	return false
-}
-
-func versionSegment(parts []string, i int) int {
-	if i >= len(parts) {
-		return 0
-	}
-	var n int
-	_, _ = fmt.Sscanf(parts[i], "%d", &n)
-	return n
+	return l != c && version.Greater(l, c)
 }
 
 func currentVersion() string { return version.Version }

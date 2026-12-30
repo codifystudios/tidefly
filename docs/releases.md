@@ -16,5 +16,3 @@ It publishes:
 
 The workflow needs the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Check the draft, then
 publish it.
-
-The update check compares alpha numbers as text: after `alpha.9` it does not see `alpha.10`.
