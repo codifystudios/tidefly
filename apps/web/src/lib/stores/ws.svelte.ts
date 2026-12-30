@@ -144,7 +144,7 @@ function createWSStore() {
 				setTimeout(() => window.location.reload(), 1500);
 				return;
 			}
-			containersApi.list(true).then((list) => {
+			void containersApi.list(true).then((list) => {
 				liveContainers = list;
 				onDeployDone?.();
 			});

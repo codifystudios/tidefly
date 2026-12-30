@@ -101,7 +101,7 @@ Libraries depend on the standard library where they can and are licensed Apache-
 
 - Tidefly uses SvelteKit with Svelte 5 and shadcn-svelte.
 - The API client is generated from the OpenAPI document, not written by hand.
-- Lint with oxlint, format with oxfmt. `svelte-check` covers the markup, which oxlint does not read.
+- Lint and format with Vite+ (`vp lint`, `vp fmt`). `svelte-check` covers the markup, which the linter does not read.
 - The 500 line limit applies.
 
 ## Commits and pull requests
