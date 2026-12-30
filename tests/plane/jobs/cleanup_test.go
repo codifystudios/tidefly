@@ -86,10 +86,6 @@ func workerNode(t *testing.T, db *gorm.DB, id string, status models.WorkerStatus
 	t.Cleanup(func() { db.Unscoped().Delete(w) })
 }
 
-func cleanupArgs() jobs.RuntimeCleanupArgs {
-	return jobs.RuntimeCleanupArgs{OlderThanHours: 24, DanglingImages: true, UnusedVolumes: true}
-}
-
 func TestRuntimeCleanupCoversPlaneAndWorkers(t *testing.T) {
 	db := open(t)
 	workerNode(t, db, "w-ok", models.WorkerStatusConnected)
@@ -122,23 +118,25 @@ func TestRuntimeCleanupCoversPlaneAndWorkers(t *testing.T) {
 func TestRuntimeCleanupKeepsVolumeOwnerOfOtherServer(t *testing.T) {
 	db := open(t)
 	workerNode(t, db, "w-1", models.WorkerStatusConnected)
-	other := project(t, db)
 	own := project(t, db)
+	other := project(t, db)
 	wid := "w-1"
 	if err := db.Model(&models.Project{}).Where("id = ?", own).Update("worker_id", &wid).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Create(&models.VolumeOwner{Name: "worker-owned-volume", ProjectID: own}).Error; err != nil {
-		t.Fatal(err)
+	prefix := uuid.NewString()
+	workerOwned, local, remoteName := prefix+"-worker-owned", prefix+"-local", prefix+"-remote"
+	for _, o := range []models.VolumeOwner{
+		{Name: workerOwned, ProjectID: own},
+		{Name: local, ProjectID: other},
+		{Name: remoteName, ProjectID: own},
+	} {
+		owner := o
+		create(t, db, &owner)
+		t.Cleanup(func() { db.Unscoped().Delete(&models.VolumeOwner{}, "name = ?", owner.Name) })
 	}
-	if err := db.Create(&models.VolumeOwner{Name: "local", ProjectID: other}).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Create(&models.VolumeOwner{Name: "remote", ProjectID: own}).Error; err != nil {
-		t.Fatal(err)
-	}
-	plane := &cleanupRuntime{volumes: []runtime.Volume{cleanupVolume("worker-owned-volume"), cleanupVolume("local")}}
-	remote := &cleanupRuntime{volumes: []runtime.Volume{cleanupVolume("remote")}}
+	plane := &cleanupRuntime{volumes: []runtime.Volume{cleanupVolume(workerOwned), cleanupVolume(local)}}
+	remote := &cleanupRuntime{volumes: []runtime.Volume{cleanupVolume(remoteName)}}
 
 	w := newCleanupWorker(t, db, map[string]runtime.Runtime{"": plane, "w-1": remote})
 	if err := w.Work(context.Background(), cleanupJob()); err != nil {
@@ -152,10 +150,13 @@ func TestRuntimeCleanupKeepsVolumeOwnerOfOtherServer(t *testing.T) {
 	for _, o := range owners {
 		got[o.Name] = o.ProjectID
 	}
-	if got["worker-owned-volume"] != own {
-		t.Errorf("owner of shared volume was dropped: %v", got)
+	if got[workerOwned] != own {
+		t.Errorf("owner of worker-owned volume was dropped: %v", got)
 	}
-	if _, ok := got["local"]; ok {
-		t.Errorf("owner of local volume should be released: %v", got)
+	if got[local] != other {
+		t.Errorf("owner of another server's volume was dropped: %v", got)
+	}
+	if _, ok := got[remoteName]; ok {
+		t.Errorf("owner of remote volume should be released: %v", got)
 	}
 }

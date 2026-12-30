@@ -179,6 +179,7 @@ func (w *RuntimeCleanupWorker) cleanupAll(ctx context.Context, p RuntimeCleanupA
 			if errors.Is(err, nodes.ErrOffline) || errors.Is(err, nodes.ErrGone) {
 				continue
 			}
+			w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup on %s: %v", runtimeLabel(id), err))
 			failures++
 			continue
 		}
@@ -189,6 +190,7 @@ func (w *RuntimeCleanupWorker) cleanupAll(ctx context.Context, p RuntimeCleanupA
 		resourceErrors += errs
 		cleaned++
 		if err != nil {
+			w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup on %s: %v", runtimeLabel(id), err))
 			failures++
 		}
 	}
@@ -325,10 +327,10 @@ func ownedHere(ctx context.Context, db *gorm.DB, name, workerID string) bool {
 	}
 	var project models.Project
 	if err := db.WithContext(ctx).First(&project, "id = ?", owner.ProjectID).Error; err != nil {
-		return false
+		return true
 	}
 	if project.WorkerID == nil {
-		return workerID == ""
+		return false
 	}
 	return *project.WorkerID == workerID
 }
@@ -337,4 +339,11 @@ func ownedHere(ctx context.Context, db *gorm.DB, name, workerID string) bool {
 // overrides the runtimes of the plane ("") and workers, for tests.
 func NewRuntimeCleanupWorker(db *gorm.DB, n *nodes.Nodes, log *logger.Logger, runtimes map[string]runtime.Runtime) *RuntimeCleanupWorker {
 	return &RuntimeCleanupWorker{runtimes: runtimes, h: &SystemWorkers{db: db, nodes: n, log: log}}
+}
+
+func runtimeLabel(workerID string) string {
+	if workerID == "" {
+		return "plane"
+	}
+	return "worker " + workerID
 }
