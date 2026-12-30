@@ -125,7 +125,7 @@ func TestEarlierDatabasesUpgrade(t *testing.T) {
 		`ALTER TABLE services DROP COLUMN worker_ports, DROP COLUMN active_slot, ADD COLUMN assigned_port integer`,
 		`ALTER TABLE worker_registration_tokens DROP COLUMN token_hash, ADD COLUMN token varchar(128) NOT NULL`,
 		`CREATE TABLE container_meta (id text)`,
-		`DROP TABLE volume_owners, domain_owners`,
+		`DROP TABLE volume_owners, domain_owners, loaded_images`,
 		`ALTER TABLE services DROP COLUMN placed`,
 		`ALTER TABLE projects DROP COLUMN worker_id`,
 		`INSERT INTO projects (id, name, network_name) VALUES ('p1', 'p1', 'p1'), ('p4', 'p4', 'p4'), ('p5', 'p5', 'p5')`,

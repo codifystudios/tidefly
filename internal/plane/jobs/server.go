@@ -166,6 +166,7 @@ func buildPeriodicJobs(cfg config.JobsConfig) []*river.PeriodicJob {
 					StoppedContainers: cfg.CleanupStoppedContainers,
 					DanglingImages:    cfg.CleanupDanglingImages,
 					UnusedVolumes:     cfg.CleanupUnusedVolumes,
+					UnusedImages:      cfg.CleanupUnusedImages,
 				}, &river.InsertOpts{Queue: queueLow}
 			},
 			nil,

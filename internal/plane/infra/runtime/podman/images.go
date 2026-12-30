@@ -96,6 +96,22 @@ func (p *Runtime) DeleteImage(ctx context.Context, id string, force bool) error 
 	return nil
 }
 
+func (p *Runtime) ImageID(ctx context.Context, ref string) (string, error) {
+	img := qualifyImage(ref)
+	ok, err := p.c.ImageExists(ctx, img)
+	if err != nil {
+		return "", fmt.Errorf("podman find image %q: %w", img, err)
+	}
+	if !ok {
+		return "", nil
+	}
+	in, err := p.c.ImageInspect(ctx, img)
+	if err != nil {
+		return "", fmt.Errorf("podman inspect image %q: %w", img, err)
+	}
+	return in.ID, nil
+}
+
 func (p *Runtime) InspectImage(ctx context.Context, tag string) (*runtime.ImageInspect, error) {
 	in, err := p.c.ImageInspect(ctx, tag)
 	if err != nil {

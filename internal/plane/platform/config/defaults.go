@@ -67,6 +67,7 @@ func setJobsDefaults() {
 	viper.SetDefault("JOBS_CLEANUP_STOPPED_CONTAINERS", false)
 	viper.SetDefault("JOBS_CLEANUP_DANGLING_IMAGES", false)
 	viper.SetDefault("JOBS_CLEANUP_UNUSED_VOLUMES", false)
+	viper.SetDefault("JOBS_CLEANUP_UNUSED_IMAGES", false)
 	viper.SetDefault("JOBS_LOG_RETENTION_CRON", "0 4 * * *")
 	viper.SetDefault("JOBS_LOG_RETENTION_DAYS", 30)
 	viper.SetDefault("JOBS_AUDIT_RETENTION_DAYS", 90)

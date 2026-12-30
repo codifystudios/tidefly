@@ -483,6 +483,7 @@ func checkBuild(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	checkContextBuild(ctx, t, rt)
 	checkBuildOptions(ctx, t, rt)
 	checkRestartLimit(ctx, t, rt)
+	checkImageRemoval(ctx, t, rt)
 }
 
 // A context does not fit into one call to a worker, and names in it must work

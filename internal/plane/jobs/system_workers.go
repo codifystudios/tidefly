@@ -39,6 +39,7 @@ type RuntimeCleanupArgs struct {
 	StoppedContainers bool    `json:"stopped_containers"`
 	DanglingImages    bool    `json:"dangling_images"`
 	UnusedVolumes     bool    `json:"unused_volumes"`
+	UnusedImages      bool    `json:"unused_images"`
 }
 
 func (RuntimeCleanupArgs) Kind() string { return "system:runtime_cleanup" }
@@ -233,6 +234,13 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 	cutoff := time.Now().Add(-time.Duration(p.OlderThanHours * float64(time.Hour)))
 	var removed, errCount int
 	var failed error
+	if p.UnusedImages {
+		n, err := removeUnusedImages(ctx, db, rt, workerID, cutoff)
+		removed += n
+		if err != nil {
+			failed = fmt.Errorf("cleanup: unused images: %w", err)
+		}
+	}
 	if p.StoppedContainers {
 		for _, c := range allContainers {
 			if !runtime.Prunable(c, cutoff) {
@@ -250,7 +258,7 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 		removed += n
 		if err != nil {
 			// Reported after the volumes are cleaned.
-			failed = fmt.Errorf("cleanup: prune images: %w", err)
+			failed = errors.Join(failed, fmt.Errorf("cleanup: prune images: %w", err))
 		}
 	}
 	if p.UnusedVolumes {

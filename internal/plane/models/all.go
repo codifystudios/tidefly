@@ -10,6 +10,6 @@ func All() []any {
 		&Webhook{}, &WebhookDelivery{},
 		&WorkerNode{}, &CertificateAuthority{}, &IssuedCertificate{}, &WorkerRegistrationToken{},
 		&BackupConfig{}, &BackupRecord{},
-		&VolumeOwner{}, &DomainOwner{},
+		&VolumeOwner{}, &DomainOwner{}, &LoadedImage{},
 	}
 }

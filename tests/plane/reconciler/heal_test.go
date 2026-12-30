@@ -61,6 +61,8 @@ func (s *server) DeleteContainer(_ context.Context, id string, _ bool) error {
 	return nil
 }
 
+func (s *server) ImageID(context.Context, string) (string, error) { return "", nil }
+
 func (s *server) CreateContainer(_ context.Context, spec runtime.ContainerSpec) error {
 	if s.during != nil {
 		s.during()

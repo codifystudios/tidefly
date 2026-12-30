@@ -88,6 +88,7 @@ type JobsConfig struct {
 	CleanupStoppedContainers  bool
 	CleanupDanglingImages     bool
 	CleanupUnusedVolumes      bool
+	CleanupUnusedImages       bool
 	LogRetentionCron          string
 	AuditRetentionDays        int
 	NotificationRetentionDays int

@@ -47,6 +47,12 @@ The cleanup job is off by default. `JOBS_CLEANUP_STOPPED_CONTAINERS` and
 container uses, whoever built it. A rebuilt service leaves such an image behind. The first run after
 an upgrade clears everything that has piled up. Images with a tag of their own stay.
 
+`JOBS_CLEANUP_UNUSED_IMAGES` removes the tagged ones that Tidefly pulled or built itself, such as
+earlier versions and those of deleted services, once no service and no container on that server has
+used them for `JOBS_CLEANUP_OLDER_THAN`. The cleanup counts from the run that first finds an image
+unused. It leaves images that were on the server before, those from before this version, and the base
+images a build pulls through `FROM`.
+
 ## Before exposing it
 
 - Terminate TLS in front of the dashboard and the API.

@@ -68,6 +68,8 @@ func (s *server) ListAllContainers(ctx context.Context) ([]runtime.Container, er
 	return s.ListContainers(ctx, true)
 }
 
+func (s *server) ImageID(context.Context, string) (string, error) { return "", nil }
+
 func (s *server) CreateContainer(_ context.Context, spec runtime.ContainerSpec) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -245,6 +245,8 @@ type Runtime interface {
 
 	ExecAttach(ctx context.Context, containerID string, ws ExecConn) error
 
+	// ImageID returns the ID of an image, empty when it is not there.
+	ImageID(ctx context.Context, ref string) (string, error)
 	ListImages(ctx context.Context) ([]Image, error)
 	DeleteImage(ctx context.Context, id string, force bool) error
 	// PruneImages removes images without a tag that no container uses and that

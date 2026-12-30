@@ -103,6 +103,7 @@ func parse() *Config {
 			CleanupStoppedContainers:  viper.GetBool("JOBS_CLEANUP_STOPPED_CONTAINERS"),
 			CleanupDanglingImages:     viper.GetBool("JOBS_CLEANUP_DANGLING_IMAGES"),
 			CleanupUnusedVolumes:      viper.GetBool("JOBS_CLEANUP_UNUSED_VOLUMES"),
+			CleanupUnusedImages:       viper.GetBool("JOBS_CLEANUP_UNUSED_IMAGES"),
 			LogRetentionCron:          viper.GetString("JOBS_LOG_RETENTION_CRON"),
 			AuditRetentionDays:        viper.GetInt("JOBS_AUDIT_RETENTION_DAYS"),
 			NotificationRetentionDays: viper.GetInt("JOBS_NOTIFICATION_RETENTION_DAYS"),

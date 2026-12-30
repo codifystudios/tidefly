@@ -66,11 +66,22 @@ func (s *Store) List() ([]models.WorkerNode, error) {
 }
 
 func (s *Store) Revoke(id string) error {
+	if err := s.forgetImages(id); err != nil {
+		return err
+	}
 	return s.db.Model(&models.WorkerNode{}).
 		Where("id = ?", id).
 		Update("status", models.WorkerStatusRevoked).Error
 }
 
 func (s *Store) Delete(w *models.WorkerNode) error {
+	if err := s.forgetImages(w.ID); err != nil {
+		return err
+	}
 	return s.db.Delete(w).Error
+}
+
+// forgetImages drops the images recorded for a worker that does not come back.
+func (s *Store) forgetImages(workerID string) error {
+	return s.db.Delete(&models.LoadedImage{}, "worker_id = ?", workerID).Error
 }

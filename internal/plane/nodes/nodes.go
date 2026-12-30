@@ -28,7 +28,7 @@ type Nodes struct {
 }
 
 func New(db *gorm.DB, local runtime.Runtime, client *agent.Client) *Nodes {
-	return &Nodes{db: db, local: local, client: client}
+	return &Nodes{db: db, local: tracked{Runtime: local, db: db}, client: client}
 }
 
 // Local is the runtime of the plane.
@@ -52,5 +52,6 @@ func (n *Nodes) Runtime(ctx context.Context, workerID string) (runtime.Runtime, 
 	if n.client == nil || !n.client.IsConnected(workerID) {
 		return nil, fmt.Errorf("%w: %s", ErrOffline, workers[0].Name)
 	}
-	return FixedPorts(n.client.Runtime(workerID, runtime.RuntimeType(workers[0].RuntimeType))), nil
+	rt := FixedPorts(n.client.Runtime(workerID, runtime.RuntimeType(workers[0].RuntimeType)))
+	return tracked{Runtime: rt, db: n.db, workerID: workerID}, nil
 }

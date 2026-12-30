@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/jsonstream"
 	"github.com/moby/moby/client"
 )
@@ -76,6 +77,17 @@ func isInternalImage(tags []string, internal map[string]bool) bool {
 		}
 	}
 	return false
+}
+
+func (d *Runtime) ImageID(ctx context.Context, ref string) (string, error) {
+	inspect, err := d.client.ImageInspect(ctx, ref)
+	if cerrdefs.IsNotFound(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("docker inspect image %q: %w", ref, err)
+	}
+	return inspect.ID, nil
 }
 
 func (d *Runtime) InspectImage(ctx context.Context, tag string) (*runtime.ImageInspect, error) {
