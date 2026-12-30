@@ -48,8 +48,7 @@ $effect(() => {
 
 async function fetchContainers(volumeName: string) {
 	try {
-		const res = await fetch(`/api/v1/volumes/${encodeURIComponent(volumeName)}/containers`);
-		usedBy[volumeName] = res.ok ? await res.json() : [];
+		usedBy[volumeName] = await volumesApi.containers(volumeName);
 	} catch {
 		usedBy[volumeName] = [];
 	}
