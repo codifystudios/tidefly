@@ -28,7 +28,7 @@
 		"@types/node": "^25.9.13",
 		"bits-ui": "^2.24.3",
 		"clsx": "^2.1.1",
-		"layerchart": "2.0.0-next.48",
+		"layerchart": "2.17.2",
 		"npm-check-updates": "^23.1.1",
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.8.2",
@@ -42,7 +42,7 @@
 	"dependencies": {
 		"@icons-pack/svelte-simple-icons": "^7.2.0",
 		"@sveltejs/adapter-node": "^5.5.8",
-		"@tanstack/svelte-query": "^6.4.13",
+		"@tanstack/svelte-query": "^6.4.14",
 		"@tanstack/table-core": "^8.21.3",
 		"@xterm/addon-fit": "^0.11.0",
 		"@xterm/addon-web-links": "^0.12.0",
