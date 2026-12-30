@@ -220,10 +220,8 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 	if err != nil {
 		return 0, 0, fmt.Errorf("cleanup: list containers: %w", err)
 	}
-	usedImages := make(map[string]string)
 	usedVolumes := make(map[string]string)
 	for _, c := range allContainers {
-		usedImages[c.Image] = c.Name
 		if details, err := rt.GetContainer(ctx, c.ID); err == nil {
 			for _, m := range details.Mounts {
 				if m.Volume != "" {
@@ -234,6 +232,7 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 	}
 	cutoff := time.Now().Add(-time.Duration(p.OlderThanHours * float64(time.Hour)))
 	var removed, errCount int
+	var failed error
 	if p.StoppedContainers {
 		for _, c := range allContainers {
 			if !runtime.Prunable(c, cutoff) {
@@ -247,22 +246,11 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 		}
 	}
 	if p.DanglingImages {
-		images, err := rt.ListImages(ctx)
+		n, err := rt.PruneImages(ctx, cutoff)
+		removed += n
 		if err != nil {
-			return removed, errCount, fmt.Errorf("cleanup: list images: %w", err)
-		}
-		for _, img := range images {
-			if len(img.Tags) > 0 || img.Created.After(cutoff) {
-				continue
-			}
-			if _, inUse := usedImages[img.ID]; inUse {
-				continue
-			}
-			if err := rt.DeleteImage(ctx, img.ID, false); err != nil {
-				errCount++
-				continue
-			}
-			removed++
+			// Reported after the volumes are cleaned.
+			failed = fmt.Errorf("cleanup: prune images: %w", err)
 		}
 	}
 	if p.UnusedVolumes {
@@ -292,7 +280,7 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 			removed++
 		}
 	}
-	return removed, errCount, nil
+	return removed, errCount, failed
 }
 
 type RuntimeHealthWorker struct {
@@ -327,7 +315,8 @@ func ownedHere(ctx context.Context, db *gorm.DB, name, workerID string) bool {
 	}
 	var project models.Project
 	if err := db.WithContext(ctx).First(&project, "id = ?", owner.ProjectID).Error; err != nil {
-		return true
+		// A deleted project owns nothing. Any other failure keeps the record.
+		return errors.Is(err, gorm.ErrRecordNotFound)
 	}
 	if project.WorkerID == nil {
 		return false

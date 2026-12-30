@@ -75,7 +75,7 @@ wait_for "${podman[@]}" exec "$name" test -S /tmp/podman.sock
 
 status=0
 for suite in runtime agent selfupdate; do
-	"${podman[@]}" exec "${env[@]}" -e TEST_RUNTIME=podman -e TEST_RUNTIME_SOCKET=/tmp/podman.sock \
-		"$name" "/p/$suite.test" -test.run='^(TestContract|TestStreamLogs|TestSwap)$' -test.timeout=5m -test.v || status=1
+	"${podman[@]}" exec "${env[@]}" -e TEST_RUNTIME=podman -e TEST_PRUNE=1 -e TEST_RUNTIME_SOCKET=/tmp/podman.sock \
+		"$name" "/p/$suite.test" -test.run='^(TestContract|TestStreamLogs|TestSwap|TestPrune)$' -test.timeout=5m -test.v || status=1
 done
 exit $status

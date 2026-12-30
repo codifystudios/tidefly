@@ -225,6 +225,11 @@ func (r *Runtime) ListImages(ctx context.Context) (list []runtime.Image, err err
 	return list, err
 }
 
+func (r *Runtime) PruneImages(ctx context.Context, before time.Time) (removed int, err error) {
+	err = r.call(ctx, methodPruneImages, request{Before: before}, &removed)
+	return removed, err
+}
+
 func (r *Runtime) DeleteImage(ctx context.Context, id string, force bool) error {
 	return r.call(ctx, methodDeleteImage, request{ID: id, Force: force}, nil)
 }

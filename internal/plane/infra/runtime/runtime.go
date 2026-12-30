@@ -247,6 +247,9 @@ type Runtime interface {
 
 	ListImages(ctx context.Context) ([]Image, error)
 	DeleteImage(ctx context.Context, id string, force bool) error
+	// PruneImages removes images without a tag that no container uses and that
+	// are older than before. ListImages does not show these.
+	PruneImages(ctx context.Context, before time.Time) (int, error)
 
 	ListVolumes(ctx context.Context) ([]Volume, error)
 	CreateVolume(ctx context.Context, name string) error

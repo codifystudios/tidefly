@@ -43,7 +43,9 @@ again on it. The server keeps its ID and its services.
 
 The cleanup job is off by default. `JOBS_CLEANUP_STOPPED_CONTAINERS` and
 `JOBS_CLEANUP_UNUSED_VOLUMES` only touch what Tidefly deployed;
-`JOBS_CLEANUP_DANGLING_IMAGES` applies to the whole host.
+`JOBS_CLEANUP_DANGLING_IMAGES` applies to the whole host of the plane and of every connected worker: it removes every image without a tag that no
+container uses, whoever built it. A rebuilt service leaves such an image behind. The first run after
+an upgrade clears everything that has piled up. Images with a tag of their own stay.
 
 ## Before exposing it
 

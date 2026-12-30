@@ -80,7 +80,7 @@ jobs:
         run: |
           case "$TARGET" in
             docker)
-              TEST_RUNTIME=docker go test -p 1 -count=1 -v -run '^(TestContract|TestStreamLogs|TestSwap)$' ./tests/plane/runtime ./tests/agent ./tests/plane/selfupdate
+              TEST_RUNTIME=docker TEST_PRUNE=1 go test -p 1 -count=1 -v -run '^(TestContract|TestStreamLogs|TestSwap|TestPrune)$' ./tests/plane/runtime ./tests/agent ./tests/plane/selfupdate
               # The same contract over the calls a plane sends to a worker.
               TEST_RUNTIME=docker TEST_RUNTIME_REMOTE=1 go test -count=1 -v -run TestContract ./tests/plane/runtime
               ;;

@@ -8,8 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/docker"
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/remote"
 )
 
 // daemon answers on a socket with what is hard to get a real one to say.
@@ -23,6 +26,19 @@ func daemon(t *testing.T) *docker.Runtime {
 		// Newer daemons only word a failure in errorDetail.
 		"/images/create": `{"status":"pulling"}` + "\n" + `{"errorDetail":{"message":"no space left"}}`,
 	}
+	return daemonOn(t, func(r *http.Request) string {
+		for suffix, body := range answers {
+			if strings.HasSuffix(r.URL.Path, suffix) {
+				return body
+			}
+		}
+		return ""
+	})
+}
+
+// daemonOn serves what answer returns for a request.
+func daemonOn(t *testing.T, answer func(*http.Request) string) *docker.Runtime {
+	t.Helper()
 	socket := filepath.Join(t.TempDir(), "s")
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
 	if err != nil {
@@ -30,12 +46,9 @@ func daemon(t *testing.T) *docker.Runtime {
 	}
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Api-Version", "1.44")
-		for suffix, body := range answers {
-			if strings.HasSuffix(r.URL.Path, suffix) {
-				w.Header().Set("Content-Type", "application/json")
-				_, _ = io.WriteString(w, body)
-				return
-			}
+		if body := answer(r); body != "" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, body)
 		}
 	})}
 	go func() { _ = server.Serve(listener) }()
@@ -45,6 +58,27 @@ func daemon(t *testing.T) *docker.Runtime {
 		t.Fatal(err)
 	}
 	return rt
+}
+
+func TestDockerPrunesOnlyUntaggedAndOld(t *testing.T) {
+	var asked []string
+	rt := daemonOn(t, func(r *http.Request) string {
+		if strings.HasSuffix(r.URL.Path, "/images/prune") {
+			asked = append(asked, r.URL.Query().Get("filters"))
+			return `{}`
+		}
+		return `[]`
+	})
+	worker := remote.New(newLoopback(rt), runtime.RuntimeDocker)
+	for _, server := range []runtime.Runtime{rt, worker} {
+		if _, err := server.PruneImages(context.Background(), time.Unix(1000, 0)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const want = `{"dangling":{"true":true},"until":{"1000":true}}`
+	if len(asked) != 2 || asked[0] != want || asked[1] != want {
+		t.Errorf("filters %v", asked)
+	}
 }
 
 func TestDockerAPIAnswers(t *testing.T) {

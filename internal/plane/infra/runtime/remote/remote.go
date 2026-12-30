@@ -4,6 +4,7 @@ package remote
 
 import (
 	"errors"
+	"time"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 )
@@ -20,6 +21,7 @@ type request struct {
 	Build      *runtime.BuildOptions   `json:"build,omitempty"`
 	All        bool                    `json:"all,omitempty"`
 	Force      bool                    `json:"force,omitempty"`
+	Before     time.Time               `json:"before,omitzero"`
 	Offset     int64                   `json:"offset,omitempty"`
 	Data       []byte                  `json:"data,omitempty"`
 	Priority   int                     `json:"priority,omitempty"`
@@ -58,6 +60,7 @@ const (
 	methodUpdateResources  = "UpdateResources"
 	methodListImages       = "ListImages"
 	methodDeleteImage      = "DeleteImage"
+	methodPruneImages      = "PruneImages"
 	methodListVolumes      = "ListVolumes"
 	methodCreateVolume     = "CreateVolume"
 	methodDeleteVolume     = "DeleteVolume"

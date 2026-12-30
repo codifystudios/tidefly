@@ -19,7 +19,8 @@ import (
 // cleanupRuntime stands in for a plane or worker runtime during cleanup tests.
 type cleanupRuntime struct {
 	runtime.Runtime
-	images  []runtime.Image
+	pruned  int
+	noPrune error
 	volumes []runtime.Volume
 	deleted []string
 	fail    bool
@@ -32,16 +33,9 @@ func (r *cleanupRuntime) ListContainers(context.Context, bool) ([]runtime.Contai
 	return nil, nil
 }
 
-func (r *cleanupRuntime) ListImages(context.Context) ([]runtime.Image, error) {
-	if r.fail {
-		return nil, errors.New("runtime unavailable")
-	}
-	return r.images, nil
-}
-
-func (r *cleanupRuntime) DeleteImage(_ context.Context, id string, _ bool) error {
-	r.deleted = append(r.deleted, id)
-	return nil
+func (r *cleanupRuntime) PruneImages(context.Context, time.Time) (int, error) {
+	r.pruned++
+	return 0, r.noPrune
 }
 
 func (r *cleanupRuntime) ListVolumes(context.Context) ([]runtime.Volume, error) {
@@ -71,10 +65,6 @@ func cleanupJob() *river.Job[jobs.RuntimeCleanupArgs] {
 	}}
 }
 
-func cleanupImage(id string) runtime.Image {
-	return runtime.Image{ID: id, Created: time.Now().Add(-48 * time.Hour)}
-}
-
 func cleanupVolume(name string) runtime.Volume {
 	return runtime.Volume{Name: name, Labels: map[string]string{runtime.LabelServiceID: uuid.NewString()}, CreatedAt: time.Now().Add(-48 * time.Hour)}
 }
@@ -91,24 +81,18 @@ func TestRuntimeCleanupCoversPlaneAndWorkers(t *testing.T) {
 	workerNode(t, db, "w-ok", models.WorkerStatusConnected)
 	workerNode(t, db, "w-fail", models.WorkerStatusConnected)
 	workerNode(t, db, "w-off", models.WorkerStatusDisconnected)
-	plane := &cleanupRuntime{images: []runtime.Image{cleanupImage("plane-old")}}
-	ok := &cleanupRuntime{images: []runtime.Image{cleanupImage("worker-old")}}
+	plane := &cleanupRuntime{}
+	ok := &cleanupRuntime{}
 	failing := &cleanupRuntime{fail: true}
-	offline := &cleanupRuntime{images: []runtime.Image{cleanupImage("offline-old")}}
+	offline := &cleanupRuntime{}
 	w := newCleanupWorker(t, db, map[string]runtime.Runtime{
 		"": plane, "w-ok": ok, "w-fail": failing, "w-off": offline,
 	})
 	if err := w.Work(context.Background(), cleanupJob()); err != nil {
 		t.Fatal(err)
 	}
-	if len(plane.deleted) != 1 || plane.deleted[0] != "plane-old" {
-		t.Errorf("plane deleted = %v", plane.deleted)
-	}
-	if len(ok.deleted) != 1 || ok.deleted[0] != "worker-old" {
-		t.Errorf("worker deleted = %v", ok.deleted)
-	}
-	if len(offline.deleted) != 0 {
-		t.Errorf("offline worker deleted = %v", offline.deleted)
+	if plane.pruned != 1 || ok.pruned != 1 || offline.pruned != 0 {
+		t.Errorf("pruned: plane %d, worker %d, offline %d", plane.pruned, ok.pruned, offline.pruned)
 	}
 	if w.Timeout(nil) <= time.Minute {
 		t.Errorf("timeout = %v, want longer than River's default minute", w.Timeout(nil))
@@ -158,5 +142,52 @@ func TestRuntimeCleanupKeepsVolumeOwnerOfOtherServer(t *testing.T) {
 	}
 	if _, ok := got[remoteName]; ok {
 		t.Errorf("owner of remote volume should be released: %v", got)
+	}
+}
+
+func TestFailedPruneStillCleansVolumes(t *testing.T) {
+	db := open(t)
+	name := uuid.NewString()
+	plane := &cleanupRuntime{noPrune: errors.New("prune failed"), volumes: []runtime.Volume{cleanupVolume(name)}}
+	w := newCleanupWorker(t, db, map[string]runtime.Runtime{"": plane})
+	if err := w.Work(context.Background(), cleanupJob()); err != nil {
+		t.Fatal(err)
+	}
+	if len(plane.deleted) != 1 || plane.deleted[0] != name {
+		t.Errorf("deleted = %v", plane.deleted)
+	}
+}
+
+func TestVolumeOwnerFollowsTheProjectLookup(t *testing.T) {
+	db := open(t)
+	workerNode(t, db, "w-2", models.WorkerStatusConnected)
+	for _, c := range []struct {
+		name   string
+		broken bool
+		kept   bool
+	}{{name: "deleted project"}, {name: "lookup failed", broken: true, kept: true}} {
+		owner := models.VolumeOwner{Name: uuid.NewString(), ProjectID: uuid.NewString()}
+		create(t, db, &owner)
+		t.Cleanup(func() { db.Unscoped().Delete(&models.VolumeOwner{}, "name = ?", owner.Name) })
+		if c.broken {
+			err := db.Callback().Query().Before("gorm:query").Register("fail_projects", func(tx *gorm.DB) {
+				if tx.Statement.Table == "projects" {
+					_ = tx.AddError(errors.New("database unavailable"))
+				}
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		remote := &cleanupRuntime{volumes: []runtime.Volume{cleanupVolume(owner.Name)}}
+		w := newCleanupWorker(t, db, map[string]runtime.Runtime{"": &cleanupRuntime{}, "w-2": remote})
+		if err := w.Work(context.Background(), cleanupJob()); err != nil {
+			t.Fatal(err)
+		}
+		var n int64
+		db.Model(&models.VolumeOwner{}).Where("name = ?", owner.Name).Count(&n)
+		if (n == 1) != c.kept {
+			t.Errorf("%s: kept = %v", c.name, n == 1)
+		}
 	}
 }

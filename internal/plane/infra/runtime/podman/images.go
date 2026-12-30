@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/codifystudios/podkit/api/types/container"
 	"github.com/codifystudios/podkit/api/types/image"
@@ -174,4 +176,21 @@ func qualifyDockerfile(dockerfile string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+func (p *Runtime) PruneImages(ctx context.Context, before time.Time) (int, error) {
+	reports, err := p.c.ImagePrune(ctx, image.PruneOptions{
+		Confirm: true,
+		Filters: map[string][]string{"until": {strconv.FormatInt(before.Unix(), 10)}},
+	})
+	removed := 0
+	for _, r := range reports {
+		if r.Error == "" {
+			removed++
+		}
+	}
+	if err != nil {
+		return removed, fmt.Errorf("podman prune images: %w", err)
+	}
+	return removed, nil
 }

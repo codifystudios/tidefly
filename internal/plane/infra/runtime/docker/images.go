@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"time"
 
@@ -110,4 +111,22 @@ func streamError(r io.Reader) error {
 			return errors.New(line.Text)
 		}
 	}
+}
+
+func (d *Runtime) PruneImages(ctx context.Context, before time.Time) (int, error) {
+	untagged := client.Filters{}.Add("dangling", "true")
+	// The report also names layers, so the images are counted around the call.
+	had, err := d.client.ImageList(ctx, client.ImageListOptions{Filters: untagged})
+	if err != nil {
+		return 0, fmt.Errorf("docker list untagged images: %w", err)
+	}
+	filters := untagged.Clone().Add("until", strconv.FormatInt(before.Unix(), 10))
+	if _, err := d.client.ImagePrune(ctx, client.ImagePruneOptions{Filters: filters}); err != nil {
+		return 0, fmt.Errorf("docker prune images: %w", err)
+	}
+	left, err := d.client.ImageList(ctx, client.ImageListOptions{Filters: untagged})
+	if err != nil {
+		return 0, fmt.Errorf("docker list untagged images: %w", err)
+	}
+	return max(len(had.Items)-len(left.Items), 0), nil
 }
