@@ -147,7 +147,7 @@ func (u *upload) close() {
 }
 
 // build builds from an upload, which is gone afterwards.
-func (s *Server) build(ctx context.Context, id, tag, dockerfile string) error {
+func (s *Server) build(ctx context.Context, id, tag string, opts runtime.BuildOptions) error {
 	u, ok := s.take(id)
 	if !ok {
 		return errNoUpload
@@ -156,5 +156,5 @@ func (s *Server) build(ctx context.Context, id, tag, dockerfile string) error {
 	if _, err := u.file.Seek(0, io.SeekStart); err != nil {
 		return fmt.Errorf("read build context: %w", err)
 	}
-	return s.rt.BuildImageFromContext(ctx, tag, dockerfile, u.file)
+	return s.rt.BuildImageFromContext(ctx, tag, opts, u.file)
 }

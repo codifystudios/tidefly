@@ -52,6 +52,9 @@ func createSpec(img string, spec runtime.ContainerSpec) container.CreateSpec {
 	if out.RestartPolicy == "" {
 		out.RestartPolicy = "unless-stopped"
 	}
+	if spec.MaxRestarts > 0 {
+		out.RestartRetries = new(uint(spec.MaxRestarts))
+	}
 	for _, l := range []*runtime.NetworkLink{spec.Link, spec.Expose} {
 		if l != nil {
 			out.Networks[l.Network] = aliases(l.Alias)

@@ -23,12 +23,19 @@ var contextHandlers = map[string]func(context.Context, *Server, request) error{
 		return s.add(r.ID, r.Offset, r.Data)
 	},
 	methodBuildUpload: func(ctx context.Context, s *Server, r request) error {
-		return s.build(ctx, r.ID, r.Name, r.Dockerfile)
+		return s.build(ctx, r.ID, r.Name, buildOptions(r))
 	},
 	methodDiscardUpload: func(_ context.Context, s *Server, r request) error {
 		s.discard(r.ID)
 		return nil
 	},
+}
+
+func buildOptions(r request) runtime.BuildOptions {
+	if r.Build == nil {
+		return runtime.BuildOptions{}
+	}
+	return *r.Build
 }
 
 var handlers = map[string]handler{
@@ -76,7 +83,7 @@ var handlers = map[string]handler{
 		return rt.ContainerStats(ctx, r.ID)
 	},
 	methodBuildImage: func(ctx context.Context, rt runtime.Runtime, r request) (any, error) {
-		return nil, rt.BuildImage(ctx, r.Name, r.Dockerfile)
+		return nil, rt.BuildImage(ctx, r.Name, r.Dockerfile, buildOptions(r))
 	},
 	methodInspectImage: func(ctx context.Context, rt runtime.Runtime, r request) (any, error) {
 		return rt.InspectImage(ctx, r.Name)

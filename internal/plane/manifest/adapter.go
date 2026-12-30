@@ -46,6 +46,10 @@ func toContainerSpec(r *ResolvedManifest, networkName string, isPodman bool) run
 	}
 
 	restart := mapRestartPolicy(r.Scaling.Restart)
+	// Only this policy takes a limit. The reconciler still goes by the declared one.
+	if r.Scaling.MaxRestarts > 0 {
+		restart = onFailure
+	}
 
 	return runtime.ContainerSpec{
 		Name:        r.Name,
@@ -57,6 +61,7 @@ func toContainerSpec(r *ResolvedManifest, networkName string, isPodman bool) run
 		Labels:      labels,
 		Healthcheck: hc,
 		Restart:     restart,
+		MaxRestarts: r.Scaling.MaxRestarts,
 		Network:     networkName,
 		Link:        r.Link,
 		Resources:   localResources(r.Container.Resources),
@@ -104,8 +109,8 @@ func mapRestartPolicy(r string) string {
 	switch r {
 	case "always":
 		return "unless-stopped"
-	case "on-failure":
-		return "on-failure"
+	case onFailure:
+		return onFailure
 	case "never":
 		return "no"
 	default:

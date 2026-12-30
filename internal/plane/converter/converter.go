@@ -51,6 +51,8 @@ type Result struct {
 	BuildContext     *bytes.Buffer
 	DockerfilePath   string
 	InlineDockerfile string
+	Target           string
+	BuildArgs        map[string]string
 	GitURL           string
 	Branch           string
 	GitToken         string
@@ -158,13 +160,10 @@ func convertServiceManifest(ctx context.Context, input ConvertInput) (*Result, e
 		result.BuildContext = buildResult.BuildContext
 		result.DockerfilePath = buildResult.DockerfilePath
 		result.InlineDockerfile = buildResult.InlineDockerfile
+		result.Target, result.BuildArgs = b.Target, b.BuildArgs
 		result.GitURL = buildResult.GitURL
 		result.Branch = buildResult.Branch
 		result.GitToken = input.GitToken
-
-		// Set the image to the build tag so the runtime knows what to run
-		m.Spec.Container.Image = buildResult.BuildTag
-		m.Spec.Container.Build = nil // resolved — remove from stored manifest
 	}
 
 	return result, nil

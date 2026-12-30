@@ -143,14 +143,14 @@ func (r *Runtime) ContainerStats(ctx context.Context, id string) (stats runtime.
 	return stats, err
 }
 
-func (r *Runtime) BuildImage(ctx context.Context, tag string, dockerfile string) error {
-	return r.call(ctx, methodBuildImage, request{Name: tag, Dockerfile: dockerfile}, nil)
+func (r *Runtime) BuildImage(ctx context.Context, tag, dockerfile string, opts runtime.BuildOptions) error {
+	return r.call(ctx, methodBuildImage, request{Name: tag, Dockerfile: dockerfile, Build: &opts}, nil)
 }
 
 // BuildImageFromContext sends the context to the worker piece by piece and
 // builds it there.
 func (r *Runtime) BuildImageFromContext(
-	ctx context.Context, tag, dockerfilePath string, buildContext io.Reader,
+	ctx context.Context, tag string, opts runtime.BuildOptions, buildContext io.Reader,
 ) (err error) {
 	id := uuid.NewString()
 	defer func() {
@@ -162,7 +162,7 @@ func (r *Runtime) BuildImageFromContext(
 	if err := r.upload(ctx, id, buildContext); err != nil {
 		return err
 	}
-	return r.call(ctx, methodBuildUpload, request{ID: id, Name: tag, Dockerfile: dockerfilePath}, nil)
+	return r.call(ctx, methodBuildUpload, request{ID: id, Name: tag, Build: &opts}, nil)
 }
 
 // upload sends one chunk after the other, the worker takes them only in order.

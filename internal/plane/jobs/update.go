@@ -52,7 +52,9 @@ func (w *UpdateWorker) Work(ctx context.Context, job *river.Job[UpdateArgs]) err
 
 	// needsContainer is set by what a running container cannot take over.
 	changed, needsContainer := false, false
-	if p.Image != "" && p.Image != raw.Spec.Container.Image {
+	// A service that is built names no image, so its own tag is no new one.
+	built := raw.Spec.Container.Build != nil && p.Image == manifest.BuildTag(raw.Metadata.Name)
+	if p.Image != "" && p.Image != raw.Spec.Container.Image && !built {
 		raw.Spec.Container.Image, raw.Spec.Container.Build = p.Image, nil
 		changed, needsContainer = true, true
 	}

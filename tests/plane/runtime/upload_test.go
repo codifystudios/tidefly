@@ -21,7 +21,9 @@ type builder struct {
 	fail error
 }
 
-func (b *builder) BuildImageFromContext(_ context.Context, _, _ string, buildContext io.Reader) error {
+func (b *builder) BuildImageFromContext(
+	_ context.Context, _ string, _ runtime.BuildOptions, buildContext io.Reader,
+) error {
 	got, err := io.ReadAll(buildContext)
 	if err != nil {
 		return err
@@ -33,7 +35,7 @@ func (b *builder) BuildImageFromContext(_ context.Context, _, _ string, buildCon
 func build(t *testing.T, server *remote.Server, content []byte) error {
 	t.Helper()
 	rt := remote.New(loopback{server}, runtime.RuntimeDocker)
-	err := rt.BuildImageFromContext(t.Context(), "tag", "Dockerfile", bytes.NewReader(content))
+	err := rt.BuildImageFromContext(t.Context(), "tag", runtime.BuildOptions{}, bytes.NewReader(content))
 	if n := server.Uploads(); n != 0 {
 		t.Errorf("%d uploads are left", n)
 	}

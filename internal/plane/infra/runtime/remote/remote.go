@@ -17,6 +17,7 @@ type request struct {
 	Name       string                  `json:"name,omitempty"`
 	Network    string                  `json:"network,omitempty"`
 	Dockerfile string                  `json:"dockerfile,omitempty"`
+	Build      *runtime.BuildOptions   `json:"build,omitempty"`
 	All        bool                    `json:"all,omitempty"`
 	Force      bool                    `json:"force,omitempty"`
 	Offset     int64                   `json:"offset,omitempty"`

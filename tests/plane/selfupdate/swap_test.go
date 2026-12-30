@@ -92,7 +92,7 @@ func TestSwap(t *testing.T) {
 		// sleep ignores the usual stop signal, which costs half a minute a swap.
 		file := "FROM docker.io/library/alpine:3\nSTOPSIGNAL SIGKILL\nENV VERSION=" + tag +
 			"\nLABEL version=" + tag + "\nCMD " + cmd + "\n"
-		if err := rt.BuildImage(ctx, "localhost/vt-swap:"+tag, file); err != nil {
+		if err := rt.BuildImage(ctx, "localhost/vt-swap:"+tag, file, runtime.BuildOptions{}); err != nil {
 			t.Fatal(err)
 		}
 	}

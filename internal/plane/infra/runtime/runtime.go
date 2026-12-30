@@ -55,6 +55,18 @@ type ContainerDetails struct {
 	// Health is what the healthcheck says, empty without one.
 	Health   string `json:"health,omitempty"`
 	ExitCode int    `json:"exit_code"`
+	// Restarts counts how often the restart policy started the container again.
+	Restarts int `json:"restarts,omitempty"`
+}
+
+// BuildOptions is what a build takes besides its files.
+type BuildOptions struct {
+	// Dockerfile is its path in the build context, "Dockerfile" if empty.
+	Dockerfile string `json:"dockerfile,omitempty"`
+	// Target is the stage of a multi-stage build to stop at.
+	Target string `json:"target,omitempty"`
+	// Args fill the ARG lines. They stay visible in the history of the image.
+	Args map[string]string `json:"args,omitempty"`
 }
 
 // ContainerSpec describes a container to be created via Deploy.
@@ -67,6 +79,8 @@ type ContainerSpec struct {
 	Labels      map[string]string
 	Healthcheck *Healthcheck
 	Restart     string
+	// MaxRestarts limits an on-failure policy, 0 for no limit.
+	MaxRestarts int
 	Command     string
 	// Args replaces the image's command without a shell. It wins over Command.
 	Args    []string
@@ -222,8 +236,8 @@ type Runtime interface {
 	// ContainerStats fails for a container that is not running.
 	ContainerStats(ctx context.Context, id string) (Stats, error)
 	// BuildImage returns once the image is built.
-	BuildImage(ctx context.Context, tag string, dockerfile string) error
-	BuildImageFromContext(ctx context.Context, tag string, dockerfilePath string, buildContext io.Reader) error
+	BuildImage(ctx context.Context, tag, dockerfile string, opts BuildOptions) error
+	BuildImageFromContext(ctx context.Context, tag string, opts BuildOptions, buildContext io.Reader) error
 	InspectImage(ctx context.Context, tag string) (*ImageInspect, error)
 
 	GetResources(ctx context.Context, containerID string) (*ResourceConfig, error)

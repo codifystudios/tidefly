@@ -134,6 +134,9 @@ files of a build may be 256 MiB at most. The agent of a worker has to be as new 
 The network of a project is closed to all others. On Podman, a network made by an earlier build is
 not: delete it with `podman network rm` once it has no containers, the next deploy makes it again.
 
+`build.args` sets the values of `ARG` lines and `build.target` ends the build at that stage. The
+values can be read from the history of the image, so do not pass secrets this way.
+
 ## Volumes
 
 A volume belongs to the project that first deployed it, also after its service is gone. Another
@@ -150,6 +153,18 @@ to add one; `http` needs `wget` in the image and `tcp` needs `nc`.
 
 A service with `restart: never`, such as a migration, is not started again. Once its container has
 exited, the service shows as stopped, whether it succeeded or not; redeploy it to run it again.
+
+With `scaling.maxRestarts`, a container that fails is restarted that many times. After that nothing
+starts or replaces it: the service is marked as failed, also when other replicas still serve. Redeploy
+it to try again. `restart: never` is refused with it. A job that should end needs
+`restart: on-failure`; otherwise a container that ends with code 0 is started again.
+
+`maintenance.restartCron` restarts a running service on a schedule of five fields in UTC, such as
+`30 4 * * *` for 04:30 each night. The containers restart one after another, each once the one before
+is ready.
+
+`scaling.restartDelay`, `alerts` and `metadata.namespace` never had an effect and are gone. Take them
+out of a manifest before you deploy it again; stored services keep running.
 
 ## Names
 

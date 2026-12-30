@@ -69,7 +69,7 @@ func awaitAll(ctx context.Context, rt runtime.Runtime, names []string) error {
 	var wg sync.WaitGroup
 	for _, name := range names {
 		wg.Go(func() {
-			if err := awaitReady(ctx, rt, name); err != nil {
+			if err := AwaitReady(ctx, rt, name); err != nil {
 				cancel(err)
 			}
 		})
@@ -78,7 +78,9 @@ func awaitAll(ctx context.Context, rt runtime.Runtime, names []string) error {
 	return context.Cause(ctx)
 }
 
-func awaitReady(ctx context.Context, rt runtime.Runtime, name string) error {
+// AwaitReady returns once the container is up: healthy, or running for a moment
+// if it has no healthcheck.
+func AwaitReady(ctx context.Context, rt runtime.Runtime, name string) error {
 	deadline := time.Now().Add(readyWait)
 	var runningSince time.Time
 	for {

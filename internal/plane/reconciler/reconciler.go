@@ -211,6 +211,11 @@ func (r *Reconciler) reconcileOne(
 	if len(actual) == 0 && r.heldBack(ctx, rt, svc, resolved.DependsOn) {
 		return nil
 	}
+	// Before anything would replace or multiply a container that keeps failing.
+	replaces := delta.Action == ActionHeal || delta.Action == ActionScaleUp
+	if replaces && r.limited(ctx, rt, svc, resolved, actual) {
+		return nil
+	}
 
 	r.log.Info("reconciler", fmt.Sprintf("service=%q action=%s reason=%s", svc.Name, delta.Action, delta.Reason))
 
@@ -326,6 +331,9 @@ func (r *Reconciler) heal(ctx context.Context, rt runtime.Runtime, svc *models.S
 	if manifest.Up(current, svc.Name) > 0 {
 		r.log.Info("reconciler", fmt.Sprintf("heal: %q already recovered", svc.Name))
 		return r.db.Model(svc).Update("status", models.ServiceStatusRunning).Error
+	}
+	if r.limited(ctx, rt, &now, resolved, current) {
+		return nil
 	}
 	if err := rollout.Recreate(ctx, r.db, rt, svc, resolved); err != nil {
 		r.db.Model(svc).Updates(map[string]any{"status": models.ServiceStatusFailed, colLastError: err.Error()})

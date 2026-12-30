@@ -118,6 +118,7 @@ func (d *Runtime) GetContainer(ctx context.Context, id string) (*runtime.Contain
 	return &runtime.ContainerDetails{
 		Health:   health,
 		ExitCode: inspect.State.ExitCode,
+		Restarts: inspect.RestartCount,
 		Container: runtime.Container{
 			ID:      inspect.ID[:12],
 			Name:    name,
@@ -252,10 +253,12 @@ func (d *Runtime) CreateContainer(ctx context.Context, spec runtime.ContainerSpe
 				NanoCPUs:          int64(cpus * 1e9),
 				CPUShares:         shares,
 			},
-			PortBindings:  portBindings,
-			Mounts:        mounts,
-			RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyMode(restart)},
-			NetworkMode:   container.NetworkMode(spec.Network),
+			PortBindings: portBindings,
+			Mounts:       mounts,
+			RestartPolicy: container.RestartPolicy{
+				Name: container.RestartPolicyMode(restart), MaximumRetryCount: spec.MaxRestarts,
+			},
+			NetworkMode: container.NetworkMode(spec.Network),
 		},
 		NetworkingConfig: &dockernetwork.NetworkingConfig{
 			EndpointsConfig: map[string]*dockernetwork.EndpointSettings{

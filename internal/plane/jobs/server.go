@@ -68,6 +68,8 @@ func NewServer(
 	river.AddWorker(workers, &UpdateWorker{h: svc})
 	river.AddWorker(workers, &DeleteWorker{h: svc})
 	river.AddWorker(workers, &HealWorker{h: svc})
+	river.AddWorker(workers, &RestartTickWorker{h: svc})
+	river.AddWorker(workers, &ScheduledRestartWorker{h: svc})
 	river.AddWorker(workers, &HealthCheckWorker{h: svc})
 	river.AddWorker(workers, &AutoscaleWorker{h: svc})
 	river.AddWorker(workers, &MetricsWorker{h: sys})
@@ -123,6 +125,11 @@ func (s *Server) Client() *river.Client[pgx.Tx] {
 
 func buildPeriodicJobs(cfg config.JobsConfig) []*river.PeriodicJob {
 	return []*river.PeriodicJob{
+		river.NewPeriodicJob(
+			river.PeriodicInterval(restartTick),
+			func() (river.JobArgs, *river.InsertOpts) { return RestartTickArgs{}, nil },
+			nil,
+		),
 		river.NewPeriodicJob(
 			river.PeriodicInterval(15*time.Second),
 			func() (river.JobArgs, *river.InsertOpts) {

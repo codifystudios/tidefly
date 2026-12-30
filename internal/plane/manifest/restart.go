@@ -11,6 +11,9 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/models"
 )
 
+// onFailure restarts a container only when it fails.
+const onFailure = "on-failure"
+
 // Up counts the containers of a service that did not exit.
 func Up(containers []runtime.Container, service string) int {
 	n := 0
@@ -34,7 +37,7 @@ func LeftDown(ctx context.Context, db *gorm.DB, svc *models.Service, up int, cle
 	if m.Spec.Scaling == nil {
 		return false, nil
 	}
-	if p := m.Spec.Scaling.Restart; p != "never" && (p != "on-failure" || up > 0 || !clean) {
+	if p := m.Spec.Scaling.Restart; p != "never" && (p != onFailure || up > 0 || !clean) {
 		return false, nil
 	}
 	if up > 0 {

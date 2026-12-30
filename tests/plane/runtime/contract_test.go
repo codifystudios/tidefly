@@ -471,16 +471,18 @@ func checkOOM(ctx context.Context, t *testing.T, rt runtime.Runtime, seen <-chan
 
 func checkBuild(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	t.Helper()
-	if err := rt.BuildImage(ctx, "localhost/vt-contract:latest", "FROM alpine:3\nRUN true\n"); err != nil {
+	if err := rt.BuildImage(ctx, "localhost/vt-contract:latest", "FROM alpine:3\nRUN true\n", runtime.BuildOptions{}); err != nil {
 		t.Errorf("build: %v", err)
 	}
 	if in, err := rt.InspectImage(ctx, "localhost/vt-contract:latest"); err != nil || len(in.Cmd) == 0 {
 		t.Errorf("inspect image: %+v, %v", in, err)
 	}
-	if err := rt.BuildImage(ctx, "localhost/vt-contract:latest", "FROM alpine:3\nRUN exit 3\n"); err == nil {
+	if err := rt.BuildImage(ctx, "localhost/vt-contract:latest", "FROM alpine:3\nRUN exit 3\n", runtime.BuildOptions{}); err == nil {
 		t.Error("a failed build passes")
 	}
 	checkContextBuild(ctx, t, rt)
+	checkBuildOptions(ctx, t, rt)
+	checkRestartLimit(ctx, t, rt)
 }
 
 // A context does not fit into one call to a worker, and names in it must work
@@ -504,10 +506,10 @@ func checkContextBuild(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 		return buf
 	}
 	check := "RUN echo \"" + sum + "  /srv/big\" | sha256sum -c && test -e /srv/link"
-	if err := rt.BuildImageFromContext(ctx, tag, "build/Dockerfile", buildContext(check)); err != nil {
+	if err := rt.BuildImageFromContext(ctx, tag, runtime.BuildOptions{Dockerfile: "build/Dockerfile"}, buildContext(check)); err != nil {
 		t.Errorf("build from a context: %v", err)
 	}
-	if err := rt.BuildImageFromContext(ctx, tag, "build/Dockerfile", buildContext("RUN exit 3")); err == nil {
+	if err := rt.BuildImageFromContext(ctx, tag, runtime.BuildOptions{Dockerfile: "build/Dockerfile"}, buildContext("RUN exit 3")); err == nil {
 		t.Error("a failed build from a context passes")
 	}
 	_ = rt.DeleteImage(ctx, tag, true)

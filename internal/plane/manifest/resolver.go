@@ -9,14 +9,12 @@ import (
 )
 
 var defaults = struct {
-	Namespace    string
 	TLS          bool
 	Interval     string
 	Timeout      string
 	Retries      int
 	StartupGrace string
 	Restart      string
-	RestartDelay string
 	Strategy     string
 	Replicas     int
 	AutoMetric   string
@@ -25,14 +23,13 @@ var defaults = struct {
 	AutoMax      int
 	FallbackPort int
 }{
-	Namespace:    "default",
 	TLS:          true,
 	Interval:     "10s",
 	Timeout:      "3s",
 	Retries:      3,
 	StartupGrace: "10s",
 	Restart:      "always",
-	RestartDelay: "5s",
+
 	Strategy:     "rolling",
 	Replicas:     1,
 	AutoMetric:   "cpu",
@@ -58,19 +55,18 @@ var knownPorts = map[string]int{
 }
 
 type ResolvedManifest struct {
-	Name      string
-	Namespace string
-	Labels    map[string]string
+	Name   string
+	Labels map[string]string
 
 	Container ResolvedContainer
 	Expose    ResolvedExpose
 	// Exposed is set when the manifest asks for a route.
-	Exposed     bool
-	Health      ResolvedHealth
-	Scaling     ResolvedScaling
-	DependsOn   []Dependency
-	Link        *runtime.NetworkLink
-	Alerts      ResolvedAlerts
+	Exposed   bool
+	Health    ResolvedHealth
+	Scaling   ResolvedScaling
+	DependsOn []Dependency
+	Link      *runtime.NetworkLink
+
 	Maintenance ResolvedMaintenance
 
 	Build *ResolvedBuild
@@ -115,12 +111,11 @@ type ResolvedHealth struct {
 }
 
 type ResolvedScaling struct {
-	Replicas     int
-	Restart      string
-	RestartDelay string
-	MaxRestarts  int
-	Strategy     string
-	Autoscaling  ResolvedAutoscaling
+	Replicas    int
+	Restart     string
+	MaxRestarts int
+	Strategy    string
+	Autoscaling ResolvedAutoscaling
 }
 
 type ResolvedAutoscaling struct {
@@ -129,12 +124,6 @@ type ResolvedAutoscaling struct {
 	Target  int
 	Min     int
 	Max     int
-}
-
-type ResolvedAlerts struct {
-	OnCrash  bool
-	OnDeploy bool
-	Webhook  string
 }
 
 type ResolvedMaintenance struct {
@@ -160,7 +149,7 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 	r := &ResolvedManifest{}
 
 	r.Name = m.Metadata.Name
-	r.Namespace = or(m.Metadata.Namespace, defaults.Namespace)
+
 	r.Labels = userLabels(m.Metadata.Labels)
 	r.Labels["tidefly.service"] = r.Name
 
@@ -223,10 +212,9 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 	r.Health = health
 
 	scaling := ResolvedScaling{
-		Replicas:     defaults.Replicas,
-		Restart:      defaults.Restart,
-		RestartDelay: defaults.RestartDelay,
-		Strategy:     defaults.Strategy,
+		Replicas: defaults.Replicas,
+		Restart:  defaults.Restart,
+		Strategy: defaults.Strategy,
 		Autoscaling: ResolvedAutoscaling{
 			Metric: defaults.AutoMetric,
 			Target: defaults.AutoTarget,
@@ -239,7 +227,7 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 			scaling.Replicas = m.Spec.Scaling.Replicas
 		}
 		scaling.Restart = or(m.Spec.Scaling.Restart, defaults.Restart)
-		scaling.RestartDelay = or(m.Spec.Scaling.RestartDelay, defaults.RestartDelay)
+
 		scaling.MaxRestarts = m.Spec.Scaling.MaxRestarts
 		scaling.Strategy = or(m.Spec.Scaling.Strategy, defaults.Strategy)
 		if as := m.Spec.Scaling.Autoscaling; as != nil {
@@ -261,14 +249,6 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 	r.DependsOn = m.Spec.DependsOn
 	r.Link = m.Spec.Link
 
-	alerts := ResolvedAlerts{OnCrash: true}
-	if m.Spec.Alerts != nil {
-		alerts.OnCrash = m.Spec.Alerts.OnCrash
-		alerts.OnDeploy = m.Spec.Alerts.OnDeploy
-		alerts.Webhook = m.Spec.Alerts.Webhook
-	}
-	r.Alerts = alerts
-
 	if m.Spec.Maintenance != nil {
 		r.Maintenance.RestartCron = m.Spec.Maintenance.RestartCron
 	}
@@ -276,8 +256,13 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 	return r, nil
 }
 
+// BuildTag is the name of the image Tidefly builds for a service.
+func BuildTag(service string) string {
+	return fmt.Sprintf("localhost/tidefly/%s:latest", service)
+}
+
 func resolveBuild(serviceName string, b *BuildSpec) (*ResolvedBuild, error) {
-	tag := fmt.Sprintf("localhost/tidefly/%s:latest", serviceName)
+	tag := BuildTag(serviceName)
 
 	rb := &ResolvedBuild{
 		Tag:              tag,
@@ -333,13 +318,16 @@ func validate(m *ServiceManifest) error {
 	}
 
 	if s := m.Spec.Scaling; s != nil {
-		allowed := map[string]bool{"always": true, "on-failure": true, "never": true, "": true}
+		allowed := map[string]bool{"always": true, onFailure: true, "never": true, "": true}
 		if !allowed[s.Restart] {
 			return fmt.Errorf("manifest: invalid restart policy %q", s.Restart)
 		}
 		allowedStrategy := map[string]bool{"rolling": true, "recreate": true, "blue-green": true, "": true}
 		if !allowedStrategy[s.Strategy] {
 			return fmt.Errorf("manifest: invalid strategy %q — must be one of: rolling, recreate, blue-green", s.Strategy)
+		}
+		if s.MaxRestarts < 0 || (s.MaxRestarts > 0 && s.Restart == "never") {
+			return fmt.Errorf("manifest: maxRestarts needs a restart policy and a number above 0")
 		}
 		if as := s.Autoscaling; as != nil && as.Enabled {
 			allowedMetric := map[string]bool{"cpu": true, "memory": true, "requests": true}
@@ -349,6 +337,12 @@ func validate(m *ServiceManifest) error {
 			if as.Min > as.Max {
 				return fmt.Errorf("manifest: autoscaling min (%d) must be <= max (%d)", as.Min, as.Max)
 			}
+		}
+	}
+
+	if maint := m.Spec.Maintenance; maint != nil && maint.RestartCron != "" {
+		if _, err := ParseCron(maint.RestartCron); err != nil {
+			return err
 		}
 	}
 

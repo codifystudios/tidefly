@@ -28,9 +28,9 @@ type StackSpec struct {
 }
 
 type Metadata struct {
-	Name      string            `json:"name" yaml:"name"`
-	Namespace string            `json:"namespace,omitempty" yaml:"namespace,omitempty" doc:"Not in effect yet."`
-	Labels    map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
+	Name string `json:"name" yaml:"name"`
+
+	Labels map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
 }
 
 type ServiceSpec struct {
@@ -39,8 +39,7 @@ type ServiceSpec struct {
 	Health      *HealthSpec      `json:"health,omitempty" yaml:"health,omitempty"`
 	Scaling     *ScalingSpec     `json:"scaling,omitempty" yaml:"scaling,omitempty"`
 	DependsOn   []Dependency     `json:"dependsOn,omitempty" yaml:"dependsOn,omitempty"`
-	Alerts      *AlertSpec       `json:"alerts,omitempty" yaml:"alerts,omitempty" doc:"Not in effect yet."`
-	Maintenance *MaintenanceSpec `json:"maintenance,omitempty" yaml:"maintenance,omitempty" doc:"Not in effect yet."`
+	Maintenance *MaintenanceSpec `json:"maintenance,omitempty" yaml:"maintenance,omitempty"`
 	// Link is set by the Compose import; user manifests cannot set it.
 	Link *runtime.NetworkLink `json:"link,omitempty" yaml:"-" hidden:"true"`
 }
@@ -58,8 +57,8 @@ type BuildSpec struct {
 	Context          string            `json:"context,omitempty" yaml:"context,omitempty"`
 	Dockerfile       string            `json:"dockerfile,omitempty" yaml:"dockerfile,omitempty"`
 	DockerfileInline string            `json:"dockerfileInline,omitempty" yaml:"dockerfileInline,omitempty"`
-	Target           string            `json:"target,omitempty" yaml:"target,omitempty" doc:"Not in effect yet."`
-	BuildArgs        map[string]string `json:"args,omitempty" yaml:"args,omitempty" doc:"Not in effect yet."`
+	Target           string            `json:"target,omitempty" yaml:"target,omitempty" doc:"Stage to build."`
+	BuildArgs        map[string]string `json:"args,omitempty" yaml:"args,omitempty" doc:"Visible in the image history, so not for secrets."`
 }
 
 func (b *BuildSpec) IsGitContext() bool {
@@ -138,12 +137,11 @@ type HealthSpec struct {
 }
 
 type ScalingSpec struct {
-	Replicas     int              `json:"replicas,omitempty" yaml:"replicas,omitempty"`
-	Restart      string           `json:"restart,omitempty" yaml:"restart,omitempty"`
-	RestartDelay string           `json:"restartDelay,omitempty" yaml:"restartDelay,omitempty" doc:"Not in effect yet."`
-	MaxRestarts  int              `json:"maxRestarts,omitempty" yaml:"maxRestarts,omitempty" doc:"Not in effect yet."`
-	Strategy     string           `json:"strategy,omitempty" yaml:"strategy,omitempty"`
-	Autoscaling  *AutoscalingSpec `json:"autoscaling,omitempty" yaml:"autoscaling,omitempty"`
+	Replicas    int              `json:"replicas,omitempty" yaml:"replicas,omitempty"`
+	Restart     string           `json:"restart,omitempty" yaml:"restart,omitempty"`
+	MaxRestarts int              `json:"maxRestarts,omitempty" yaml:"maxRestarts,omitempty" doc:"Restarts after a failure before the service is marked failed."`
+	Strategy    string           `json:"strategy,omitempty" yaml:"strategy,omitempty"`
+	Autoscaling *AutoscalingSpec `json:"autoscaling,omitempty" yaml:"autoscaling,omitempty"`
 }
 
 type AutoscalingSpec struct {
@@ -154,12 +152,6 @@ type AutoscalingSpec struct {
 	Max     int    `json:"max,omitempty" yaml:"max,omitempty"`
 }
 
-type AlertSpec struct {
-	OnCrash  bool   `json:"onCrash,omitempty" yaml:"onCrash,omitempty"`
-	OnDeploy bool   `json:"onDeploy,omitempty" yaml:"onDeploy,omitempty"`
-	Webhook  string `json:"webhook,omitempty" yaml:"webhook,omitempty"`
-}
-
 type MaintenanceSpec struct {
-	RestartCron string `json:"restartCron,omitempty" yaml:"restartCron,omitempty"`
+	RestartCron string `json:"restartCron,omitempty" yaml:"restartCron,omitempty" doc:"Five cron fields, in UTC."`
 }

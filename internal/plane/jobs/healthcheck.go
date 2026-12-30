@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/riverqueue/river"
 	"gorm.io/gorm"
@@ -47,7 +48,9 @@ func (w *HealthCheckWorker) checkOnWorker(ctx context.Context, svc *models.Servi
 // markUp records that a service runs again. The error stays: it may tell of an
 // update that failed.
 func markUp(ctx context.Context, db *gorm.DB, svc *models.Service, containers []runtime.Container) error {
-	if svc.Status == models.ServiceStatusRunning || manifest.Up(containers, svc.Name) == 0 {
+	// One that gave up stays failed, even if other replicas still run.
+	if svc.Status == models.ServiceStatusRunning || manifest.Up(containers, svc.Name) == 0 ||
+		strings.HasPrefix(svc.LastError, manifest.ErrGaveUp.Error()) {
 		return nil
 	}
 	return db.WithContext(ctx).Model(&models.Service{}).
@@ -60,10 +63,8 @@ func markUp(ctx context.Context, db *gorm.DB, svc *models.Service, containers []
 // containers it cannot see.
 func CheckServices(ctx context.Context, db *gorm.DB, rt runtime.Runtime) ([]models.Service, error) {
 	var services []models.Service
-	if err := db.WithContext(ctx).Where("manifest_service = ? AND status NOT IN ?", true, []models.ServiceStatus{
-		models.ServiceStatusStopped,
-		models.ServiceStatusRestarting,
-	}).Find(&services).Error; err != nil {
+	if err := db.WithContext(ctx).Where("manifest_service = ? AND status <> ?", true, models.ServiceStatusStopped).
+		Find(&services).Error; err != nil {
 		return nil, fmt.Errorf("list manifest: %w", err)
 	}
 	containers, err := rt.ListContainers(ctx, true)
@@ -76,6 +77,8 @@ func CheckServices(ctx context.Context, db *gorm.DB, rt runtime.Runtime) ([]mode
 		switch {
 		case svc.Status == models.ServiceStatusDeploying:
 			err = ExpireDeploy(ctx, db, svc)
+		case svc.Status == models.ServiceStatusRestarting:
+			err = expireRestart(ctx, db, svc)
 		case svc.ManifestJSON == "": // never deployed
 		case svc.WorkerID != "":
 			remote = append(remote, *svc)

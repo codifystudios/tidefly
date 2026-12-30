@@ -46,7 +46,9 @@ func (h *ServiceWorkers) rollOut(ctx context.Context, svc *models.Service, resol
 func (h *ServiceWorkers) rebuild(
 	ctx context.Context, rt runtime.Runtime, svc *models.Service, build *manifest.ResolvedBuild,
 ) error {
-	result := &converter.Result{BuildRequired: true, BuildTag: build.Tag}
+	result := &converter.Result{
+		BuildRequired: true, BuildTag: build.Tag, Target: build.Target, BuildArgs: build.BuildArgs,
+	}
 	if build.IsGit {
 		token, err := GitToken(h.db, h.secrets, svc.GitIntegrationID)
 		if err != nil {

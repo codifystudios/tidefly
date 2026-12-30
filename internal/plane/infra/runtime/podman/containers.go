@@ -117,6 +117,7 @@ func (p *Runtime) GetContainer(ctx context.Context, id string) (*runtime.Contain
 	}
 	if h := in.HostConfig; h != nil {
 		d.RestartPolicy = h.RestartPolicy.Name
+		d.Restarts = int(in.RestartCount)
 	}
 	for _, m := range in.Mounts {
 		d.Mounts = append(d.Mounts, runtime.Mount{

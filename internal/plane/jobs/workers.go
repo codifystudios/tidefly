@@ -96,15 +96,12 @@ func (h *ServiceWorkers) runtimeOf(ctx context.Context, svc *models.Service) (ru
 }
 
 func (h *ServiceWorkers) buildImage(ctx context.Context, rt runtime.Runtime, result *converter.Result) error {
+	opts := runtime.BuildOptions{Dockerfile: result.DockerfilePath, Target: result.Target, Args: result.BuildArgs}
 	switch {
 	case result.BuildContext != nil:
-		df := result.DockerfilePath
-		if df == "" {
-			df = "Dockerfile"
-		}
-		return rt.BuildImageFromContext(ctx, result.BuildTag, df, result.BuildContext)
+		return rt.BuildImageFromContext(ctx, result.BuildTag, opts, result.BuildContext)
 	case result.InlineDockerfile != "":
-		return rt.BuildImage(ctx, result.BuildTag, result.InlineDockerfile)
+		return rt.BuildImage(ctx, result.BuildTag, result.InlineDockerfile, opts)
 	default:
 		return fmt.Errorf("no build context or dockerfile")
 	}

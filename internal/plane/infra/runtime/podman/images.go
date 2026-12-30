@@ -3,6 +3,7 @@ package podman
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -105,7 +106,7 @@ func (p *Runtime) InspectImage(ctx context.Context, tag string) (*runtime.ImageI
 	return result, nil
 }
 
-func (p *Runtime) BuildImage(ctx context.Context, tag string, dockerfile string) error {
+func (p *Runtime) BuildImage(ctx context.Context, tag, dockerfile string, opts runtime.BuildOptions) error {
 	dockerfile = qualifyDockerfile(dockerfile)
 	buf := new(bytes.Buffer)
 	tw := tar.NewWriter(buf)
@@ -118,14 +119,20 @@ func (p *Runtime) BuildImage(ctx context.Context, tag string, dockerfile string)
 	if err := tw.Close(); err != nil {
 		return fmt.Errorf("podman build context: %w", err)
 	}
-	return p.BuildImageFromContext(ctx, tag, "Dockerfile", buf)
+	opts.Dockerfile = ""
+	return p.BuildImageFromContext(ctx, tag, opts, buf)
 }
 
-func (p *Runtime) BuildImageFromContext(ctx context.Context, tag string, dockerfilePath string, buildCtx io.Reader) error {
+func (p *Runtime) BuildImageFromContext(
+	ctx context.Context, tag string, opts runtime.BuildOptions, buildCtx io.Reader,
+) error {
+	dockerfilePath := cmp.Or(opts.Dockerfile, "Dockerfile")
 	qualified := QualifyContext(buildCtx, dockerfilePath)
 	defer func() { _ = qualified.Close() }()
 	stream, err := p.c.ImageBuild(ctx, qualified, image.BuildOptions{
 		Containerfile: dockerfilePath,
+		Target:        opts.Target,
+		BuildArgs:     opts.Args,
 		Tags:          []string{tag},
 		Remove:        new(true),
 		ForceRemove:   true,

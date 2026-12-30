@@ -1,20 +1,5 @@
 {
   "$defs": {
-    "AlertSpec": {
-      "additionalProperties": false,
-      "properties": {
-        "onCrash": {
-          "type": "boolean"
-        },
-        "onDeploy": {
-          "type": "boolean"
-        },
-        "webhook": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
     "AutoscalingSpec": {
       "additionalProperties": false,
       "properties": {
@@ -49,7 +34,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Not in effect yet.",
+          "description": "Visible in the image history, so not for secrets.",
           "type": "object"
         },
         "context": {
@@ -62,7 +47,7 @@
           "type": "string"
         },
         "target": {
-          "description": "Not in effect yet.",
+          "description": "Stage to build.",
           "type": "string"
         }
       },
@@ -188,6 +173,7 @@
       "additionalProperties": false,
       "properties": {
         "restartCron": {
+          "description": "Five cron fields, in UTC.",
           "type": "string"
         }
       },
@@ -203,10 +189,6 @@
           "type": "object"
         },
         "name": {
-          "type": "string"
-        },
-        "namespace": {
-          "description": "Not in effect yet.",
           "type": "string"
         }
       },
@@ -256,7 +238,7 @@
           "$ref": "#/$defs/AutoscalingSpec"
         },
         "maxRestarts": {
-          "description": "Not in effect yet.",
+          "description": "Restarts after a failure before the service is marked failed.",
           "format": "int64",
           "type": "integer"
         },
@@ -265,10 +247,6 @@
           "type": "integer"
         },
         "restart": {
-          "type": "string"
-        },
-        "restartDelay": {
-          "description": "Not in effect yet.",
           "type": "string"
         },
         "strategy": {
@@ -310,10 +288,6 @@
     "ServiceSpec": {
       "additionalProperties": false,
       "properties": {
-        "alerts": {
-          "$ref": "#/$defs/AlertSpec",
-          "description": "Not in effect yet."
-        },
         "container": {
           "$ref": "#/$defs/ContainerSpec"
         },
@@ -360,8 +334,7 @@
           "$ref": "#/$defs/HealthSpec"
         },
         "maintenance": {
-          "$ref": "#/$defs/MaintenanceSpec",
-          "description": "Not in effect yet."
+          "$ref": "#/$defs/MaintenanceSpec"
         },
         "scaling": {
           "$ref": "#/$defs/ScalingSpec"
