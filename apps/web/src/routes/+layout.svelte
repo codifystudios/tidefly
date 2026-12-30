@@ -1,9 +1,10 @@
 <script lang="ts">
+import { theme } from "$lib/stores/theme.svelte";
 import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
 import type { Snippet } from "svelte";
 import { onMount } from "svelte";
 import { Toaster } from "svelte-sonner";
-import { theme } from "$lib/stores/theme.svelte";
+
 import "./layout.css";
 
 const queryClient = new QueryClient({
@@ -22,6 +23,6 @@ onMount(() => {
 </script>
 
 <QueryClientProvider client={queryClient}>
-  <Toaster richColors theme="system" position="top-right" />
-  {@render children?.()}
+	<Toaster richColors theme="system" position="top-right" />
+	{@render children?.()}
 </QueryClientProvider>

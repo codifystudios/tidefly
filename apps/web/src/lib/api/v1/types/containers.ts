@@ -1,7 +1,14 @@
 // Mirrors: internal/infrastructure/runtime/runtime.go
 
 export type ContainerStatus =
-	"running" | "stopped" | "paused" | "exited" | "dead" | "restarting" | "created" | "unknown";
+	| "running"
+	| "stopped"
+	| "paused"
+	| "exited"
+	| "dead"
+	| "restarting"
+	| "created"
+	| "unknown";
 
 export interface Port {
 	host_ip: string;

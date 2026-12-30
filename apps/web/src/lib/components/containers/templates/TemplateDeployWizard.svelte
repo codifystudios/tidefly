@@ -1,7 +1,4 @@
 <script lang="ts">
-import { CheckIcon, CopyIcon, LoaderIcon } from "@lucide/svelte";
-import { useQueryClient } from "@tanstack/svelte-query";
-import { getContext } from "svelte";
 import { goto } from "$app/navigation";
 import { ApiError } from "$lib/api/client";
 import { servicesApi } from "$lib/api/v1/manifest";
@@ -11,6 +8,10 @@ import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
 import { Button } from "$lib/components/ui/button";
 import { auth } from "$lib/stores/auth.svelte.js";
 import { wsStore } from "$lib/stores/ws.svelte.js";
+import { CheckIcon, CopyIcon, LoaderIcon } from "@lucide/svelte";
+import { useQueryClient } from "@tanstack/svelte-query";
+import { getContext } from "svelte";
+
 import TemplateConfigureForm from "./TemplateConfigureForm.svelte";
 import TemplatePicker from "./TemplatePicker.svelte";
 
@@ -126,105 +127,105 @@ function reset() {
 </script>
 
 <div class="w-full {step !== 'pick' ? 'max-w-2xl mx-auto' : ''} space-y-4">
-
-    {#if step === "pick"}
-        <TemplatePicker {summaries} loading={loadingDetail} onSelect={selectTemplate} />
-
-    {:else if step === "configure" && selected}
-        <TemplateConfigureForm
-                {selected}
-                {selectedVersion}
-                {fields}
-                {expose}
-                {projectId}
-                projects={visibleProjects}
-                isPendingProjects={ctx.isPending}
-                {deployError}
-                {isValid}
-                onVersionChange={(v) => (selectedVersion = v)}
-                onFieldChange={(key, value) => (fields[key] = value)}
-                onExposeToggle={() => {
+	{#if step === "pick"}
+		<TemplatePicker {summaries} loading={loadingDetail} onSelect={selectTemplate} />
+	{:else if step === "configure" && selected}
+		<TemplateConfigureForm
+			{selected}
+			{selectedVersion}
+			{fields}
+			{expose}
+			{projectId}
+			projects={visibleProjects}
+			isPendingProjects={ctx.isPending}
+			{deployError}
+			{isValid}
+			onVersionChange={(v) => (selectedVersion = v)}
+			onFieldChange={(key, value) => (fields[key] = value)}
+			onExposeToggle={() => {
 				expose = !expose;
 				if (!expose) fields["domain"] = "";
 			}}
-                onProjectChange={(id) => (projectId = id)}
-                onBack={() => { step = "pick"; expose = false; }}
-                onDeploy={deploy}
-        />
+			onProjectChange={(id) => (projectId = id)}
+			onBack={() => {
+				step = "pick";
+				expose = false;
+			}}
+			onDeploy={deploy}
+		/>
+	{:else if step === "deploying"}
+		<div class="bg-card border rounded-xl px-4 py-16 flex flex-col items-center gap-4 text-center">
+			<LoaderIcon class="size-8 text-primary animate-spin" />
+			<div>
+				<p class="font-medium text-sm">Deploying {selected?.name}…</p>
+				<p class="text-xs text-muted-foreground mt-1">
+					Pulling image and starting container in
+					<span class="font-mono">{selectedProject?.network_name}</span>
+				</p>
+			</div>
+		</div>
+	{:else if step === "done"}
+		<div>
+			<h1 class="text-lg font-semibold">Service Deployed</h1>
+			<p class="text-sm text-muted-foreground mt-0.5">
+				<span class="font-medium text-foreground">{deployedName}</span> is now running.
+			</p>
+		</div>
 
-    {:else if step === "deploying"}
-        <div class="bg-card border rounded-xl px-4 py-16 flex flex-col items-center gap-4 text-center">
-            <LoaderIcon class="size-8 text-primary animate-spin" />
-            <div>
-                <p class="font-medium text-sm">Deploying {selected?.name}…</p>
-                <p class="text-xs text-muted-foreground mt-1">
-                    Pulling image and starting container in <span class="font-mono">{selectedProject?.network_name}</span>
-                </p>
-            </div>
-        </div>
+		{#if deployedUrl}
+			<div class="bg-card border rounded-xl overflow-hidden">
+				<div class="px-4 py-3 border-b text-sm font-medium">Public URL</div>
+				<div class="p-4 flex items-center gap-3">
+					<span class="font-mono text-sm flex-1 truncate">{deployedUrl}</span>
+					<button
+						onclick={() => copyToClipboard(deployedUrl!, "url")}
+						class="shrink-0 p-1.5 rounded hover:bg-muted transition-colors"
+					>
+						{#if copiedKey === "url"}
+							<CheckIcon class="size-3.5 text-green-500" />
+						{:else}
+							<CopyIcon class="size-3.5 text-muted-foreground" />
+						{/if}
+					</button>
+				</div>
+			</div>
+		{/if}
 
-    {:else if step === "done"}
-        <div>
-            <h1 class="text-lg font-semibold">Service Deployed</h1>
-            <p class="text-sm text-muted-foreground mt-0.5">
-                <span class="font-medium text-foreground">{deployedName}</span> is now running.
-            </p>
-        </div>
+		{#if Object.keys(credentials).length > 0}
+			<div class="bg-card border rounded-xl overflow-hidden">
+				<div class="px-4 py-3 border-b">
+					<p class="text-sm font-medium">Generated Credentials</p>
+					<p class="text-xs text-muted-foreground mt-0.5">
+						Save these now — they won't be shown again.
+					</p>
+				</div>
+				<div class="p-4 space-y-3">
+					{#each Object.entries(credentials) as [key, value] (key)}
+						{@const field = selected?.fields?.find((f) => f.key === key)}
+						<div class="space-y-1">
+							<p class="text-xs font-medium text-muted-foreground">{field?.label ?? key}</p>
+							<div class="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2">
+								<code class="text-xs font-mono flex-1 break-all">{value}</code>
+								<button
+									onclick={() => copyToClipboard(value, key)}
+									class="shrink-0 p-1 rounded hover:bg-muted transition-colors"
+								>
+									{#if copiedKey === key}
+										<CheckIcon class="size-3.5 text-green-500" />
+									{:else}
+										<CopyIcon class="size-3.5 text-muted-foreground" />
+									{/if}
+								</button>
+							</div>
+						</div>
+					{/each}
+				</div>
+			</div>
+		{/if}
 
-        {#if deployedUrl}
-            <div class="bg-card border rounded-xl overflow-hidden">
-                <div class="px-4 py-3 border-b text-sm font-medium">Public URL</div>
-                <div class="p-4 flex items-center gap-3">
-                    <span class="font-mono text-sm flex-1 truncate">{deployedUrl}</span>
-                    <button
-                            onclick={() => copyToClipboard(deployedUrl!, "url")}
-                            class="shrink-0 p-1.5 rounded hover:bg-muted transition-colors"
-                    >
-                        {#if copiedKey === "url"}
-                            <CheckIcon class="size-3.5 text-green-500" />
-                        {:else}
-                            <CopyIcon class="size-3.5 text-muted-foreground" />
-                        {/if}
-                    </button>
-                </div>
-            </div>
-        {/if}
-
-        {#if Object.keys(credentials).length > 0}
-            <div class="bg-card border rounded-xl overflow-hidden">
-                <div class="px-4 py-3 border-b">
-                    <p class="text-sm font-medium">Generated Credentials</p>
-                    <p class="text-xs text-muted-foreground mt-0.5">Save these now — they won't be shown again.</p>
-                </div>
-                <div class="p-4 space-y-3">
-                    {#each Object.entries(credentials) as [key, value] (key)}
-                        {@const field = selected?.fields?.find((f) => f.key === key)}
-                        <div class="space-y-1">
-                            <p class="text-xs font-medium text-muted-foreground">{field?.label ?? key}</p>
-                            <div class="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2">
-                                <code class="text-xs font-mono flex-1 break-all">{value}</code>
-                                <button
-                                        onclick={() => copyToClipboard(value, key)}
-                                        class="shrink-0 p-1 rounded hover:bg-muted transition-colors"
-                                >
-                                    {#if copiedKey === key}
-                                        <CheckIcon class="size-3.5 text-green-500" />
-                                    {:else}
-                                        <CopyIcon class="size-3.5 text-muted-foreground" />
-                                    {/if}
-                                </button>
-                            </div>
-                        </div>
-                    {/each}
-                </div>
-            </div>
-        {/if}
-
-        <div class="flex justify-end gap-2">
-            <Button variant="outline" onclick={() => goto("/dashboard/containers")}>View Services</Button>
-            <Button onclick={reset}>
-                <CheckIcon class="size-3.5 mr-1.5" /> Deploy Another
-            </Button>
-        </div>
-    {/if}
+		<div class="flex justify-end gap-2">
+			<Button variant="outline" onclick={() => goto("/dashboard/containers")}>View Services</Button>
+			<Button onclick={reset}><CheckIcon class="size-3.5 mr-1.5" /> Deploy Another</Button>
+		</div>
+	{/if}
 </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+import type { SystemMetricsPayload } from "$lib/stores/ws.svelte";
 import {
 	ActivityIcon,
 	ChevronRightIcon,
@@ -6,8 +8,6 @@ import {
 	CpuIcon,
 	HardDriveIcon,
 } from "@lucide/svelte";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
-import type { SystemMetricsPayload } from "$lib/stores/ws.svelte";
 
 interface Props {
 	metrics: SystemMetricsPayload | null;
@@ -57,52 +57,54 @@ const resourceMetrics = $derived([
 </script>
 
 <div class="bg-card border rounded-xl overflow-hidden {hasWarning ? 'border-amber-500/20' : ''}">
-    <div class="flex items-center justify-between px-5 py-3.5 border-b">
-        <div class="flex items-center gap-2">
-            <h2 class="font-medium text-sm">Resources</h2>
-            {#if hasWarning}
-                <CircleAlert class="size-3.5 text-amber-500" />
-            {/if}
-        </div>
-        <a
-                href="/dashboard/monitoring"
-                class="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-        >
-            Monitor <ChevronRightIcon class="size-3" />
-        </a>
-    </div>
-    <div class="p-5 space-y-4">
-        {#each resourceMetrics as metric}
-            <Tooltip.Provider delayDuration={300}>
-                <Tooltip.Root>
-                    <Tooltip.Trigger class="w-full text-left">
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                    <metric.icon class="size-3" />
-                                    {metric.label}
-                                </div>
-                                <span
-                                        class="text-xs font-medium tabular-nums {!metrics
+	<div class="flex items-center justify-between px-5 py-3.5 border-b">
+		<div class="flex items-center gap-2">
+			<h2 class="font-medium text-sm">Resources</h2>
+			{#if hasWarning}
+				<CircleAlert class="size-3.5 text-amber-500" />
+			{/if}
+		</div>
+		<a
+			href="/dashboard/monitoring"
+			class="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+		>
+			Monitor <ChevronRightIcon class="size-3" />
+		</a>
+	</div>
+	<div class="p-5 space-y-4">
+		{#each resourceMetrics as metric}
+			<Tooltip.Provider delayDuration={300}>
+				<Tooltip.Root>
+					<Tooltip.Trigger class="w-full text-left">
+						<div>
+							<div class="flex items-center justify-between mb-1.5">
+								<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+									<metric.icon class="size-3" />
+									{metric.label}
+								</div>
+								<span
+									class="text-xs font-medium tabular-nums {!metrics
 										? 'text-muted-foreground'
 										: resourceTextColor(metric.value)}"
-                                >
+								>
 									{!metrics ? "—" : metric.text}
 								</span>
-                            </div>
-                            <div class="h-1 bg-muted rounded-full overflow-hidden">
-                                {#if metrics}
-                                    <div
-                                            class="h-full rounded-full transition-all duration-700 {resourceBarColor(metric.value)}"
-                                            style="width: {Math.min(metric.value, 100)}%"
-                                    ></div>
-                                {/if}
-                            </div>
-                        </div>
-                    </Tooltip.Trigger>
-                    <Tooltip.Content class="text-xs max-w-40">{metric.tooltip}</Tooltip.Content>
-                </Tooltip.Root>
-            </Tooltip.Provider>
-        {/each}
-    </div>
+							</div>
+							<div class="h-1 bg-muted rounded-full overflow-hidden">
+								{#if metrics}
+									<div
+										class="h-full rounded-full transition-all duration-700 {resourceBarColor(
+											metric.value
+										)}"
+										style="width: {Math.min(metric.value, 100)}%"
+									></div>
+								{/if}
+							</div>
+						</div>
+					</Tooltip.Trigger>
+					<Tooltip.Content class="text-xs max-w-40">{metric.tooltip}</Tooltip.Content>
+				</Tooltip.Root>
+			</Tooltip.Provider>
+		{/each}
+	</div>
 </div>

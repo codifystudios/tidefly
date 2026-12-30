@@ -1,9 +1,9 @@
 <script lang="ts">
-import { BadgeCheck, CircleArrowUp, CircleX, ExternalLinkIcon, Loader } from "@lucide/svelte";
 import { Button } from "$lib/components/ui/button/index.js";
 import * as Dialog from "$lib/components/ui/dialog/index.js";
 import { auth } from "$lib/stores/auth.svelte";
 import { updateStore } from "$lib/stores/update.svelte.js";
+import { BadgeCheck, CircleArrowUp, CircleX, ExternalLinkIcon, Loader } from "@lucide/svelte";
 
 interface Props {
 	open: boolean;
@@ -93,18 +93,14 @@ const latestProgress = $derived(
 							Updates Available
 						{/if}
 					</Dialog.Title>
-					<Dialog.Description
-						class="text-sm text-muted-foreground mt-0.5"
-					>
+					<Dialog.Description class="text-sm text-muted-foreground mt-0.5">
 						{#if updateStore.updateDone}
 							All components have been updated successfully.
 						{:else if updateStore.updateError}
 							{updateStore.updateError}
 						{:else}
-							{updateStore.components.filter(
-								(c) => c.update_available,
-							).length} of {updateStore.components.length} components
-							have updates
+							{updateStore.components.filter((c) => c.update_available).length} of
+							{updateStore.components.length} components have updates
 						{/if}
 					</Dialog.Description>
 				</div>
@@ -118,35 +114,27 @@ const latestProgress = $derived(
 					<div
 						class="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border bg-muted/30"
 					>
-						<span class="text-base shrink-0"
-							>{componentIcon[component.name] ?? "📦"}</span
-						>
+						<span class="text-base shrink-0">{componentIcon[component.name] ?? "📦"}</span>
 						<div class="flex-1 min-w-0">
 							<div class="flex items-center gap-2">
-								<span
-									class="text-sm font-medium text-foreground"
-								>
-									{componentLabel[component.name] ??
-										component.name}
+								<span class="text-sm font-medium text-foreground">
+									{componentLabel[component.name] ?? component.name}
 								</span>
 								{#if component.prerelease}
 									<span
 										class="text-xs bg-yellow-500/15 text-yellow-500 border border-yellow-500/25 px-1.5 py-0.5 rounded-full"
-										>pre-release</span
 									>
+										pre-release
+									</span>
 								{/if}
 							</div>
 							<div class="flex items-center gap-1.5 mt-0.5">
-								<span
-									class="text-xs font-mono text-muted-foreground"
-									>{component.current}</span
-								>
+								<span class="text-xs font-mono text-muted-foreground">{component.current}</span>
 								{#if component.update_available}
 									<span class="text-xs text-primary">→</span>
-									<span
-										class="text-xs font-mono text-primary font-semibold"
-										>{component.latest}</span
-									>
+									<span class="text-xs font-mono text-primary font-semibold">
+										{component.latest}
+									</span>
 								{/if}
 							</div>
 						</div>
@@ -176,14 +164,10 @@ const latestProgress = $derived(
 
 		<!-- Update progress -->
 		{#if updateStore.updating}
-			<div
-				class="shrink-0 mb-4 rounded-lg border border-border bg-muted/20 p-4 space-y-3"
-			>
+			<div class="shrink-0 mb-4 rounded-lg border border-border bg-muted/20 p-4 space-y-3">
 				<div class="flex items-center gap-2">
 					<Loader class="size-4 animate-spin text-primary shrink-0" />
-					<span class="text-sm font-medium"
-						>Updating — do not close this window</span
-					>
+					<span class="text-sm font-medium">Updating — do not close this window</span>
 				</div>
 				{#if latestProgress}
 					<p class="text-xs text-muted-foreground font-mono truncate">
@@ -207,40 +191,23 @@ const latestProgress = $derived(
 			>
 				<BadgeCheck class="size-5 text-green-500 shrink-0" />
 				<div>
-					<p class="text-sm font-medium text-green-500">
-						All components updated successfully
-					</p>
-					<p class="text-xs text-muted-foreground mt-0.5">
-						The page will reload shortly.
-					</p>
+					<p class="text-sm font-medium text-green-500">All components updated successfully</p>
+					<p class="text-xs text-muted-foreground mt-0.5">The page will reload shortly.</p>
 				</div>
 			</div>
 		{/if}
 
 		<!-- Changelog -->
 		{#if !updateStore.updating && !updateStore.updateDone}
-			<div
-				class="flex-1 overflow-y-auto min-h-0 border-t border-border pt-4"
-			>
-				{#if updateStore.loadingNotes}
-					<div
-						class="flex items-center justify-center gap-2 py-10 text-muted-foreground"
-					>
-						<Loader class="size-4 animate-spin" />
-						<span class="text-sm">Loading release notes...</span>
-					</div>
-				{:else if updateStore.releaseNotes}
+			<div class="flex-1 overflow-y-auto min-h-0 border-t border-border pt-4">
+				{#if updateStore.releaseNotes}
 					<div class="prose-sm text-muted-foreground px-1">
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 						{@html renderMarkdown(updateStore.releaseNotes)}
 					</div>
 				{:else}
-					<div
-						class="flex flex-col items-center justify-center gap-2 py-10 text-center"
-					>
-						<p class="text-sm text-muted-foreground">
-							No release notes available.
-						</p>
+					<div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+						<p class="text-sm text-muted-foreground">No release notes available.</p>
 					</div>
 				{/if}
 			</div>
@@ -248,27 +215,21 @@ const latestProgress = $derived(
 
 		<Dialog.Footer class="shrink-0 border-t border-border pt-4 flex-row gap-2 mt-auto">
 			{#if updateStore.updateDone}
-				<Button onclick={() => (open = false)} class="flex-1"
-					>Close</Button
-				>
+				<Button onclick={() => (open = false)} class="flex-1">Close</Button>
 			{:else}
-				<Button variant="outline" onclick={() => (open = false)}
-					>Dismiss</Button
-				>
+				<Button variant="outline" onclick={() => (open = false)}>Dismiss</Button>
 				{#if !updateStore.updating}
-					{#each updateStore.components.filter((c) => c.update_available) as component (component.name)}
+					{#each
+						updateStore.components.filter((c) => c.update_available) as component (component.name)
+					}
 						<a
 							href={component.release_url}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="flex-1"
 						>
-							<Button
-								variant="outline"
-								class="w-full gap-2 capitalize"
-							>
-								{componentLabel[component.name] ??
-									component.name} on GitHub
+							<Button variant="outline" class="w-full gap-2 capitalize">
+								{componentLabel[component.name] ?? component.name} on GitHub
 								<ExternalLinkIcon class="size-3.5" />
 							</Button>
 						</a>

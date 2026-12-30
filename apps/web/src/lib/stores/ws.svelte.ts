@@ -1,7 +1,8 @@
-import ReconnectingWebSocket from "reconnecting-websocket";
 import { tokenStore } from "$lib/api/client";
 import { containersApi } from "$lib/api/v1/containers/index.js";
 import type { Container } from "$lib/api/v1/types";
+import ReconnectingWebSocket from "reconnecting-websocket";
+
 import { updateStore } from "./update.svelte";
 
 export type WSEventType =

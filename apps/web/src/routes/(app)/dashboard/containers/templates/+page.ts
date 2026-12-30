@@ -1,5 +1,6 @@
 import { projectsApi } from "$lib/api";
 import { templatesApi } from "$lib/api/v1/templates";
+
 import type { PageLoad } from "./$types";
 
 export const load: PageLoad = async ({ fetch }) => {

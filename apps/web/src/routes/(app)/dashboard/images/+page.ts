@@ -1,4 +1,5 @@
 import { imagesApi } from "$lib/api/v1/images";
+
 import type { PageLoad } from "./$types";
 
 export const load: PageLoad = async ({ fetch }) => {

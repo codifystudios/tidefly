@@ -21,7 +21,6 @@ export interface UpdateProgress {
 
 function createUpdateStore() {
 	let info = $state<VersionInfo | null>(null);
-	let loadingNotes = $state(false);
 	let updating = $state(false);
 	let updateError = $state<string | null>(null);
 	let updateDone = $state(false);
@@ -128,9 +127,6 @@ function createUpdateStore() {
 		},
 		get hasUpdate() {
 			return info?.any_update_available ?? false;
-		},
-		get loadingNotes() {
-			return loadingNotes;
 		},
 		get updating() {
 			return updating;

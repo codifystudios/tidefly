@@ -1,7 +1,7 @@
 <script lang="ts">
+import { containersApi } from "$lib/api/v1/containers";
 import { ClockIcon, CpuIcon, HardDriveIcon, NetworkIcon } from "@lucide/svelte";
 import { onDestroy } from "svelte";
-import { containersApi } from "$lib/api/v1/containers";
 
 type Props = { containerId: string; containerStatus: string };
 let { containerId, containerStatus } = $props();
@@ -80,118 +80,102 @@ onDestroy(() => stop());
 </script>
 
 <div class="space-y-4">
-  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-    <!-- CPU -->
-    <div class="bg-card border rounded-xl p-4">
-      <div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
-        <CpuIcon class="size-3" /> CPU
-      </div>
-      <div class="text-2xl font-bold tabular-nums">
-        {latestStats ? latestStats.cpu_percent.toFixed(1) : "—"}%
-      </div>
-      {#if cpuHistory.length > 1}
-        <svg
-          viewBox="0 0 200 40"
-          class="w-full h-8 mt-2"
-          preserveAspectRatio="none"
-        >
-          <path
-            d={sparkPath(cpuHistory)}
-            fill="none"
-            stroke={resourceColor(latestStats?.cpu_percent ?? 0)}
-            stroke-width="1.5"
-          />
-        </svg>
-      {/if}
-    </div>
+	<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+		<!-- CPU -->
+		<div class="bg-card border rounded-xl p-4">
+			<div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
+				<CpuIcon class="size-3" /> CPU
+			</div>
+			<div class="text-2xl font-bold tabular-nums">
+				{latestStats ? latestStats.cpu_percent.toFixed(1) : "—"}%
+			</div>
+			{#if cpuHistory.length > 1}
+				<svg viewBox="0 0 200 40" class="w-full h-8 mt-2" preserveAspectRatio="none">
+					<path
+						d={sparkPath(cpuHistory)}
+						fill="none"
+						stroke={resourceColor(latestStats?.cpu_percent ?? 0)}
+						stroke-width="1.5"
+					/>
+				</svg>
+			{/if}
+		</div>
 
-    <!-- Memory -->
-    <div class="bg-card border rounded-xl p-4">
-      <div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
-        <HardDriveIcon class="size-3" /> Memory
-      </div>
-      <div class="text-2xl font-bold tabular-nums">
-        {latestStats ? latestStats.mem_percent.toFixed(1) : "—"}%
-      </div>
-      <div class="text-xs text-muted-foreground mt-1">
-        {latestStats
-          ? `${latestStats.mem_usage_mb.toFixed(0)} / ${latestStats.mem_limit_mb.toFixed(0)} MB`
-          : "—"}
-      </div>
-      {#if memHistory.length > 1}
-        <svg
-          viewBox="0 0 200 40"
-          class="w-full h-8 mt-1"
-          preserveAspectRatio="none"
-        >
-          <path
-            d={sparkPath(memHistory)}
-            fill="none"
-            stroke={resourceColor(latestStats?.mem_percent ?? 0)}
-            stroke-width="1.5"
-          />
-        </svg>
-      {/if}
-    </div>
+		<!-- Memory -->
+		<div class="bg-card border rounded-xl p-4">
+			<div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
+				<HardDriveIcon class="size-3" /> Memory
+			</div>
+			<div class="text-2xl font-bold tabular-nums">
+				{latestStats ? latestStats.mem_percent.toFixed(1) : "—"}%
+			</div>
+			<div class="text-xs text-muted-foreground mt-1">
+				{latestStats
+					? `${latestStats.mem_usage_mb.toFixed(0)} / ${latestStats.mem_limit_mb.toFixed(0)} MB`
+					: "—"}
+			</div>
+			{#if memHistory.length > 1}
+				<svg viewBox="0 0 200 40" class="w-full h-8 mt-1" preserveAspectRatio="none">
+					<path
+						d={sparkPath(memHistory)}
+						fill="none"
+						stroke={resourceColor(latestStats?.mem_percent ?? 0)}
+						stroke-width="1.5"
+					/>
+				</svg>
+			{/if}
+		</div>
 
-    <!-- Network -->
-    <div class="bg-card border rounded-xl p-4">
-      <div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
-        <NetworkIcon class="size-3" /> Network
-      </div>
-      <div class="space-y-1 text-sm">
-        <div class="flex justify-between">
-          <span class="text-muted-foreground text-xs">↓ RX</span>
-          <span class="font-mono text-xs">
-            {latestStats ? `${latestStats.network_rx_mb.toFixed(4)} MB` : "—"}
-          </span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-muted-foreground text-xs">↑ TX</span>
-          <span class="font-mono text-xs">
-            {latestStats ? `${latestStats.network_tx_mb.toFixed(4)} MB` : "—"}
-          </span>
-        </div>
-      </div>
-    </div>
+		<!-- Network -->
+		<div class="bg-card border rounded-xl p-4">
+			<div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
+				<NetworkIcon class="size-3" /> Network
+			</div>
+			<div class="space-y-1 text-sm">
+				<div class="flex justify-between">
+					<span class="text-muted-foreground text-xs">↓ RX</span>
+					<span class="font-mono text-xs">
+						{latestStats ? `${latestStats.network_rx_mb.toFixed(4)} MB` : "—"}
+					</span>
+				</div>
+				<div class="flex justify-between">
+					<span class="text-muted-foreground text-xs">↑ TX</span>
+					<span class="font-mono text-xs">
+						{latestStats ? `${latestStats.network_tx_mb.toFixed(4)} MB` : "—"}
+					</span>
+				</div>
+			</div>
+		</div>
 
-    <!-- Block I/O -->
-    <div class="bg-card border rounded-xl p-4">
-      <div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
-        <ClockIcon class="size-3" /> Block I/O & PIDs
-      </div>
-      <div class="space-y-1 text-sm">
-        <div class="flex justify-between">
-          <span class="text-muted-foreground text-xs">Read</span>
-          <span class="font-mono text-xs"
-            >{latestStats
-              ? `${latestStats.block_read_mb.toFixed(4)} MB`
-              : "—"}</span
-          >
-        </div>
-        <div class="flex justify-between">
-          <span class="text-muted-foreground text-xs">Write</span>
-          <span class="font-mono text-xs"
-            >{latestStats
-              ? `${latestStats.block_write_mb.toFixed(4)} MB`
-              : "—"}</span
-          >
-        </div>
-        <div class="flex justify-between">
-          <span class="text-muted-foreground text-xs">PIDs</span>
-          <span class="font-mono text-xs">{latestStats?.pids ?? "—"}</span>
-        </div>
-      </div>
-    </div>
-  </div>
+		<!-- Block I/O -->
+		<div class="bg-card border rounded-xl p-4">
+			<div class="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
+				<ClockIcon class="size-3" /> Block I/O & PIDs
+			</div>
+			<div class="space-y-1 text-sm">
+				<div class="flex justify-between">
+					<span class="text-muted-foreground text-xs">Read</span>
+					<span class="font-mono text-xs">
+						{latestStats ? `${latestStats.block_read_mb.toFixed(4)} MB` : "—"}
+					</span>
+				</div>
+				<div class="flex justify-between">
+					<span class="text-muted-foreground text-xs">Write</span>
+					<span class="font-mono text-xs">
+						{latestStats ? `${latestStats.block_write_mb.toFixed(4)} MB` : "—"}
+					</span>
+				</div>
+				<div class="flex justify-between">
+					<span class="text-muted-foreground text-xs">PIDs</span>
+					<span class="font-mono text-xs">{latestStats?.pids ?? "—"}</span>
+				</div>
+			</div>
+		</div>
+	</div>
 
-  {#if !streaming && stats.length === 0}
-    <div
-      class="bg-card border rounded-xl px-4 py-8 text-center text-sm text-muted-foreground"
-    >
-      {containerStatus === "running"
-        ? "Connecting to stats stream…"
-        : "Container is not running"}
-    </div>
-  {/if}
+	{#if !streaming && stats.length === 0}
+		<div class="bg-card border rounded-xl px-4 py-8 text-center text-sm text-muted-foreground">
+			{containerStatus === "running" ? "Connecting to stats stream…" : "Container is not running"}
+		</div>
+	{/if}
 </div>

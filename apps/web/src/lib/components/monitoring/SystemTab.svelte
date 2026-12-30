@@ -1,11 +1,11 @@
 <script lang="ts">
+import * as Card from "$lib/components/ui/card/index.js";
+import * as Chart from "$lib/components/ui/chart/index.js";
+import { wsStore as ws } from "$lib/stores/ws.svelte";
 import { CpuIcon, HardDriveIcon, NetworkIcon } from "@lucide/svelte";
 import { scaleUtc } from "d3-scale";
 import { curveNatural } from "d3-shape";
 import { AreaChart } from "layerchart";
-import * as Card from "$lib/components/ui/card/index.js";
-import * as Chart from "$lib/components/ui/chart/index.js";
-import { wsStore as ws } from "$lib/stores/ws.svelte";
 
 // Mirrors actual backend payload: internal/platform/eventbus/events.go → SystemMetricsPayload
 interface LiveMetrics {
@@ -113,150 +113,153 @@ const areaProps = {
 </script>
 
 <div class="space-y-4">
-    <!-- ── Stat Cards ── -->
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-        <!-- CPU -->
-        <div class="bg-card border rounded-xl p-4 space-y-2">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <CpuIcon class="size-3.5" /> CPU
-                </div>
-                <span class="text-sm font-bold tabular-nums {resourceColor(metrics?.cpu_percent ?? null)}">
+	<!-- ── Stat Cards ── -->
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+		<!-- CPU -->
+		<div class="bg-card border rounded-xl p-4 space-y-2">
+			<div class="flex items-center justify-between">
+				<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+					<CpuIcon class="size-3.5" /> CPU
+				</div>
+				<span class="text-sm font-bold tabular-nums {resourceColor(metrics?.cpu_percent ?? null)}">
 					{metrics != null ? `${metrics.cpu_percent.toFixed(1)}%` : "—"}
 				</span>
-            </div>
-            <div class="h-1.5 rounded-full bg-muted overflow-hidden">
-                <div
-                        class="h-full rounded-full transition-all duration-500 {resourceBg(metrics?.cpu_percent ?? null)}"
-                        style="width: {metrics?.cpu_percent ?? 0}%"
-                ></div>
-            </div>
-        </div>
+			</div>
+			<div class="h-1.5 rounded-full bg-muted overflow-hidden">
+				<div
+					class="h-full rounded-full transition-all duration-500 {resourceBg(
+						metrics?.cpu_percent ?? null
+					)}"
+					style="width: {metrics?.cpu_percent ?? 0}%"
+				></div>
+			</div>
+		</div>
 
-        <!-- Memory -->
-        <div class="bg-card border rounded-xl p-4 space-y-2">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <NetworkIcon class="size-3.5" /> Memory
-                </div>
-                <span class="text-sm font-bold tabular-nums {resourceColor(metrics?.mem_percent ?? null)}">
+		<!-- Memory -->
+		<div class="bg-card border rounded-xl p-4 space-y-2">
+			<div class="flex items-center justify-between">
+				<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+					<NetworkIcon class="size-3.5" /> Memory
+				</div>
+				<span class="text-sm font-bold tabular-nums {resourceColor(metrics?.mem_percent ?? null)}">
 					{metrics != null ? `${metrics.mem_percent.toFixed(1)}%` : "—"}
 				</span>
-            </div>
-            <div class="h-1.5 rounded-full bg-muted overflow-hidden">
-                <div
-                        class="h-full rounded-full transition-all duration-500 {resourceBg(metrics?.mem_percent ?? null)}"
-                        style="width: {metrics?.mem_percent ?? 0}%"
-                ></div>
-            </div>
-        </div>
+			</div>
+			<div class="h-1.5 rounded-full bg-muted overflow-hidden">
+				<div
+					class="h-full rounded-full transition-all duration-500 {resourceBg(
+						metrics?.mem_percent ?? null
+					)}"
+					style="width: {metrics?.mem_percent ?? 0}%"
+				></div>
+			</div>
+		</div>
 
-        <!-- Disk -->
-        <div class="bg-card border rounded-xl p-4 space-y-2">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <HardDriveIcon class="size-3.5" /> Disk
-                </div>
-                <span class="text-sm font-bold tabular-nums {resourceColor(diskPercent)}">
+		<!-- Disk -->
+		<div class="bg-card border rounded-xl p-4 space-y-2">
+			<div class="flex items-center justify-between">
+				<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+					<HardDriveIcon class="size-3.5" /> Disk
+				</div>
+				<span class="text-sm font-bold tabular-nums {resourceColor(diskPercent)}">
 					{diskPercent != null ? `${diskPercent.toFixed(1)}%` : "—"}
 				</span>
-            </div>
-            <div class="h-1.5 rounded-full bg-muted overflow-hidden">
-                <div
-                        class="h-full rounded-full transition-all duration-500 {resourceBg(diskPercent)}"
-                        style="width: {diskPercent ?? 0}%"
-                ></div>
-            </div>
-            {#if metrics}
-                <p class="text-xs text-muted-foreground">
-                    {fmtGB(metrics.disk_used)} / {fmtGB(metrics.disk_total)}
-                </p>
-            {/if}
-        </div>
-    </div>
+			</div>
+			<div class="h-1.5 rounded-full bg-muted overflow-hidden">
+				<div
+					class="h-full rounded-full transition-all duration-500 {resourceBg(diskPercent)}"
+					style="width: {diskPercent ?? 0}%"
+				></div>
+			</div>
+			{#if metrics}
+				<p class="text-xs text-muted-foreground">
+					{fmtGB(metrics.disk_used)} / {fmtGB(metrics.disk_total)}
+				</p>
+			{/if}
+		</div>
+	</div>
 
-    <!-- ── Charts ── -->
-    {#if history.length > 1 && !isNaN(history[0].cpu)}
-        <Card.Root>
-            <Card.Header class="pb-2">
-                <Card.Title class="text-sm font-medium flex items-center gap-1.5">
-                    <CpuIcon class="size-3.5 text-muted-foreground" /> CPU Usage
-                </Card.Title>
-            </Card.Header>
-            <Card.Content>
-                <Chart.Container config={cpuConfig} class="h-40 w-full">
-                    <AreaChart
-                            data={history}
-                            x="date"
-                            xScale={scaleUtc()}
-                            yPadding={[0, 8]}
-                            series={[{ key: "cpu", label: "CPU %", color: cpuConfig.cpu.color }]}
-                            props={areaProps}
-                    >
-                        {#snippet tooltip()}
-                            <Chart.Tooltip labelFormatter={tooltipFmt} indicator="line" />
-                        {/snippet}
-                    </AreaChart>
-                </Chart.Container>
-            </Card.Content>
-        </Card.Root>
+	<!-- ── Charts ── -->
+	{#if history.length > 1 && !isNaN(history[0].cpu)}
+		<Card.Root>
+			<Card.Header class="pb-2">
+				<Card.Title class="text-sm font-medium flex items-center gap-1.5">
+					<CpuIcon class="size-3.5 text-muted-foreground" /> CPU Usage
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<Chart.Container config={cpuConfig} class="h-40 w-full">
+					<AreaChart
+						data={history}
+						x="date"
+						xScale={scaleUtc()}
+						yPadding={[0, 8]}
+						series={[{ key: "cpu", label: "CPU %", color: cpuConfig.cpu.color }]}
+						props={areaProps}
+					>
+						{#snippet tooltip()}
+							<Chart.Tooltip labelFormatter={tooltipFmt} indicator="line" />
+						{/snippet}
+					</AreaChart>
+				</Chart.Container>
+			</Card.Content>
+		</Card.Root>
 
-        <Card.Root>
-            <Card.Header class="pb-2">
-                <Card.Title class="text-sm font-medium flex items-center gap-1.5">
-                    <NetworkIcon class="size-3.5 text-muted-foreground" /> Memory Usage
-                </Card.Title>
-            </Card.Header>
-            <Card.Content>
-                <Chart.Container config={memConfig} class="h-40 w-full">
-                    <AreaChart
-                            data={history}
-                            x="date"
-                            xScale={scaleUtc()}
-                            yPadding={[0, 8]}
-                            series={[{ key: "memory", label: "Memory %", color: memConfig.memory.color }]}
-                            props={areaProps}
-                    >
-                        {#snippet tooltip()}
-                            <Chart.Tooltip labelFormatter={tooltipFmt} indicator="line" />
-                        {/snippet}
-                    </AreaChart>
-                </Chart.Container>
-            </Card.Content>
-        </Card.Root>
+		<Card.Root>
+			<Card.Header class="pb-2">
+				<Card.Title class="text-sm font-medium flex items-center gap-1.5">
+					<NetworkIcon class="size-3.5 text-muted-foreground" /> Memory Usage
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<Chart.Container config={memConfig} class="h-40 w-full">
+					<AreaChart
+						data={history}
+						x="date"
+						xScale={scaleUtc()}
+						yPadding={[0, 8]}
+						series={[{ key: "memory", label: "Memory %", color: memConfig.memory.color }]}
+						props={areaProps}
+					>
+						{#snippet tooltip()}
+							<Chart.Tooltip labelFormatter={tooltipFmt} indicator="line" />
+						{/snippet}
+					</AreaChart>
+				</Chart.Container>
+			</Card.Content>
+		</Card.Root>
 
-        <Card.Root>
-            <Card.Header class="pb-2">
-                <Card.Title class="text-sm font-medium flex items-center gap-1.5">
-                    <HardDriveIcon class="size-3.5 text-muted-foreground" /> Disk Usage
-                </Card.Title>
-            </Card.Header>
-            <Card.Content>
-                <Chart.Container config={diskConfig} class="h-40 w-full">
-                    <AreaChart
-                            data={history}
-                            x="date"
-                            xScale={scaleUtc()}
-                            yPadding={[0, 8]}
-                            series={[{ key: "disk", label: "Disk %", color: diskConfig.disk.color }]}
-                            props={areaProps}
-                    >
-                        {#snippet tooltip()}
-                            <Chart.Tooltip labelFormatter={tooltipFmt} indicator="line" />
-                        {/snippet}
-                    </AreaChart>
-                </Chart.Container>
-            </Card.Content>
-        </Card.Root>
-    {:else if !metrics}
-        <div class="space-y-3">
-            {#each [1, 2, 3] as _}
-                <div class="bg-card border rounded-xl p-4 h-48 animate-pulse">
-                    <div class="h-4 bg-muted rounded w-32 mb-4"></div>
-                    <div class="h-32 bg-muted/50 rounded"></div>
-                </div>
-            {/each}
-        </div>
-    {/if}
+		<Card.Root>
+			<Card.Header class="pb-2">
+				<Card.Title class="text-sm font-medium flex items-center gap-1.5">
+					<HardDriveIcon class="size-3.5 text-muted-foreground" /> Disk Usage
+				</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				<Chart.Container config={diskConfig} class="h-40 w-full">
+					<AreaChart
+						data={history}
+						x="date"
+						xScale={scaleUtc()}
+						yPadding={[0, 8]}
+						series={[{ key: "disk", label: "Disk %", color: diskConfig.disk.color }]}
+						props={areaProps}
+					>
+						{#snippet tooltip()}
+							<Chart.Tooltip labelFormatter={tooltipFmt} indicator="line" />
+						{/snippet}
+					</AreaChart>
+				</Chart.Container>
+			</Card.Content>
+		</Card.Root>
+	{:else if !metrics}
+		<div class="space-y-3">
+			{#each [1, 2, 3] as _}
+				<div class="bg-card border rounded-xl p-4 h-48 animate-pulse">
+					<div class="h-4 bg-muted rounded w-32 mb-4"></div>
+					<div class="h-32 bg-muted/50 rounded"></div>
+				</div>
+			{/each}
+		</div>
+	{/if}
 </div>

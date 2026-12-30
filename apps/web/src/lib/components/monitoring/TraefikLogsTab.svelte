@@ -1,7 +1,7 @@
 <script lang="ts">
+import { type TraefikLogEntry, traefikLogsStore } from "$lib/stores/traefik.logs.svelte.js";
 import { RefreshCwIcon, WifiIcon, WifiOffIcon } from "@lucide/svelte";
 import { onDestroy, onMount } from "svelte";
-import { type TraefikLogEntry, traefikLogsStore } from "$lib/stores/traefik.logs.svelte.js";
 
 onMount(() => traefikLogsStore.connect(100));
 onDestroy(() => traefikLogsStore.disconnect());
@@ -62,78 +62,104 @@ function isAccessLog(entry: TraefikLogEntry) {
 </script>
 
 <div class="space-y-3">
-    <div class="flex items-center gap-2">
-        <div class="flex items-center gap-1.5 text-xs {traefikLogsStore.connected ? 'text-green-500' : 'text-muted-foreground'}">
-            {#if traefikLogsStore.connected}
-                <WifiIcon class="size-3.5" /> Live
-            {:else}
-                <WifiOffIcon class="size-3.5" /> Disconnected
-            {/if}
-        </div>
-        <span class="text-xs text-muted-foreground ml-auto">{traefikLogsStore.entries.length} entries</span>
-        <button onclick={() => traefikLogsStore.clear()}
-                class="flex items-center gap-1.5 text-xs px-2 py-1.5 bg-muted/50 border rounded-lg hover:bg-muted transition-colors">
-            <RefreshCwIcon class="size-3" /> Clear
-        </button>
-    </div>
+	<div class="flex items-center gap-2">
+		<div
+			class="flex items-center gap-1.5 text-xs {traefikLogsStore.connected
+				? 'text-green-500'
+				: 'text-muted-foreground'}"
+		>
+			{#if traefikLogsStore.connected}
+				<WifiIcon class="size-3.5" /> Live
+			{:else}
+				<WifiOffIcon class="size-3.5" /> Disconnected
+			{/if}
+		</div>
+		<span class="text-xs text-muted-foreground ml-auto">
+			{traefikLogsStore.entries.length} entries
+		</span>
+		<button
+			onclick={() => traefikLogsStore.clear()}
+			class="flex items-center gap-1.5 text-xs px-2 py-1.5 bg-muted/50 border rounded-lg hover:bg-muted transition-colors"
+		>
+			<RefreshCwIcon class="size-3" /> Clear
+		</button>
+	</div>
 
-    {#if traefikLogsStore.error}
-        <div class="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 text-xs text-destructive">
-            {traefikLogsStore.error}
-        </div>
-    {/if}
+	{#if traefikLogsStore.error}
+		<div
+			class="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 text-xs text-destructive"
+		>
+			{traefikLogsStore.error}
+		</div>
+	{/if}
 
-    <div class="bg-card border rounded-xl overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-                <thead>
-                <tr class="border-b bg-muted/30">
-                    <th class="text-left px-4 py-2 font-medium text-muted-foreground w-24">Time</th>
-                    <th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Level</th>
-                    <th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Method</th>
-                    <th class="text-left px-4 py-2 font-medium text-muted-foreground">Logger / URI</th>
-                    <th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Status</th>
-                    <th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Size</th>
-                    <th class="text-left px-4 py-2 font-medium text-muted-foreground w-20">Duration</th>
-                </tr>
-                </thead>
-                <tbody class="divide-y font-mono">
-                {#if traefikLogsStore.entries.length === 0}
-                    <tr>
-                        <td colspan="7" class="px-4 py-12 text-center text-muted-foreground">
-                            {traefikLogsStore.connected ? 'Waiting for logs…' : 'Connecting…'}
-                        </td>
-                    </tr>
-                {:else}
-                    {#each traefikLogsStore.entries as entry, i (i)}
-                        <tr class="hover:bg-muted/20 transition-colors {entry.level === 'error' ? 'bg-red-500/5' : ''}">
-                            <td class="px-4 py-2 text-muted-foreground whitespace-nowrap">{fmtTime(entry.ts as unknown as string)}</td>
-                            <td class="px-4 py-2 font-medium {levelColor(entry.level)}">{entry.level}</td>
-                            <td class="px-4 py-2 font-bold {methodColor(entry.method ?? '')}">{entry.method ?? ''}</td>
-                            <td class="px-4 py-2 max-w-xs">
-                                {#if isAccessLog(entry)}
-                                    <div class="truncate text-muted-foreground text-[10px]">{entry.host}</div>
-                                    <div class="truncate">{entry.uri}</div>
-                                {:else}
-                                    <div class="truncate text-[10px] text-muted-foreground">{entry.logger}</div>
-                                    <div class="truncate">{entry.msg}</div>
-                                    {#if entry.error}
-                                        <div class="truncate text-red-400 text-[10px]">{entry.error}</div>
-                                    {/if}
-                                {/if}
-                            </td>
-                            <td class="px-4 py-2">
-                                {#if entry.status}
-                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {statusBg(entry.status)}">{entry.status}</span>
-                                {/if}
-                            </td>
-                            <td class="px-4 py-2 text-muted-foreground tabular-nums">{fmtSize(entry.size ?? 0)}</td>
-                            <td class="px-4 py-2 text-muted-foreground tabular-nums">{fmtDuration(entry.duration ?? 0)}</td>
-                        </tr>
-                    {/each}
-                {/if}
-                </tbody>
-            </table>
-        </div>
-    </div>
+	<div class="bg-card border rounded-xl overflow-hidden">
+		<div class="overflow-x-auto">
+			<table class="w-full text-xs">
+				<thead>
+					<tr class="border-b bg-muted/30">
+						<th class="text-left px-4 py-2 font-medium text-muted-foreground w-24">Time</th>
+						<th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Level</th>
+						<th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Method</th>
+						<th class="text-left px-4 py-2 font-medium text-muted-foreground">Logger / URI</th>
+						<th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Status</th>
+						<th class="text-left px-4 py-2 font-medium text-muted-foreground w-16">Size</th>
+						<th class="text-left px-4 py-2 font-medium text-muted-foreground w-20">Duration</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y font-mono">
+					{#if traefikLogsStore.entries.length === 0}
+						<tr>
+							<td colspan="7" class="px-4 py-12 text-center text-muted-foreground">
+								{traefikLogsStore.connected ? "Waiting for logs…" : "Connecting…"}
+							</td>
+						</tr>
+					{:else}
+						{#each traefikLogsStore.entries as entry, i (i)}
+							<tr
+								class="hover:bg-muted/20 transition-colors {entry.level === 'error'
+									? 'bg-red-500/5'
+									: ''}"
+							>
+								<td class="px-4 py-2 text-muted-foreground whitespace-nowrap">
+									{fmtTime(entry.ts as unknown as string)}
+								</td>
+								<td class="px-4 py-2 font-medium {levelColor(entry.level)}">{entry.level}</td>
+								<td class="px-4 py-2 font-bold {methodColor(entry.method ?? '')}">
+									{entry.method ?? ""}
+								</td>
+								<td class="px-4 py-2 max-w-xs">
+									{#if isAccessLog(entry)}
+										<div class="truncate text-muted-foreground text-[10px]">{entry.host}</div>
+										<div class="truncate">{entry.uri}</div>
+									{:else}
+										<div class="truncate text-[10px] text-muted-foreground">{entry.logger}</div>
+										<div class="truncate">{entry.msg}</div>
+										{#if entry.error}
+											<div class="truncate text-red-400 text-[10px]">{entry.error}</div>
+										{/if}
+									{/if}
+								</td>
+								<td class="px-4 py-2">
+									{#if entry.status}
+										<span
+											class="px-1.5 py-0.5 rounded text-[10px] font-bold {statusBg(entry.status)}"
+										>
+											{entry.status}
+										</span>
+									{/if}
+								</td>
+								<td class="px-4 py-2 text-muted-foreground tabular-nums">
+									{fmtSize(entry.size ?? 0)}
+								</td>
+								<td class="px-4 py-2 text-muted-foreground tabular-nums">
+									{fmtDuration(entry.duration ?? 0)}
+								</td>
+							</tr>
+						{/each}
+					{/if}
+				</tbody>
+			</table>
+		</div>
+	</div>
 </div>

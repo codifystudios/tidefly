@@ -1,8 +1,8 @@
 <script lang="ts">
-import type { Snippet } from "svelte";
-import { onMount } from "svelte";
 import { goto } from "$app/navigation";
 import { auth } from "$lib/stores/auth.svelte";
+import type { Snippet } from "svelte";
+import { onMount } from "svelte";
 
 let { children }: { children: Snippet } = $props();
 let ready = $state(false);
@@ -24,5 +24,5 @@ $effect(() => {
 </script>
 
 {#if ready}
-    {@render children()}
+	{@render children()}
 {/if}

@@ -1,4 +1,10 @@
 <script lang="ts">
+import { containersApi } from "$lib/api/v1/containers";
+import type { DeployStrategy, ResourceLimits } from "$lib/api/v1/types";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Input } from "$lib/components/ui/input/index.js";
+import { Label } from "$lib/components/ui/label/index.js";
+import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 import {
 	BadgeQuestionMark,
 	CheckIcon,
@@ -11,12 +17,6 @@ import {
 	TrendingUpIcon,
 	TriangleAlert,
 } from "@lucide/svelte";
-import { containersApi } from "$lib/api/v1/containers";
-import type { DeployStrategy, ResourceLimits } from "$lib/api/v1/types";
-import { Button } from "$lib/components/ui/button/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
-import { Label } from "$lib/components/ui/label/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 
 type Props = {
 	containerId?: string;
@@ -196,253 +196,337 @@ const btnInactive =
 </script>
 
 {#snippet tip(text: string)}
-  <Tooltip.Root>
-    <Tooltip.Trigger>
-      <BadgeQuestionMark class="size-3.5 text-muted-foreground/40 hover:text-muted-foreground transition-colors cursor-help shrink-0" />
-    </Tooltip.Trigger>
-    <Tooltip.Content class="max-w-56 text-xs leading-relaxed">{text}</Tooltip.Content>
-  </Tooltip.Root>
+	<Tooltip.Root>
+		<Tooltip.Trigger>
+			<BadgeQuestionMark
+				class="size-3.5 text-muted-foreground/40 hover:text-muted-foreground transition-colors cursor-help shrink-0"
+			/>
+		</Tooltip.Trigger>
+		<Tooltip.Content class="max-w-56 text-xs leading-relaxed">{text}</Tooltip.Content>
+	</Tooltip.Root>
 {/snippet}
 
 <div class="divide-y divide-border {compact ? 'text-sm' : ''}">
+	<!-- ══ RESOURCES ══════════════════════════════════════════════════════════ -->
+	<div class="space-y-6 pb-6">
+		<p class="pt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+			Resources
+		</p>
 
-  <!-- ══ RESOURCES ══════════════════════════════════════════════════════════ -->
-  <div class="space-y-6 pb-6">
-    <p class="pt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">Resources</p>
-
-    <!-- CPU -->
-    <div class="space-y-2.5">
-      <div class="flex items-center gap-1.5">
-        <CpuIcon class="size-3.5 text-muted-foreground shrink-0" />
-        <Label class="text-xs font-medium">CPU Limit</Label>
-        {@render tip("How many CPU cores this container may use. ∞ means no limit — the container can use all available CPU on the host.")}
-        <span class="text-xs ml-auto {localValue.cpu_cores === 0 ? 'text-muted-foreground' : 'text-blue-400'}">
-					{localValue.cpu_cores === 0 ? "Unlimited" : `${localValue.cpu_cores} core${localValue.cpu_cores !== 1 ? "s" : ""}`}
+		<!-- CPU -->
+		<div class="space-y-2.5">
+			<div class="flex items-center gap-1.5">
+				<CpuIcon class="size-3.5 text-muted-foreground shrink-0" />
+				<Label class="text-xs font-medium">CPU Limit</Label>
+				{@render tip(
+					"How many CPU cores this container may use. ∞ means no limit — the container can use all available CPU on the host."
+				)}
+				<span
+					class="text-xs ml-auto {localValue.cpu_cores === 0
+						? 'text-muted-foreground'
+						: 'text-blue-400'}"
+				>
+					{localValue.cpu_cores === 0
+						? "Unlimited"
+						: `${localValue.cpu_cores} core${localValue.cpu_cores !== 1 ? "s" : ""}`}
 				</span>
-      </div>
-      <div class="flex gap-1.5 flex-wrap">
-        {#each cpuPresets as preset}
-          <button
-                  class="{btnBase} {localValue.cpu_cores === preset.value ? btnActive : btnInactive}"
-                  disabled={readonly}
-                  onclick={() => (localValue = { ...localValue, cpu_cores: preset.value })}
-          >{preset.label}</button>
-        {/each}
-        <Input
-                type="number" min="0" max="64" step="0.25" placeholder="Custom"
-                class="h-8 w-24 text-xs"
-                disabled={readonly}
-                value={localValue.cpu_cores > 0 && !cpuPresets.some(p => p.value === localValue.cpu_cores) ? localValue.cpu_cores : ""}
-                oninput={(e) => {
+			</div>
+			<div class="flex gap-1.5 flex-wrap">
+				{#each cpuPresets as preset}
+					<button
+						class="{btnBase} {localValue.cpu_cores === preset.value ? btnActive : btnInactive}"
+						disabled={readonly}
+						onclick={() => (localValue = { ...localValue, cpu_cores: preset.value })}
+					>
+						{preset.label}
+					</button>
+				{/each}
+				<Input
+					type="number"
+					min="0"
+					max="64"
+					step="0.25"
+					placeholder="Custom"
+					class="h-8 w-24 text-xs"
+					disabled={readonly}
+					value={
+						localValue.cpu_cores > 0 && !cpuPresets.some((p) => p.value === localValue.cpu_cores)
+							? localValue.cpu_cores
+							: ""
+					}
+					oninput={(e) => {
 						const v = parseFloat((e.target as HTMLInputElement).value);
 						if (!isNaN(v) && v >= 0) localValue = { ...localValue, cpu_cores: v };
 					}}
-        />
-      </div>
-    </div>
+				/>
+			</div>
+		</div>
 
-    <!-- Memory -->
-    <div class="space-y-2.5">
-      <div class="flex items-center gap-1.5">
-        <HardDriveIcon class="size-3.5 text-muted-foreground shrink-0" />
-        <Label class="text-xs font-medium">Memory Limit</Label>
-        {@render tip("Maximum RAM this container can use. If it exceeds this, the container is killed and restarted. ∞ means no limit.")}
-        <span class="text-xs ml-auto {localValue.memory_mb === 0 ? 'text-muted-foreground' : 'text-blue-400'}">
+		<!-- Memory -->
+		<div class="space-y-2.5">
+			<div class="flex items-center gap-1.5">
+				<HardDriveIcon class="size-3.5 text-muted-foreground shrink-0" />
+				<Label class="text-xs font-medium">Memory Limit</Label>
+				{@render tip(
+					"Maximum RAM this container can use. If it exceeds this, the container is killed and restarted. ∞ means no limit."
+				)}
+				<span
+					class="text-xs ml-auto {localValue.memory_mb === 0
+						? 'text-muted-foreground'
+						: 'text-blue-400'}"
+				>
 					{formatMemory(localValue.memory_mb)}
 				</span>
-      </div>
-      <div class="flex gap-1.5 flex-wrap">
-        {#each memoryPresets as preset}
-          <button
-                  class="{btnBase} {localValue.memory_mb === preset.value ? btnActive : btnInactive}"
-                  disabled={readonly}
-                  onclick={() => (localValue = { ...localValue, memory_mb: preset.value })}
-          >{preset.label}</button>
-        {/each}
-        <Input
-                type="number" min="0" step="64" placeholder="MB"
-                class="h-8 w-24 text-xs"
-                disabled={readonly}
-                value={localValue.memory_mb > 0 && !memoryPresets.some(p => p.value === localValue.memory_mb) ? localValue.memory_mb : ""}
-                oninput={(e) => {
+			</div>
+			<div class="flex gap-1.5 flex-wrap">
+				{#each memoryPresets as preset}
+					<button
+						class="{btnBase} {localValue.memory_mb === preset.value ? btnActive : btnInactive}"
+						disabled={readonly}
+						onclick={() => (localValue = { ...localValue, memory_mb: preset.value })}
+					>
+						{preset.label}
+					</button>
+				{/each}
+				<Input
+					type="number"
+					min="0"
+					step="64"
+					placeholder="MB"
+					class="h-8 w-24 text-xs"
+					disabled={readonly}
+					value={
+						localValue.memory_mb > 0 && !memoryPresets.some((p) => p.value === localValue.memory_mb)
+							? localValue.memory_mb
+							: ""
+					}
+					oninput={(e) => {
 						const v = parseInt((e.target as HTMLInputElement).value);
 						if (!isNaN(v) && v >= 0) localValue = { ...localValue, memory_mb: v };
 					}}
-        />
-      </div>
-      {#if willRestart}
-        <div class="flex items-start gap-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-          <TriangleAlert class="size-3.5 shrink-0 mt-0.5" />
-          <span>Reducing memory will <strong>restart</strong> the container to apply the new limit.</span>
-        </div>
-      {/if}
-    </div>
+				/>
+			</div>
+			{#if willRestart}
+				<div
+					class="flex items-start gap-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2"
+				>
+					<TriangleAlert class="size-3.5 shrink-0 mt-0.5" />
+					<span>
+						Reducing memory will <strong>restart</strong> the container to apply the new limit.
+					</span>
+				</div>
+			{/if}
+		</div>
 
-    <!-- Memory Swap — collapsible advanced -->
-    {#if !compact}
-      <div>
-        <button
-                class="flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-                onclick={() => (swapOpen = !swapOpen)}
-        >
-          <ChevronDownIcon class="size-3.5 transition-transform duration-150 {swapOpen ? '' : '-rotate-90'}" />
-          Advanced
-          {#if localValue.memory_swap_mb !== 0}
+		<!-- Memory Swap — collapsible advanced -->
+		{#if !compact}
+			<div>
+				<button
+					class="flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+					onclick={() => (swapOpen = !swapOpen)}
+				>
+					<ChevronDownIcon
+						class="size-3.5 transition-transform duration-150 {swapOpen ? '' : '-rotate-90'}"
+					/>
+					Advanced
+					{#if localValue.memory_swap_mb !== 0}
 						<span class="text-blue-400/70 ml-1">
-							· Swap: {localValue.memory_swap_mb === -1 ? "Unlimited" : formatMemory(localValue.memory_swap_mb)}
+							· Swap:
+							{localValue.memory_swap_mb === -1
+								? "Unlimited"
+								: formatMemory(localValue.memory_swap_mb)}
 						</span>
-          {/if}
-        </button>
-        {#if swapOpen}
-          <div class="mt-3 rounded-lg border border-border/60 bg-muted/10 px-4 py-3 space-y-2.5">
-            <p class="text-xs text-muted-foreground leading-relaxed">
-              <strong class="text-foreground/70">Memory Swap</strong> — lets the container spill onto disk when RAM runs out. Useful only if your container occasionally spikes. Leave off for most services.
-            </p>
-            <div class="flex gap-1.5 flex-wrap">
-              {#each [
-                { label: "No swap", value: 0 },
-                { label: "Unlimited", value: -1 },
-                { label: "2× RAM", value: localValue.memory_mb > 0 ? localValue.memory_mb * 2 : 0 },
-              ] as preset}
-                <button
-                        class="{btnBase} {localValue.memory_swap_mb === preset.value ? btnActive : btnInactive}"
-                        disabled={readonly || (preset.label === "2× RAM" && localValue.memory_mb === 0)}
-                        onclick={() => (localValue = { ...localValue, memory_swap_mb: preset.value })}
-                >{preset.label}</button>
-              {/each}
-            </div>
-          </div>
-        {/if}
-      </div>
-    {/if}
-  </div>
+					{/if}
+				</button>
+				{#if swapOpen}
+					<div class="mt-3 rounded-lg border border-border/60 bg-muted/10 px-4 py-3 space-y-2.5">
+						<p class="text-xs text-muted-foreground leading-relaxed">
+							<strong class="text-foreground/70">Memory Swap</strong> — lets the container spill
+							onto disk when RAM runs out. Useful only if your container occasionally spikes. Leave
+							off for most services.
+						</p>
+						<div class="flex gap-1.5 flex-wrap">
+							{#each
+								[
+									{ label: "No swap", value: 0 },
+									{ label: "Unlimited", value: -1 },
+									{
+										label: "2× RAM",
+										value: localValue.memory_mb > 0 ? localValue.memory_mb * 2 : 0,
+									},
+								] as preset
+							}
+								<button
+									class="{btnBase} {localValue.memory_swap_mb === preset.value
+										? btnActive
+										: btnInactive}"
+									disabled={readonly || (preset.label === "2× RAM" && localValue.memory_mb === 0)}
+									onclick={() => (localValue = { ...localValue, memory_swap_mb: preset.value })}
+								>
+									{preset.label}
+								</button>
+							{/each}
+						</div>
+					</div>
+				{/if}
+			</div>
+		{/if}
+	</div>
 
-  <!-- ══ SCALING ════════════════════════════════════════════════════════════ -->
-  {#if !compact}
-    <div class="space-y-4 py-6">
-      <p class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">Scaling</p>
+	<!-- ══ SCALING ════════════════════════════════════════════════════════════ -->
+	{#if !compact}
+		<div class="space-y-4 py-6">
+			<p class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+				Scaling
+			</p>
 
-      <div class="flex items-center gap-1.5">
-        <TrendingUpIcon class="size-3.5 text-muted-foreground shrink-0" />
-        <Label class="text-xs font-medium">Autoscaling</Label>
-        {@render tip("Tidefly automatically adds or removes replicas based on CPU and memory load. No configuration needed.")}
-        <div class="ml-auto flex gap-1.5">
-          <button
-                  class="{btnBase} {!autoscalingEnabled ? btnActive : btnInactive}"
-                  disabled={readonly}
-                  onclick={() => toggleAutoscaling(false)}
-          >Off</button>
-          <button
-                  class="{btnBase} {autoscalingEnabled ? btnActive : btnInactive}"
-                  disabled={readonly}
-                  onclick={() => toggleAutoscaling(true)}
-          >On</button>
-        </div>
-      </div>
+			<div class="flex items-center gap-1.5">
+				<TrendingUpIcon class="size-3.5 text-muted-foreground shrink-0" />
+				<Label class="text-xs font-medium">Autoscaling</Label>
+				{@render tip(
+					"Tidefly automatically adds or removes replicas based on CPU and memory load. No configuration needed."
+				)}
+				<div class="ml-auto flex gap-1.5">
+					<button
+						class="{btnBase} {!autoscalingEnabled ? btnActive : btnInactive}"
+						disabled={readonly}
+						onclick={() => toggleAutoscaling(false)}
+					>
+						Off
+					</button>
+					<button
+						class="{btnBase} {autoscalingEnabled ? btnActive : btnInactive}"
+						disabled={readonly}
+						onclick={() => toggleAutoscaling(true)}
+					>
+						On
+					</button>
+				</div>
+			</div>
 
-      {#if autoscalingEnabled}
-        <p class="text-xs text-green-400/70 pl-5 leading-relaxed">
-          Autoscaling is active — Tidefly manages replicas based on CPU and memory usage.
-        </p>
-      {:else}
-        <p class="text-xs text-muted-foreground/50 pl-5 leading-relaxed">
-          Tidefly will automatically spin up more instances when load is high and scale back down when it drops.
-        </p>
-      {/if}
-    </div>
-  {/if}
+			{#if autoscalingEnabled}
+				<p class="text-xs text-green-400/70 pl-5 leading-relaxed">
+					Autoscaling is active — Tidefly manages replicas based on CPU and memory usage.
+				</p>
+			{:else}
+				<p class="text-xs text-muted-foreground/50 pl-5 leading-relaxed">
+					Tidefly will automatically spin up more instances when load is high and scale back down
+					when it drops.
+				</p>
+			{/if}
+		</div>
+	{/if}
 
-  <!-- ══ BEHAVIOUR ══════════════════════════════════════════════════════════ -->
-  <div class="space-y-6 py-6">
-    <p class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">Behaviour</p>
+	<!-- ══ BEHAVIOUR ══════════════════════════════════════════════════════════ -->
+	<div class="space-y-6 py-6">
+		<p class="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+			Behaviour
+		</p>
 
-    <!-- Deploy Strategy -->
-    {#if !compact}
-      <div class="space-y-2.5">
-        <div class="flex items-center gap-1.5">
-          <GitBranchIcon class="size-3.5 text-muted-foreground shrink-0" />
-          <Label class="text-xs font-medium">Deploy Strategy</Label>
-          {@render tip("Controls how new versions are rolled out. Rolling is the safest default — your service stays online during deploys.")}
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          {#each deployStrategies as strategy}
-            <button
-                    class="flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer
+		<!-- Deploy Strategy -->
+		{#if !compact}
+			<div class="space-y-2.5">
+				<div class="flex items-center gap-1.5">
+					<GitBranchIcon class="size-3.5 text-muted-foreground shrink-0" />
+					<Label class="text-xs font-medium">Deploy Strategy</Label>
+					{@render tip(
+						"Controls how new versions are rolled out. Rolling is the safest default — your service stays online during deploys."
+					)}
+				</div>
+				<div class="grid grid-cols-3 gap-2">
+					{#each deployStrategies as strategy}
+						<button
+							class="flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer
 								disabled:cursor-not-allowed disabled:opacity-50
 								{localValue.deploy_strategy === strategy.value
-									? 'bg-primary/10 border-primary text-foreground'
-									: 'bg-muted/30 border-border hover:border-primary/40 text-muted-foreground hover:text-foreground'}"
-                    disabled={readonly}
-                    onclick={() => (localValue = { ...localValue, deploy_strategy: strategy.value })}
-            >
-              <span class="text-xs font-medium">{strategy.label}</span>
-              <span class="text-[10px] opacity-60 leading-snug">{strategy.desc}</span>
-            </button>
-          {/each}
-        </div>
-        <p class="text-xs text-muted-foreground/60 leading-relaxed">
-          {deployStrategies.find(s => s.value === localValue.deploy_strategy)?.detail}
-        </p>
-      </div>
-    {/if}
-
-    <!-- Restart Policy -->
-    <div class="space-y-2.5">
-      <div class="flex items-center gap-1.5">
-        <RotateCcwIcon class="size-3.5 text-muted-foreground shrink-0" />
-        <Label class="text-xs font-medium">Restart Policy</Label>
-        {@render tip("What happens when the container stops. 'Unless Stopped' is recommended for most manifest — it restarts automatically after crashes or reboots.")}
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        {#each restartPolicies as policy}
-          <button
-                  class="flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer
-							disabled:cursor-not-allowed disabled:opacity-50
-							{localValue.restart_policy === policy.value
 								? 'bg-primary/10 border-primary text-foreground'
 								: 'bg-muted/30 border-border hover:border-primary/40 text-muted-foreground hover:text-foreground'}"
-                  disabled={readonly}
-                  onclick={() => (localValue = { ...localValue, restart_policy: policy.value })}
-          >
-            <span class="text-xs font-medium">{policy.label}</span>
-            <span class="text-[10px] opacity-60 leading-snug">{policy.desc}</span>
-          </button>
-        {/each}
-      </div>
-      {#if localValue.restart_policy === "on-failure" && !compact}
-        <div class="flex items-center gap-2 pt-1">
-          <Label class="text-xs text-muted-foreground shrink-0">Max retries</Label>
-          <Input type="number" min="0" max="100" class="h-8 w-20 text-xs" disabled={readonly} bind:value={localValue.max_retries} />
-          <span class="text-xs text-muted-foreground">(0 = unlimited)</span>
-        </div>
-      {/if}
-    </div>
-  </div>
+							disabled={readonly}
+							onclick={() => (localValue = { ...localValue, deploy_strategy: strategy.value })}
+						>
+							<span class="text-xs font-medium">{strategy.label}</span>
+							<span class="text-[10px] opacity-60 leading-snug">{strategy.desc}</span>
+						</button>
+					{/each}
+				</div>
+				<p class="text-xs text-muted-foreground/60 leading-relaxed">
+					{deployStrategies.find((s) => s.value === localValue.deploy_strategy)?.detail}
+				</p>
+			</div>
+		{/if}
 
-  <!-- ── Save ── -->
-  {#if containerId && !readonly}
-    <div class="pt-5 flex items-center gap-3">
-      <Button size="sm" class="gap-2" disabled={saving} onclick={save}>
-        {#if saving}
-          <RefreshCwIcon class="size-3.5 animate-spin" /> Applying…
-        {:else if willRestart}
-          <TriangleAlert class="size-3.5" /> Apply & Restart
-        {:else}
-          <CheckIcon class="size-3.5" /> Apply Changes
-        {/if}
-      </Button>
-      {#if saveResult}
-        <div class="flex items-center gap-1.5 text-xs {saveResult.ok ? 'text-green-400' : 'text-red-400'}">
-          {#if saveResult.ok}
-            <CheckIcon class="size-3.5" />
-            {saveResult.message}
-            {#if saveResult.restarted}<span class="text-amber-400 ml-1">· Container restarted</span>{/if}
-          {:else}
-            <TriangleAlert class="size-3.5" />
-            {saveResult.message}
-          {/if}
-        </div>
-      {/if}
-    </div>
-  {/if}
+		<!-- Restart Policy -->
+		<div class="space-y-2.5">
+			<div class="flex items-center gap-1.5">
+				<RotateCcwIcon class="size-3.5 text-muted-foreground shrink-0" />
+				<Label class="text-xs font-medium">Restart Policy</Label>
+				{@render tip(
+					"What happens when the container stops. 'Unless Stopped' is recommended for most manifest — it restarts automatically after crashes or reboots."
+				)}
+			</div>
+			<div class="grid grid-cols-2 gap-2">
+				{#each restartPolicies as policy}
+					<button
+						class="flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer
+							disabled:cursor-not-allowed disabled:opacity-50
+							{localValue.restart_policy === policy.value
+							? 'bg-primary/10 border-primary text-foreground'
+							: 'bg-muted/30 border-border hover:border-primary/40 text-muted-foreground hover:text-foreground'}"
+						disabled={readonly}
+						onclick={() => (localValue = { ...localValue, restart_policy: policy.value })}
+					>
+						<span class="text-xs font-medium">{policy.label}</span>
+						<span class="text-[10px] opacity-60 leading-snug">{policy.desc}</span>
+					</button>
+				{/each}
+			</div>
+			{#if localValue.restart_policy === "on-failure" && !compact}
+				<div class="flex items-center gap-2 pt-1">
+					<Label class="text-xs text-muted-foreground shrink-0">Max retries</Label>
+					<Input
+						type="number"
+						min="0"
+						max="100"
+						class="h-8 w-20 text-xs"
+						disabled={readonly}
+						bind:value={localValue.max_retries}
+					/>
+					<span class="text-xs text-muted-foreground">(0 = unlimited)</span>
+				</div>
+			{/if}
+		</div>
+	</div>
+
+	<!-- ── Save ── -->
+	{#if containerId && !readonly}
+		<div class="pt-5 flex items-center gap-3">
+			<Button size="sm" class="gap-2" disabled={saving} onclick={save}>
+				{#if saving}
+					<RefreshCwIcon class="size-3.5 animate-spin" /> Applying…
+				{:else if willRestart}
+					<TriangleAlert class="size-3.5" /> Apply & Restart
+				{:else}
+					<CheckIcon class="size-3.5" /> Apply Changes
+				{/if}
+			</Button>
+			{#if saveResult}
+				<div
+					class="flex items-center gap-1.5 text-xs {saveResult.ok
+						? 'text-green-400'
+						: 'text-red-400'}"
+				>
+					{#if saveResult.ok}
+						<CheckIcon class="size-3.5" />
+						{saveResult.message}
+						{#if saveResult.restarted}
+							<span class="text-amber-400 ml-1">· Container restarted</span>
+						{/if}
+					{:else}
+						<TriangleAlert class="size-3.5" />
+						{saveResult.message}
+					{/if}
+				</div>
+			{/if}
+		</div>
+	{/if}
 </div>

@@ -1,9 +1,9 @@
 <script lang="ts">
 import "@xterm/xterm/css/xterm.css";
+import { tokenStore } from "$lib/api/client.js";
 import type { FitAddon as FitAddonType } from "@xterm/addon-fit";
 import type { Terminal as TerminalType } from "@xterm/xterm";
 import { onDestroy } from "svelte";
-import { tokenStore } from "$lib/api/client.js";
 
 type Props = {
 	containerId: string;
@@ -177,88 +177,72 @@ function cleanup() {
 }
 </script>
 
-<div
-  class="rounded-xl overflow-hidden border border-zinc-800 bg-[#0d1117] shadow-xl"
->
-  <!-- Title bar -->
-  <div
-    class="flex items-center justify-between px-4 py-2.5 bg-[#161b22] border-b border-zinc-800"
-  >
-    <div class="flex items-center gap-3">
-      <div class="flex items-center gap-1.5">
-        <span class="size-3 rounded-full bg-[#ff5f57]"></span>
-        <span class="size-3 rounded-full bg-[#febc2e]"></span>
-        <span class="size-3 rounded-full bg-[#28c840]"></span>
-      </div>
-      <div class="flex items-center gap-1.5 text-zinc-400 text-xs font-mono">
-        <span>⌘</span>
-        <span>exec</span>
-        {#if connecting}
-          <span class="text-amber-400 flex items-center gap-1">
-            <span class="size-1.5 rounded-full bg-amber-400 animate-pulse"
-            ></span>
-            connecting…
-          </span>
-        {:else if connected}
-          <span class="text-green-400 flex items-center gap-1">
-            <span class="size-1.5 rounded-full bg-green-500 animate-pulse"
-            ></span>
-            connected
-          </span>
-        {:else if exited}
-          <span class="text-zinc-500">— exited</span>
-        {:else}
-          <span class="text-zinc-600">— disconnected</span>
-        {/if}
-      </div>
-    </div>
+<div class="rounded-xl overflow-hidden border border-zinc-800 bg-[#0d1117] shadow-xl">
+	<!-- Title bar -->
+	<div class="flex items-center justify-between px-4 py-2.5 bg-[#161b22] border-b border-zinc-800">
+		<div class="flex items-center gap-3">
+			<div class="flex items-center gap-1.5">
+				<span class="size-3 rounded-full bg-[#ff5f57]"></span>
+				<span class="size-3 rounded-full bg-[#febc2e]"></span>
+				<span class="size-3 rounded-full bg-[#28c840]"></span>
+			</div>
+			<div class="flex items-center gap-1.5 text-zinc-400 text-xs font-mono">
+				<span>⌘</span>
+				<span>exec</span>
+				{#if connecting}
+					<span class="text-amber-400 flex items-center gap-1">
+						<span class="size-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+						connecting…
+					</span>
+				{:else if connected}
+					<span class="text-green-400 flex items-center gap-1">
+						<span class="size-1.5 rounded-full bg-green-500 animate-pulse"></span>
+						connected
+					</span>
+				{:else if exited}
+					<span class="text-zinc-500">— exited</span>
+				{:else}
+					<span class="text-zinc-600">— disconnected</span>
+				{/if}
+			</div>
+		</div>
 
-    <div class="flex items-center gap-2">
-      {#if exited || (!connected && !connecting)}
-        <button
-          onclick={reconnect}
-          class="text-xs text-zinc-400 hover:text-zinc-200 transition-colors px-2 py-0.5 rounded border border-zinc-700 hover:border-zinc-500 flex items-center gap-1"
-        >
-          ↺ Reconnect
-        </button>
-      {/if}
-      <span class="text-zinc-600 text-xs font-mono">{detectedShell}</span>
-    </div>
-  </div>
+		<div class="flex items-center gap-2">
+			{#if exited || (!connected && !connecting)}
+				<button
+					onclick={reconnect}
+					class="text-xs text-zinc-400 hover:text-zinc-200 transition-colors px-2 py-0.5 rounded border border-zinc-700 hover:border-zinc-500 flex items-center gap-1"
+				>
+					↺ Reconnect
+				</button>
+			{/if}
+			<span class="text-zinc-600 text-xs font-mono">{detectedShell}</span>
+		</div>
+	</div>
 
-  <!-- Terminal -->
-  <div class="relative" style="height: 480px;">
-    {#if !isRunning}
-      <div class="absolute inset-0 flex items-center justify-center">
-        <div class="text-center space-y-2">
-          <div class="text-zinc-500 text-sm">Container is not running</div>
-          <div class="text-zinc-600 text-xs">
-            Start the container to open a terminal
-          </div>
-        </div>
-      </div>
-    {:else}
-      <div
-        bind:this={terminalEl}
-        class="w-full h-full p-2"
-        style="background: #0d1117;"
-      ></div>
-    {/if}
-  </div>
+	<!-- Terminal -->
+	<div class="relative" style="height: 480px;">
+		{#if !isRunning}
+			<div class="absolute inset-0 flex items-center justify-center">
+				<div class="text-center space-y-2">
+					<div class="text-zinc-500 text-sm">Container is not running</div>
+					<div class="text-zinc-600 text-xs">Start the container to open a terminal</div>
+				</div>
+			</div>
+		{:else}
+			<div bind:this={terminalEl} class="w-full h-full p-2" style="background: #0d1117;"></div>
+		{/if}
+	</div>
 
-  <!-- Bottom bar -->
-  <div
-    class="flex items-center justify-between px-4 py-2 bg-[#161b22] border-t border-zinc-800"
-  >
-    <div class="flex items-center gap-3 text-xs text-zinc-500 font-mono">
-      <span class={isRunning ? "text-green-500" : "text-zinc-600"}>
-        ● {containerStatus}
-      </span>
-      <span class="text-zinc-700">|</span>
-      <span>{detectedShell}</span>
-    </div>
-    <span class="text-xs text-zinc-600 font-mono">
-      {#if connected}{termCols}×{termRows}{:else}—{/if}
-    </span>
-  </div>
+	<!-- Bottom bar -->
+	<div class="flex items-center justify-between px-4 py-2 bg-[#161b22] border-t border-zinc-800">
+		<div class="flex items-center gap-3 text-xs text-zinc-500 font-mono">
+			<span class={isRunning ? "text-green-500" : "text-zinc-600"}>● {containerStatus}</span>
+			<span class="text-zinc-700">|</span>
+			<span>{detectedShell}</span>
+		</div>
+		<span class="text-xs text-zinc-600 font-mono">
+			{#if connected}{termCols}×{termRows}{:else}—{/if}
+		</span>
+	</div>
 </div>

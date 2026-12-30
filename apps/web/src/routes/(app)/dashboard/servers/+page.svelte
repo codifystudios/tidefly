@@ -1,7 +1,4 @@
 <script lang="ts">
-import { KeyIcon, PlusIcon } from "@lucide/svelte";
-import { createQuery, useQueryClient } from "@tanstack/svelte-query";
-import { onDestroy } from "svelte";
 import type { WorkerNode } from "$lib/api/v1/agent/index.js";
 import { agentApi } from "$lib/api/v1/agent/index.js";
 import TokenDialog from "$lib/components/servers/TokenDialog.svelte";
@@ -9,6 +6,9 @@ import WorkerList from "$lib/components/servers/WorkerList.svelte";
 import * as Alert from "$lib/components/ui/alert/index.js";
 import { Button } from "$lib/components/ui/button/index.js";
 import { type WorkerUpdatedPayload, wsStore } from "$lib/stores/ws.svelte.js";
+import { KeyIcon, PlusIcon } from "@lucide/svelte";
+import { createQuery, useQueryClient } from "@tanstack/svelte-query";
+import { onDestroy } from "svelte";
 
 const qc = useQueryClient();
 
@@ -63,38 +63,36 @@ onDestroy(() => unsubscribe());
 </script>
 
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight">Servers</h1>
-      <p class="text-sm text-muted-foreground mt-0.5">
-        Manage worker nodes connected to this Plane
-      </p>
-    </div>
-    <Button onclick={() => (tokenDialogOpen = true)}>
-      <PlusIcon class="size-4 mr-2" />
-      Add Server
-    </Button>
-  </div>
+	<div class="flex items-center justify-between">
+		<div>
+			<h1 class="text-2xl font-bold tracking-tight">Servers</h1>
+			<p class="text-sm text-muted-foreground mt-0.5">
+				Manage worker nodes connected to this Plane
+			</p>
+		</div>
+		<Button onclick={() => (tokenDialogOpen = true)}>
+			<PlusIcon class="size-4 mr-2" />
+			Add Server
+		</Button>
+	</div>
 
-  {#if pendingTokens.length > 0}
-    <Alert.Root class="border-amber-500/30 bg-amber-500/5">
-      <KeyIcon class="size-4 text-amber-500" />
-      <Alert.Title class="text-amber-500">Pending Registration Tokens</Alert.Title>
-      <Alert.Description>
-        {pendingTokens.length} token{pendingTokens.length > 1 ? "s" : ""} waiting to be used — expires automatically after 24 hours, no action needed.
-      </Alert.Description>
-    </Alert.Root>
-  {/if}
+	{#if pendingTokens.length > 0}
+		<Alert.Root class="border-amber-500/30 bg-amber-500/5">
+			<KeyIcon class="size-4 text-amber-500" />
+			<Alert.Title class="text-amber-500">Pending Registration Tokens</Alert.Title>
+			<Alert.Description>
+				{pendingTokens.length} token{pendingTokens.length > 1 ? "s" : ""} waiting to be used —
+				expires automatically after 24 hours, no action needed.
+			</Alert.Description>
+		</Alert.Root>
+	{/if}
 
-  <WorkerList
-          {workers}
-          isLoading={workersQuery.isPending}
-          onAddServer={() => (tokenDialogOpen = true)}
-          {onWorkerRevoked}
-  />
+	<WorkerList
+		{workers}
+		isLoading={workersQuery.isPending}
+		onAddServer={() => (tokenDialogOpen = true)}
+		{onWorkerRevoked}
+	/>
 </div>
 
-<TokenDialog
-        bind:open={tokenDialogOpen}
-        {onTokenCreated}
-/>
+<TokenDialog bind:open={tokenDialogOpen} {onTokenCreated} />

@@ -1,10 +1,10 @@
 <script lang="ts">
-import { DatabaseIcon, DownloadIcon, Loader } from "@lucide/svelte";
-import { toast } from "svelte-sonner";
 import { tokenStore } from "$lib/api/client";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Input } from "$lib/components/ui/input/index.js";
 import { Label } from "$lib/components/ui/label/index.js";
+import { DatabaseIcon, DownloadIcon, Loader } from "@lucide/svelte";
+import { toast } from "svelte-sonner";
 
 let loading = $state(false);
 
@@ -64,53 +64,53 @@ async function submit() {
 </script>
 
 <div class="rounded-xl border bg-card divide-y">
-    <div class="px-5 py-4 flex items-center gap-3">
-        <DatabaseIcon class="size-4 text-muted-foreground" />
-        <div>
-            <h2 class="text-sm font-semibold">Create Postgres Backup</h2>
-            <p class="text-xs text-muted-foreground mt-0.5">
-                Runs <span class="font-mono">pg_dump</span> and downloads the backup directly.
-            </p>
-        </div>
-    </div>
+	<div class="px-5 py-4 flex items-center gap-3">
+		<DatabaseIcon class="size-4 text-muted-foreground" />
+		<div>
+			<h2 class="text-sm font-semibold">Create Postgres Backup</h2>
+			<p class="text-xs text-muted-foreground mt-0.5">
+				Runs <span class="font-mono">pg_dump</span> and downloads the backup directly.
+			</p>
+		</div>
+	</div>
 
-    <div class="px-5 py-5 space-y-4">
-        <div class="grid grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-                <Label for="db-name">Database Name <span class="text-destructive">*</span></Label>
-                <Input id="db-name" bind:value={dbName} placeholder="mydb" />
-            </div>
-            <div class="space-y-1.5">
-                <Label for="db-host">Host</Label>
-                <Input id="db-host" bind:value={dbHost} placeholder="localhost" />
-            </div>
-        </div>
+	<div class="px-5 py-5 space-y-4">
+		<div class="grid grid-cols-2 gap-4">
+			<div class="space-y-1.5">
+				<Label for="db-name">Database Name <span class="text-destructive">*</span></Label>
+				<Input id="db-name" bind:value={dbName} placeholder="mydb" />
+			</div>
+			<div class="space-y-1.5">
+				<Label for="db-host">Host</Label>
+				<Input id="db-host" bind:value={dbHost} placeholder="localhost" />
+			</div>
+		</div>
 
-        <div class="grid grid-cols-3 gap-4">
-            <div class="space-y-1.5">
-                <Label for="db-port">Port</Label>
-                <Input id="db-port" bind:value={dbPort} placeholder="5432" />
-            </div>
-            <div class="space-y-1.5">
-                <Label for="db-user">User <span class="text-destructive">*</span></Label>
-                <Input id="db-user" bind:value={dbUser} placeholder="postgres" />
-            </div>
-            <div class="space-y-1.5">
-                <Label for="db-password">Password <span class="text-destructive">*</span></Label>
-                <Input id="db-password" bind:value={dbPassword} type="password" placeholder="••••••••" />
-            </div>
-        </div>
-    </div>
+		<div class="grid grid-cols-3 gap-4">
+			<div class="space-y-1.5">
+				<Label for="db-port">Port</Label>
+				<Input id="db-port" bind:value={dbPort} placeholder="5432" />
+			</div>
+			<div class="space-y-1.5">
+				<Label for="db-user">User <span class="text-destructive">*</span></Label>
+				<Input id="db-user" bind:value={dbUser} placeholder="postgres" />
+			</div>
+			<div class="space-y-1.5">
+				<Label for="db-password">Password <span class="text-destructive">*</span></Label>
+				<Input id="db-password" bind:value={dbPassword} type="password" placeholder="••••••••" />
+			</div>
+		</div>
+	</div>
 
-    <div class="px-5 py-3.5 flex justify-end">
-        <Button size="sm" disabled={!isValid || loading} onclick={submit}>
-            {#if loading}
-                <Loader class="size-3.5 mr-1.5 animate-spin" />
-                Creating backup…
-            {:else}
-                <DownloadIcon class="size-3.5 mr-1.5" />
-                Download Backup
-            {/if}
-        </Button>
-    </div>
+	<div class="px-5 py-3.5 flex justify-end">
+		<Button size="sm" disabled={!isValid || loading} onclick={submit}>
+			{#if loading}
+				<Loader class="size-3.5 mr-1.5 animate-spin" />
+				Creating backup…
+			{:else}
+				<DownloadIcon class="size-3.5 mr-1.5" />
+				Download Backup
+			{/if}
+		</Button>
+	</div>
 </div>
