@@ -68,6 +68,11 @@ func newSystemWorkers(
 }
 
 const (
+	cleanupRuntimeTimeout = 2 * time.Minute
+	cleanupJobTimeout     = 30 * time.Minute
+)
+
+const (
 	thresholdCPU  = 90.0
 	thresholdMem  = 85.0
 	thresholdDisk = 90.0
@@ -144,35 +149,32 @@ func (w *RetentionWorker) Work(ctx context.Context, job *river.Job[RetentionArgs
 
 type RuntimeCleanupWorker struct {
 	river.WorkerDefaults[RuntimeCleanupArgs]
-	h *SystemWorkers
+	h        *SystemWorkers
+	runtimes map[string]runtime.Runtime
+}
+
+func (w *RuntimeCleanupWorker) Timeout(*river.Job[RuntimeCleanupArgs]) time.Duration {
+	return cleanupJobTimeout
 }
 
 func (w *RuntimeCleanupWorker) Work(ctx context.Context, job *river.Job[RuntimeCleanupArgs]) error {
-	p := job.Args
-	if w.h.nodes != nil {
-		_, failures := w.cleanupAll(ctx, p)
-		if failures > 0 {
-			return fmt.Errorf("cleanup: %d runtime errors", failures)
-		}
-		return nil
-	}
-	_, err := cleanupRuntime(ctx, w.h.db, w.h.rt, p)
-	return err
+	w.cleanupAll(ctx, job.Args)
+	return nil
 }
 
 // cleanupAll runs the same cleanup on the plane and on every connected worker.
 // An offline worker is skipped: its images will be cleaned on the next run.
-func (w *RuntimeCleanupWorker) cleanupAll(ctx context.Context, p RuntimeCleanupArgs) (int, int) {
+func (w *RuntimeCleanupWorker) cleanupAll(ctx context.Context, p RuntimeCleanupArgs) {
 	var workers []models.WorkerNode
 	if err := w.h.db.WithContext(ctx).
 		Where("status = ?", models.WorkerStatusConnected).
 		Find(&workers).Error; err != nil {
 		w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: list workers: %v", err))
-		return 0, 1
+		return
 	}
-	removed, failures := 0, 0
-	for _, id := range append([]string{""}, workerIDs(workers)...) {
-		rt, err := w.h.nodes.Runtime(ctx, id)
+	removed, resourceErrors, cleaned, failures := 0, 0, 0, 0
+	for _, id := range append([]string{""}, targetIDs(workers)...) {
+		rt, err := w.runtimeFor(ctx, id)
 		if err != nil {
 			if errors.Is(err, nodes.ErrOffline) || errors.Is(err, nodes.ErrGone) {
 				continue
@@ -180,17 +182,30 @@ func (w *RuntimeCleanupWorker) cleanupAll(ctx context.Context, p RuntimeCleanupA
 			failures++
 			continue
 		}
-		n, err := cleanupRuntime(ctx, w.h.db, rt, p)
+		runCtx, cancel := context.WithTimeout(ctx, cleanupRuntimeTimeout)
+		n, errs, err := cleanupRuntime(runCtx, w.h.db, rt, p, id)
+		cancel()
 		removed += n
+		resourceErrors += errs
+		cleaned++
 		if err != nil {
 			failures++
 		}
 	}
-	w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: removed %d resources across %d runtimes, %d errors", removed, len(workers)+1, failures))
-	return removed, failures
+	w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: removed %d resources across %d runtimes, %d errors", removed, cleaned, resourceErrors+failures))
 }
 
-func workerIDs(workers []models.WorkerNode) []string {
+func (w *RuntimeCleanupWorker) runtimeFor(ctx context.Context, id string) (runtime.Runtime, error) {
+	if w.runtimes != nil {
+		if rt, ok := w.runtimes[id]; ok {
+			return rt, nil
+		}
+		return nil, nodes.ErrOffline
+	}
+	return w.h.nodes.Runtime(ctx, id)
+}
+
+func targetIDs(workers []models.WorkerNode) []string {
 	ids := make([]string, 0, len(workers))
 	for _, w := range workers {
 		ids = append(ids, w.ID)
@@ -198,10 +213,10 @@ func workerIDs(workers []models.WorkerNode) []string {
 	return ids
 }
 
-func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p RuntimeCleanupArgs) (int, error) {
+func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p RuntimeCleanupArgs, workerID string) (int, int, error) {
 	allContainers, err := rt.ListContainers(ctx, true)
 	if err != nil {
-		return 0, fmt.Errorf("cleanup: list containers: %w", err)
+		return 0, 0, fmt.Errorf("cleanup: list containers: %w", err)
 	}
 	usedImages := make(map[string]string)
 	usedVolumes := make(map[string]string)
@@ -216,14 +231,14 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 		}
 	}
 	cutoff := time.Now().Add(-time.Duration(p.OlderThanHours * float64(time.Hour)))
-	var removed, errors int
+	var removed, errCount int
 	if p.StoppedContainers {
 		for _, c := range allContainers {
 			if !runtime.Prunable(c, cutoff) {
 				continue
 			}
 			if err := rt.DeleteContainer(ctx, c.ID, false); err != nil {
-				errors++
+				errCount++
 				continue
 			}
 			removed++
@@ -232,7 +247,7 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 	if p.DanglingImages {
 		images, err := rt.ListImages(ctx)
 		if err != nil {
-			return removed, fmt.Errorf("cleanup: list images: %w", err)
+			return removed, errCount, fmt.Errorf("cleanup: list images: %w", err)
 		}
 		for _, img := range images {
 			if len(img.Tags) > 0 || img.Created.After(cutoff) {
@@ -242,7 +257,7 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 				continue
 			}
 			if err := rt.DeleteImage(ctx, img.ID, false); err != nil {
-				errors++
+				errCount++
 				continue
 			}
 			removed++
@@ -251,7 +266,7 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 	if p.UnusedVolumes {
 		volumes, err := rt.ListVolumes(ctx)
 		if err != nil {
-			return removed, fmt.Errorf("cleanup: list volumes: %w", err)
+			return removed, errCount, fmt.Errorf("cleanup: list volumes: %w", err)
 		}
 		for _, v := range volumes {
 			if !runtime.Owned(v.Labels) || v.CreatedAt.After(cutoff) {
@@ -264,19 +279,18 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 				if strings.Contains(err.Error(), "volume is in use") || strings.Contains(err.Error(), "status 409") {
 					continue
 				}
-				errors++
+				errCount++
 				continue
 			}
-			if err := access.NewStore(db).ReleaseVolume(ctx, v.Name); err != nil {
-				errors++
+			if ownedHere(ctx, db, v.Name, workerID) {
+				if err := access.NewStore(db).ReleaseVolume(ctx, v.Name); err != nil {
+					errCount++
+				}
 			}
 			removed++
 		}
 	}
-	if errors > 0 {
-		return removed, fmt.Errorf("cleanup: %d resource errors", errors)
-	}
-	return removed, nil
+	return removed, errCount, nil
 }
 
 type RuntimeHealthWorker struct {
@@ -285,7 +299,7 @@ type RuntimeHealthWorker struct {
 }
 
 func (w *RuntimeHealthWorker) Work(ctx context.Context, _ *river.Job[RuntimeHealthArgs]) error {
-	containers, err := w.h.rt.ListContainers(ctx, true)
+	containers, err := w.h.nodes.Local().ListContainers(ctx, true)
 	if err != nil {
 		return fmt.Errorf("healthcheck: list containers: %w", err)
 	}
@@ -298,3 +312,29 @@ func (w *RuntimeHealthWorker) Work(ctx context.Context, _ *river.Job[RuntimeHeal
 }
 
 // ── Webhook update helpers ────────────────────────────────────────────────────
+
+// ownedHere reports whether a recorded volume owner belongs to a project on the
+// server being cleaned. When that cannot be told, keep the record.
+func ownedHere(ctx context.Context, db *gorm.DB, name, workerID string) bool {
+	var owner models.VolumeOwner
+	if err := db.WithContext(ctx).First(&owner, "name = ?", name).Error; err != nil {
+		return false
+	}
+	if owner.ProjectID == "" {
+		return workerID == ""
+	}
+	var project models.Project
+	if err := db.WithContext(ctx).First(&project, "id = ?", owner.ProjectID).Error; err != nil {
+		return false
+	}
+	if project.WorkerID == nil {
+		return workerID == ""
+	}
+	return *project.WorkerID == workerID
+}
+
+// NewRuntimeCleanupWorker builds the cleanup worker. runtimes optionally
+// overrides the runtimes of the plane ("") and workers, for tests.
+func NewRuntimeCleanupWorker(db *gorm.DB, n *nodes.Nodes, log *logger.Logger, runtimes map[string]runtime.Runtime) *RuntimeCleanupWorker {
+	return &RuntimeCleanupWorker{runtimes: runtimes, h: &SystemWorkers{db: db, nodes: n, log: log}}
+}
