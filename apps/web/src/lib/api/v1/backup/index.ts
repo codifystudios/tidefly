@@ -1,5 +1,5 @@
-import { api } from "$lib/api";
-import type { BackupConfig, BackupRecord } from "$lib/api/v1/types";
+import { api } from "#lib/api/index.ts";
+import type { BackupConfig, BackupRecord } from "#lib/api/v1/types/index.ts";
 
 export const backupApi = {
 	getConfig: (): Promise<BackupConfig> => api.get("/api/v1/backups/config"),

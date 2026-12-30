@@ -1,11 +1,12 @@
 <script lang="ts">
-import { gitApi } from "$lib/api/v1/git";
-import { projectsApi } from "$lib/api/v1/projects";
-import type { GitIntegration } from "$lib/api/v1/types/git.js";
-import { Button } from "$lib/components/ui/button/index.js";
 import { CheckIcon, ChevronDownIcon, CircleIcon, FolderIcon, Loader } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
 import { toast } from "svelte-sonner";
+
+import { gitApi } from "#lib/api/v1/git/index.ts";
+import { projectsApi } from "#lib/api/v1/projects/index.ts";
+import type { GitIntegration } from "#lib/api/v1/types/git.js";
+import { Button } from "#lib/components/ui/button/index.js";
 
 let { integration }: { integration: GitIntegration } = $props();
 

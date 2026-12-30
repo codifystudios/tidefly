@@ -1,13 +1,4 @@
 <script lang="ts">
-import { containersApi } from "$lib/api/v1/containers/index.js";
-import { servicesApi } from "$lib/api/v1/manifest";
-import type { Container, ContainerStatus } from "$lib/api/v1/types";
-import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
-import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
-import { Badge } from "$lib/components/ui/badge/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import { auth } from "$lib/stores/auth.svelte";
-import { wsStore } from "$lib/stores/ws.svelte";
 import {
 	ActivityIcon,
 	CalendarIcon,
@@ -29,6 +20,16 @@ import {
 } from "@lucide/svelte";
 import { createMutation, useQueryClient } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
+
+import { containersApi } from "#lib/api/v1/containers/index.js";
+import { servicesApi } from "#lib/api/v1/manifest/index.ts";
+import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
+import type { Container, ContainerStatus } from "#lib/api/v1/types/index.ts";
+import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
+import { Badge } from "#lib/components/ui/badge/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import { auth } from "#lib/stores/auth.svelte.ts";
+import { wsStore } from "#lib/stores/ws.svelte.ts";
 
 const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
 const queryClient = useQueryClient();

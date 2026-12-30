@@ -1,11 +1,12 @@
 <script lang="ts">
-import { adminApi } from "$lib/api/v1/admin";
-import { projectsApi } from "$lib/api/v1/projects";
-import type { AdminUser } from "$lib/api/v1/types";
-import { Button } from "$lib/components/ui/button/index.js";
 import { CheckIcon, ChevronDownIcon, CircleIcon, FolderIcon, Loader2Icon } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
 import { toast } from "svelte-sonner";
+
+import { adminApi } from "#lib/api/v1/admin/index.ts";
+import { projectsApi } from "#lib/api/v1/projects/index.ts";
+import type { AdminUser } from "#lib/api/v1/types/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
 
 let { user }: { user: AdminUser } = $props();
 

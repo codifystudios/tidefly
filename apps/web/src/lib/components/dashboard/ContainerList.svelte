@@ -1,8 +1,9 @@
 <script lang="ts">
-import type { Container, ContainerStatus } from "$lib/api/v1/types";
-import { Button } from "$lib/components/ui/button/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 import { ChevronRightIcon, CircleIcon, PlayIcon, SquareIcon } from "@lucide/svelte";
+
+import type { Container, ContainerStatus } from "#lib/api/v1/types/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 
 interface Props {
 	isPending: boolean;

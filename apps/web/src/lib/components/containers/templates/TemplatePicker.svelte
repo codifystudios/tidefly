@@ -1,6 +1,7 @@
 <script lang="ts">
-import type { TemplateSummary } from "$lib/api/v1/types";
 import { ChevronRightIcon, DatabaseIcon, LoaderIcon, SearchIcon } from "@lucide/svelte";
+
+import type { TemplateSummary } from "#lib/api/v1/types/index.ts";
 
 type Props = {
 	summaries: TemplateSummary[];

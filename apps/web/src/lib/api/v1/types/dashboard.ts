@@ -9,7 +9,7 @@ import type {
 	User,
 	VersionInfo,
 	Volume,
-} from "$lib/api/v1/types";
+} from "#lib/api/v1/types/index.ts";
 
 export interface SystemInfoSnapshot extends SystemInfo {
 	tidefly_version: string;

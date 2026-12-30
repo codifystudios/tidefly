@@ -1,5 +1,5 @@
-import { api } from "$lib/api";
-import type { Image } from "$lib/api/v1/types/images.js";
+import { api } from "#lib/api/index.ts";
+import type { Image } from "#lib/api/v1/types/images.js";
 
 export const imagesApi = {
 	list: (fetchFn?: typeof fetch) => api.get<Image[]>("/api/v1/images", fetchFn),

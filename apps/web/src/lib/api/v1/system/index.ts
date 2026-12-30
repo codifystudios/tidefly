@@ -1,11 +1,11 @@
-import { api } from "$lib/api";
-import type { SystemSnapshot } from "$lib/api/v1/types";
+import { api } from "#lib/api/index.ts";
+import type { SystemSnapshot } from "#lib/api/v1/types/index.ts";
 import type {
 	HealthResponse,
 	SystemInfo,
 	UsedPortsResponse,
 	VersionInfo,
-} from "$lib/api/v1/types/system.js";
+} from "#lib/api/v1/types/system.js";
 
 export const systemApi = {
 	health: (fetchFn?: typeof fetch) => api.get<HealthResponse>("/api/v1/system/health", fetchFn),

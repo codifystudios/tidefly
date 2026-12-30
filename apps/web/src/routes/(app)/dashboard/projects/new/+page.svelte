@@ -1,12 +1,13 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import { projectsApi } from "$lib/api";
-import { ApiError } from "$lib/api/client";
-import { Button } from "$lib/components/ui/button/index.js";
-import { projectKeys } from "$lib/queries/projects.js";
 import { LoaderCircle } from "@lucide/svelte";
 import { createMutation, useQueryClient } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
+
+import { ApiError } from "#lib/api/client.ts";
+import { projectsApi } from "#lib/api/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import { projectKeys } from "#lib/queries/projects.js";
 
 const qc = useQueryClient();
 

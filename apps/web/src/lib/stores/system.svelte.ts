@@ -1,4 +1,4 @@
-import { type SystemMetricsPayload, wsStore } from "$lib/stores/ws.svelte";
+import { type SystemMetricsPayload, wsStore } from "#lib/stores/ws.svelte.ts";
 
 interface LiveMetrics {
 	cpu_percent: number;

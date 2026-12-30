@@ -1,10 +1,11 @@
 <script lang="ts">
-import AboutSettings from "$lib/components/settings/AboutSettings.svelte";
-import GeneralSettings from "$lib/components/settings/GeneralSettings.svelte";
-import NotificationsSettings from "$lib/components/settings/NotificationsSettings.svelte";
-import SmtpSettings from "$lib/components/settings/SmtpSettings.svelte";
 import { BellIcon, InfoIcon, MailIcon, ShieldIcon, SlidersHorizontalIcon } from "@lucide/svelte";
 import type { Component } from "svelte";
+
+import AboutSettings from "#lib/components/settings/AboutSettings.svelte";
+import GeneralSettings from "#lib/components/settings/GeneralSettings.svelte";
+import NotificationsSettings from "#lib/components/settings/NotificationsSettings.svelte";
+import SmtpSettings from "#lib/components/settings/SmtpSettings.svelte";
 
 type Tab = "general" | "smtp" | "security" | "notifications" | "about";
 

@@ -1,13 +1,14 @@
 <script lang="ts">
-import { adminApi } from "$lib/api/v1/admin";
-import type { AdminUser, UserRole } from "$lib/api/v1/types";
-import { Button } from "$lib/components/ui/button/index.js";
-import * as Dialog from "$lib/components/ui/dialog/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
-import { Label } from "$lib/components/ui/label/index.js";
 import { ClipboardIcon, EyeIcon, EyeOffIcon, ShieldIcon, UserIcon } from "@lucide/svelte";
 import { createMutation, useQueryClient } from "@tanstack/svelte-query";
 import { toast } from "svelte-sonner";
+
+import { adminApi } from "#lib/api/v1/admin/index.ts";
+import type { AdminUser, UserRole } from "#lib/api/v1/types/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import * as Dialog from "#lib/components/ui/dialog/index.js";
+import { Input } from "#lib/components/ui/input/index.js";
+import { Label } from "#lib/components/ui/label/index.js";
 
 let { open = $bindable(false) }: { open?: boolean } = $props();
 

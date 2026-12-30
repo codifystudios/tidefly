@@ -1,6 +1,6 @@
-import { tokenStore } from "$lib/api/client.js";
-import { authApi } from "$lib/api/v1/auth";
-import type { LoginPayload, User } from "$lib/api/v1/types";
+import { tokenStore } from "#lib/api/client.js";
+import { authApi } from "#lib/api/v1/auth/index.ts";
+import type { LoginPayload, User } from "#lib/api/v1/types/index.ts";
 
 function createAuthStore() {
 	let user = $state<User | null>(null);

@@ -1,5 +1,5 @@
-import { api } from "$lib/api";
-import type { Volume } from "$lib/api/v1/types/volumes.js";
+import { api } from "#lib/api/index.ts";
+import type { Volume } from "#lib/api/v1/types/volumes.js";
 
 export const volumesApi = {
 	list: (fetchFn?: typeof fetch) => api.get<Volume[]>("/api/v1/volumes", fetchFn),

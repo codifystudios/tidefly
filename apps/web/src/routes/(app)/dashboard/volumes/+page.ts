@@ -1,4 +1,4 @@
-import { volumesApi } from "$lib/api/v1/volumes";
+import { volumesApi } from "#lib/api/v1/volumes/index.ts";
 
 import type { PageLoad } from "./$types";
 

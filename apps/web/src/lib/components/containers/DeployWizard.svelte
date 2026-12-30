@@ -1,17 +1,5 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import type { DashboardOverview } from "$lib/api";
-import { agentApi } from "$lib/api/v1/agent";
-import { gitApi } from "$lib/api/v1/git";
-import { servicesApi } from "$lib/api/v1/manifest";
-import type { GitBranch, GitRepository } from "$lib/api/v1/types/git.js";
-import { providerMeta } from "$lib/api/v1/types/git.js";
-import type { ServiceCreateRequest } from "$lib/api/v1/types/manifest.js";
-import { Button } from "$lib/components/ui/button";
-import { Input } from "$lib/components/ui/input";
-import { Label } from "$lib/components/ui/label";
-import { dashboardQueries } from "$lib/queries/dashboard.js";
-import { auth } from "$lib/stores/auth.svelte.js";
 import { SiBitbucket, SiGitea, SiGithub, SiGitlab } from "@icons-pack/svelte-simple-icons";
 import {
 	BoxIcon,
@@ -31,6 +19,19 @@ import {
 } from "@lucide/svelte";
 import { createQuery, useQueryClient } from "@tanstack/svelte-query";
 import { type Component, getContext } from "svelte";
+
+import type { DashboardOverview } from "#lib/api/index.ts";
+import { agentApi } from "#lib/api/v1/agent/index.ts";
+import { gitApi } from "#lib/api/v1/git/index.ts";
+import { servicesApi } from "#lib/api/v1/manifest/index.ts";
+import type { GitBranch, GitRepository } from "#lib/api/v1/types/git.js";
+import { providerMeta } from "#lib/api/v1/types/git.js";
+import type { ServiceCreateRequest } from "#lib/api/v1/types/manifest.js";
+import { Button } from "#lib/components/ui/button/index.ts";
+import { Input } from "#lib/components/ui/input/index.ts";
+import { Label } from "#lib/components/ui/label/index.ts";
+import { dashboardQueries } from "#lib/queries/dashboard.js";
+import { auth } from "#lib/stores/auth.svelte.js";
 
 const qc = useQueryClient();
 const ctx = getContext<{ data: DashboardOverview | undefined }>("dashboard");

@@ -1,9 +1,5 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { gitApi } from "$lib/api/v1/git";
-import { type GitProvider, providerMeta } from "$lib/api/v1/types/git.js";
-import { Badge } from "$lib/components/ui/badge/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
 import { SiBitbucket, SiGitea, SiGithub, SiGitlab } from "@icons-pack/svelte-simple-icons";
 import {
 	ChevronRightIcon,
@@ -17,6 +13,11 @@ import {
 } from "@lucide/svelte";
 import { createMutation, useQueryClient } from "@tanstack/svelte-query";
 import type { Component } from "svelte";
+
+import { gitApi } from "#lib/api/v1/git/index.ts";
+import { type GitProvider, providerMeta } from "#lib/api/v1/types/git.js";
+import { Badge } from "#lib/components/ui/badge/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
 
 const qc = useQueryClient();
 

@@ -1,6 +1,6 @@
-import { api } from "$lib/api";
-import { tokenStore } from "$lib/api/client";
-import type { AuthResponse, LoginPayload } from "$lib/api/v1/types";
+import { tokenStore } from "#lib/api/client.ts";
+import { api } from "#lib/api/index.ts";
+import type { AuthResponse, LoginPayload } from "#lib/api/v1/types/index.ts";
 
 export const authApi = {
 	register: async (payload: { name: string; email: string; password: string }): Promise<void> => {

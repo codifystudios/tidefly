@@ -1,9 +1,10 @@
 <script lang="ts">
 import "@xterm/xterm/css/xterm.css";
-import { tokenStore } from "$lib/api/client.js";
 import type { FitAddon as FitAddonType } from "@xterm/addon-fit";
 import type { Terminal as TerminalType } from "@xterm/xterm";
 import { onDestroy } from "svelte";
+
+import { tokenStore } from "#lib/api/client.js";
 
 type Props = {
 	containerId: string;

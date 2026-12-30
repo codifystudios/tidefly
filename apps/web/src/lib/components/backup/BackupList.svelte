@@ -1,9 +1,10 @@
 <script lang="ts">
-import { backupApi } from "$lib/api/v1/backup";
-import { Button } from "$lib/components/ui/button/index.js";
 import { DatabaseIcon, DownloadIcon, Loader } from "@lucide/svelte";
 import { createMutation, createQuery } from "@tanstack/svelte-query";
 import { toast } from "svelte-sonner";
+
+import { backupApi } from "#lib/api/v1/backup/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
 
 const backupsQuery = createQuery(() => ({
 	queryKey: ["backups"],

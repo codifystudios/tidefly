@@ -1,9 +1,5 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import { agentApi, type WorkerNode } from "$lib/api/v1/agent/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import * as Dialog from "$lib/components/ui/dialog/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 import {
 	CpuIcon,
 	Loader,
@@ -16,6 +12,11 @@ import {
 	XIcon,
 } from "@lucide/svelte";
 import { createMutation } from "@tanstack/svelte-query";
+
+import { agentApi, type WorkerNode } from "#lib/api/v1/agent/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import * as Dialog from "#lib/components/ui/dialog/index.js";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 
 interface Props {
 	workers: WorkerNode[];

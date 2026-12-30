@@ -1,6 +1,7 @@
 <script lang="ts">
-import type { Notification } from "$lib/api/v1/types";
 import { ChevronRightIcon, CircleAlert, CircleIcon } from "@lucide/svelte";
+
+import type { Notification } from "#lib/api/v1/types/index.ts";
 
 interface Props {
 	notifications: Notification[];

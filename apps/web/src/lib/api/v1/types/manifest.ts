@@ -1,4 +1,4 @@
-import type { EnvVar } from "$lib/api/v1/types/containers.js";
+import type { EnvVar } from "#lib/api/v1/types/containers.js";
 
 export type ServiceStatus = "deploying" | "running" | "stopped" | "failed";
 

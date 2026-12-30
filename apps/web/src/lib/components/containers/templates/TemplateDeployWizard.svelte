@@ -1,16 +1,17 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import { ApiError } from "$lib/api/client";
-import { servicesApi } from "$lib/api/v1/manifest";
-import { templatesApi } from "$lib/api/v1/templates";
-import type { ServiceTemplate, TemplateField, TemplateSummary } from "$lib/api/v1/types";
-import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
-import { Button } from "$lib/components/ui/button";
-import { auth } from "$lib/stores/auth.svelte.js";
-import { wsStore } from "$lib/stores/ws.svelte.js";
 import { CheckIcon, CopyIcon, LoaderIcon } from "@lucide/svelte";
 import { useQueryClient } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
+
+import { ApiError } from "#lib/api/client.ts";
+import { servicesApi } from "#lib/api/v1/manifest/index.ts";
+import { templatesApi } from "#lib/api/v1/templates/index.ts";
+import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
+import type { ServiceTemplate, TemplateField, TemplateSummary } from "#lib/api/v1/types/index.ts";
+import { Button } from "#lib/components/ui/button/index.ts";
+import { auth } from "#lib/stores/auth.svelte.js";
+import { wsStore } from "#lib/stores/ws.svelte.js";
 
 import TemplateConfigureForm from "./TemplateConfigureForm.svelte";
 import TemplatePicker from "./TemplatePicker.svelte";

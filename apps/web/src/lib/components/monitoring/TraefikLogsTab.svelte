@@ -1,7 +1,8 @@
 <script lang="ts">
-import { type TraefikLogEntry, traefikLogsStore } from "$lib/stores/traefik.logs.svelte.js";
 import { RefreshCwIcon, WifiIcon, WifiOffIcon } from "@lucide/svelte";
 import { onDestroy, onMount } from "svelte";
+
+import { type TraefikLogEntry, traefikLogsStore } from "#lib/stores/traefik.logs.svelte.js";
 
 onMount(() => traefikLogsStore.connect(100));
 onDestroy(() => traefikLogsStore.disconnect());

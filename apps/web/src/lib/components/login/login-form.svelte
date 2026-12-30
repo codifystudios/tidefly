@@ -1,11 +1,12 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import { authApi } from "$lib/api/v1/auth";
-import { Button } from "$lib/components/ui/button/index.js";
-import { Field, FieldGroup, FieldLabel } from "$lib/components/ui/field/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
-import { cn, type WithElementRef } from "$lib/utils.js";
 import type { HTMLFormAttributes } from "svelte/elements";
+
+import { authApi } from "#lib/api/v1/auth/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import { Field, FieldGroup, FieldLabel } from "#lib/components/ui/field/index.js";
+import { Input } from "#lib/components/ui/input/index.js";
+import { cn, type WithElementRef } from "#lib/utils.js";
 
 let {
 	ref = $bindable(null),

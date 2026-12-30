@@ -1,16 +1,17 @@
 <script lang="ts">
-import type { DashboardOverview } from "$lib/api";
-import type { CreateWebhookRequest, Webhook, WebhookDelivery } from "$lib/api/v1/types/webhooks.js";
-import { webhooksApi } from "$lib/api/v1/webhooks/index.js";
-import { Button } from "$lib/components/ui/button";
-import * as Select from "$lib/components/ui/select/index.js";
-import WebhookCreateDialog from "$lib/components/webhooks/WebhookCreateDialog.svelte";
-import WebhookRow from "$lib/components/webhooks/WebhookRow.svelte";
-import { webhookKeys, webhookQueries } from "$lib/queries/webhooks.js";
-import { auth } from "$lib/stores/auth.svelte.js";
 import { PlusIcon, ZapIcon } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
+
+import type { DashboardOverview } from "#lib/api/index.ts";
+import type { CreateWebhookRequest, Webhook, WebhookDelivery } from "#lib/api/v1/types/webhooks.js";
+import { webhooksApi } from "#lib/api/v1/webhooks/index.js";
+import { Button } from "#lib/components/ui/button/index.ts";
+import * as Select from "#lib/components/ui/select/index.js";
+import WebhookCreateDialog from "#lib/components/webhooks/WebhookCreateDialog.svelte";
+import WebhookRow from "#lib/components/webhooks/WebhookRow.svelte";
+import { webhookKeys, webhookQueries } from "#lib/queries/webhooks.js";
+import { auth } from "#lib/stores/auth.svelte.js";
 
 const qc = useQueryClient();
 const isAdmin = $derived(auth.user?.role === "admin");

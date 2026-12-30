@@ -1,13 +1,4 @@
 <script lang="ts">
-import { adminApi } from "$lib/api/v1/admin";
-import type { AdminUser, UserRole } from "$lib/api/v1/types";
-import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
-import { Badge } from "$lib/components/ui/badge/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import { createSvelteTable, FlexRender } from "$lib/components/ui/data-table/index.js";
-import * as Table from "$lib/components/ui/table/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
-import { auth } from "$lib/stores/auth.svelte";
 import {
 	CircleAlert,
 	FolderIcon,
@@ -27,6 +18,16 @@ import {
 	type SortingState,
 } from "@tanstack/table-core";
 import { toast } from "svelte-sonner";
+
+import { adminApi } from "#lib/api/v1/admin/index.ts";
+import type { AdminUser, UserRole } from "#lib/api/v1/types/index.ts";
+import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
+import { Badge } from "#lib/components/ui/badge/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import { createSvelteTable, FlexRender } from "#lib/components/ui/data-table/index.js";
+import * as Table from "#lib/components/ui/table/index.js";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
+import { auth } from "#lib/stores/auth.svelte.ts";
 
 import CreateUserDialog from "./CreateUserDialog.svelte";
 import ResetPasswordDialog from "./ResetPasswordDialog.svelte";

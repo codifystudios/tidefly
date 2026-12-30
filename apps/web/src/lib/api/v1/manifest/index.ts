@@ -1,9 +1,9 @@
-import { api } from "$lib/api";
+import { api } from "#lib/api/index.ts";
 import type {
 	Service,
 	ServiceCreateRequest,
 	ServiceUpdateRequest,
-} from "$lib/api/v1/types/manifest.js";
+} from "#lib/api/v1/types/manifest.js";
 
 export const servicesApi = {
 	list: (fetchFn?: typeof fetch) => api.get<Service[]>("/api/v1/manifest", fetchFn),

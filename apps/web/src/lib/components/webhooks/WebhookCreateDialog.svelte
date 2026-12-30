@@ -1,16 +1,4 @@
 <script lang="ts">
-import type {
-	CreateWebhookRequest,
-	Webhook,
-	WebhookProvider,
-	WebhookTriggerType,
-} from "$lib/api/v1/types/webhooks.js";
-import { Badge } from "$lib/components/ui/badge/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import * as Dialog from "$lib/components/ui/dialog/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
-import { Label } from "$lib/components/ui/label/index.js";
-import * as Select from "$lib/components/ui/select/index.js";
 import {
 	ArrowLeftIcon,
 	ArrowRightIcon,
@@ -20,6 +8,19 @@ import {
 	ShieldCheckIcon,
 	ZapIcon,
 } from "@lucide/svelte";
+
+import type {
+	CreateWebhookRequest,
+	Webhook,
+	WebhookProvider,
+	WebhookTriggerType,
+} from "#lib/api/v1/types/webhooks.js";
+import { Badge } from "#lib/components/ui/badge/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import * as Dialog from "#lib/components/ui/dialog/index.js";
+import { Input } from "#lib/components/ui/input/index.js";
+import { Label } from "#lib/components/ui/label/index.js";
+import * as Select from "#lib/components/ui/select/index.js";
 
 let {
 	projectId,

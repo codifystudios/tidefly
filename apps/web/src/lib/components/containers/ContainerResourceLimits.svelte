@@ -1,10 +1,4 @@
 <script lang="ts">
-import { containersApi } from "$lib/api/v1/containers";
-import type { DeployStrategy, ResourceLimits } from "$lib/api/v1/types";
-import { Button } from "$lib/components/ui/button/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
-import { Label } from "$lib/components/ui/label/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 import {
 	BadgeQuestionMark,
 	CheckIcon,
@@ -17,6 +11,13 @@ import {
 	TrendingUpIcon,
 	TriangleAlert,
 } from "@lucide/svelte";
+
+import { containersApi } from "#lib/api/v1/containers/index.ts";
+import type { DeployStrategy, ResourceLimits } from "#lib/api/v1/types/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import { Input } from "#lib/components/ui/input/index.js";
+import { Label } from "#lib/components/ui/label/index.js";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 
 type Props = {
 	containerId?: string;

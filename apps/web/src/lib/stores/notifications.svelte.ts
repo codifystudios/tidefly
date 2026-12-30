@@ -1,6 +1,6 @@
-import { notificationsApi } from "$lib/api/v1/notifications/index.js";
-import type { Notification } from "$lib/api/v1/types";
-import { type NotificationCreatedPayload, wsStore } from "$lib/stores/ws.svelte";
+import { notificationsApi } from "#lib/api/v1/notifications/index.js";
+import type { Notification } from "#lib/api/v1/types/index.ts";
+import { type NotificationCreatedPayload, wsStore } from "#lib/stores/ws.svelte.ts";
 
 class NotificationsStore {
 	items = $state<Notification[]>([]);

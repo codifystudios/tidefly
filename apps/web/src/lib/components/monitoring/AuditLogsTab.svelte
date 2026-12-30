@@ -1,5 +1,4 @@
 <script lang="ts">
-import { auditLogsStore } from "$lib/stores/logs.svelte.js";
 import {
 	ChevronDownIcon,
 	CircleCheckBig,
@@ -8,6 +7,8 @@ import {
 	LoaderIcon,
 	RefreshCwIcon,
 } from "@lucide/svelte";
+
+import { auditLogsStore } from "#lib/stores/logs.svelte.js";
 
 interface RawAuditLog {
 	CreatedAt?: string;

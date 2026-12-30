@@ -1,4 +1,4 @@
-import type { User } from "$lib/api/v1/types";
+import type { User } from "#lib/api/v1/types/index.ts";
 
 declare global {
 	namespace App {

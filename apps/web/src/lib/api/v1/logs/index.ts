@@ -1,11 +1,11 @@
-import { api } from "$lib/api";
+import { api } from "#lib/api/index.ts";
 import type {
 	AppLog,
 	AppLogsParams,
 	AuditLog,
 	AuditLogsParams,
 	LogsResponse,
-} from "$lib/api/v1/types/logs.js";
+} from "#lib/api/v1/types/logs.js";
 
 export const logsApi = {
 	listApp: (params: AppLogsParams = {}) => {

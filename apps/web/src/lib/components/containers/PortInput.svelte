@@ -1,8 +1,9 @@
 <script lang="ts">
-import { systemApi } from "$lib/api/v1/system";
-import type { UsedPortEntry } from "$lib/api/v1/types";
 import { CircleCheck, RefreshCwIcon, TriangleAlertIcon } from "@lucide/svelte";
 import { createQuery } from "@tanstack/svelte-query";
+
+import { systemApi } from "#lib/api/v1/system/index.ts";
+import type { UsedPortEntry } from "#lib/api/v1/types/index.ts";
 
 interface Props {
 	value: number;

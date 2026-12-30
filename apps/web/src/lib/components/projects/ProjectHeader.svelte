@@ -1,6 +1,7 @@
 <script lang="ts">
-import { Button } from "$lib/components/ui/button/index.js";
 import { CheckIcon, Loader, PencilIcon, Trash2Icon, XIcon } from "@lucide/svelte";
+
+import { Button } from "#lib/components/ui/button/index.js";
 
 const COLORS = [
 	"#6366f1",

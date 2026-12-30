@@ -1,5 +1,5 @@
 <script lang="ts">
-import ImageList from "$lib/components/images/ImageList.svelte";
+import ImageList from "#lib/components/images/ImageList.svelte";
 
 import type { PageData } from "./$types";
 

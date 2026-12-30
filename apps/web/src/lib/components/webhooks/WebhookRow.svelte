@@ -1,8 +1,4 @@
 <script lang="ts">
-import type { Webhook, WebhookDelivery, WebhookStatus } from "$lib/api/v1/types/webhooks.js";
-import { Badge } from "$lib/components/ui/badge/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import * as Collapsible from "$lib/components/ui/collapsible/index.js";
 import {
 	CheckIcon,
 	ChevronDownIcon,
@@ -13,6 +9,11 @@ import {
 	XIcon,
 	ZapIcon,
 } from "@lucide/svelte";
+
+import type { Webhook, WebhookDelivery, WebhookStatus } from "#lib/api/v1/types/webhooks.js";
+import { Badge } from "#lib/components/ui/badge/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import * as Collapsible from "#lib/components/ui/collapsible/index.js";
 
 const {
 	webhook,

@@ -1,10 +1,11 @@
 <script lang="ts">
-import { adminApi } from "$lib/api/v1/admin";
-import { Button } from "$lib/components/ui/button/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
 import { BellIcon, CircleCheckBig, CircleIcon, FlaskConicalIcon } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
 import { toast } from "svelte-sonner";
+
+import { adminApi } from "#lib/api/v1/admin/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import { Input } from "#lib/components/ui/input/index.js";
 
 const qc = useQueryClient();
 

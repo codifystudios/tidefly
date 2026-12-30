@@ -1,5 +1,5 @@
-import { api } from "$lib/api";
-import type { Network } from "$lib/api/v1/types/networks.js";
+import { api } from "#lib/api/index.ts";
+import type { Network } from "#lib/api/v1/types/networks.js";
 
 export const networksApi = {
 	list: (fetchFn?: typeof fetch) => api.get<Network[]>("/api/v1/networks", fetchFn),

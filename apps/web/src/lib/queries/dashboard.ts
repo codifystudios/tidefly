@@ -1,6 +1,7 @@
-import type { DashboardOverview } from "$lib/api";
-import { dashboardApi } from "$lib/api/v1/dashboard";
 import { createQuery } from "@tanstack/svelte-query";
+
+import type { DashboardOverview } from "#lib/api/index.ts";
+import { dashboardApi } from "#lib/api/v1/dashboard/index.ts";
 
 export const dashboardQueries = {
 	get: () => ({

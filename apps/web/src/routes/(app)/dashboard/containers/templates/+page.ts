@@ -1,5 +1,5 @@
-import { projectsApi } from "$lib/api";
-import { templatesApi } from "$lib/api/v1/templates";
+import { projectsApi } from "#lib/api/index.ts";
+import { templatesApi } from "#lib/api/v1/templates/index.ts";
 
 import type { PageLoad } from "./$types";
 

@@ -1,14 +1,5 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import type { Volume } from "$lib/api/v1/types";
-import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
-import { volumesApi } from "$lib/api/v1/volumes";
-import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import { createSvelteTable, FlexRender } from "$lib/components/ui/data-table/index.js";
-import * as Table from "$lib/components/ui/table/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
-import { auth } from "$lib/stores/auth.svelte";
 import { HardDriveIcon, SearchIcon, Trash2Icon } from "@lucide/svelte";
 import { createMutation } from "@tanstack/svelte-query";
 import {
@@ -18,6 +9,16 @@ import {
 	getFilteredRowModel,
 } from "@tanstack/table-core";
 import { getContext } from "svelte";
+
+import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
+import type { Volume } from "#lib/api/v1/types/index.ts";
+import { volumesApi } from "#lib/api/v1/volumes/index.ts";
+import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import { createSvelteTable, FlexRender } from "#lib/components/ui/data-table/index.js";
+import * as Table from "#lib/components/ui/table/index.js";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
+import { auth } from "#lib/stores/auth.svelte.ts";
 
 const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
 const isAdmin = $derived(auth.user?.role === "admin");

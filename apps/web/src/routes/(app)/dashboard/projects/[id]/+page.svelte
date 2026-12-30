@@ -1,14 +1,15 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { projectsApi } from "$lib/api";
-import { ApiError } from "$lib/api/client";
-import ProjectContainers from "$lib/components/projects/ProjectContainers.svelte";
-import ProjectHeader from "$lib/components/projects/ProjectHeader.svelte";
-import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
-import { projectKeys, projectQueries } from "$lib/queries/projects.js";
 import { ArrowLeftIcon, Loader } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
+
+import { ApiError } from "#lib/api/client.ts";
+import { projectsApi } from "#lib/api/index.ts";
+import ProjectContainers from "#lib/components/projects/ProjectContainers.svelte";
+import ProjectHeader from "#lib/components/projects/ProjectHeader.svelte";
+import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
+import { projectKeys, projectQueries } from "#lib/queries/projects.js";
 
 const qc = useQueryClient();
 const id = $derived(page.params.id ?? "");

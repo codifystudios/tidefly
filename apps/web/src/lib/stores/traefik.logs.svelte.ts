@@ -1,4 +1,4 @@
-import { tokenStore } from "$lib/api/client";
+import { tokenStore } from "#lib/api/client.ts";
 
 export interface TraefikLogEntry {
 	ts: string;

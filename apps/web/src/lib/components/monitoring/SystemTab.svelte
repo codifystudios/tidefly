@@ -1,11 +1,12 @@
 <script lang="ts">
-import * as Card from "$lib/components/ui/card/index.js";
-import * as Chart from "$lib/components/ui/chart/index.js";
-import { wsStore as ws } from "$lib/stores/ws.svelte";
 import { CpuIcon, HardDriveIcon, NetworkIcon } from "@lucide/svelte";
 import { scaleUtc } from "d3-scale";
 import { curveNatural } from "d3-shape";
 import { AreaChart } from "layerchart";
+
+import * as Card from "#lib/components/ui/card/index.js";
+import * as Chart from "#lib/components/ui/chart/index.js";
+import { wsStore as ws } from "#lib/stores/ws.svelte.ts";
 
 // Mirrors actual backend payload: internal/platform/eventbus/events.go → SystemMetricsPayload
 interface LiveMetrics {

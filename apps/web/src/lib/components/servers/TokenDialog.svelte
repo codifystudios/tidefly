@@ -1,10 +1,11 @@
 <script lang="ts">
-import { agentApi } from "$lib/api/v1/agent/index.js";
-import * as Alert from "$lib/components/ui/alert/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import * as Dialog from "$lib/components/ui/dialog/index.js";
 import { CheckIcon, ClipboardIcon, KeyIcon, Loader, TerminalIcon } from "@lucide/svelte";
 import { createMutation } from "@tanstack/svelte-query";
+
+import { agentApi } from "#lib/api/v1/agent/index.js";
+import * as Alert from "#lib/components/ui/alert/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import * as Dialog from "#lib/components/ui/dialog/index.js";
 
 interface Props {
 	open: boolean;

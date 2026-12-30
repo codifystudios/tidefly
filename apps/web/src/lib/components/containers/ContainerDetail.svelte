@@ -1,12 +1,6 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import { containersApi } from "$lib/api/v1/containers/index.js";
-import { servicesApi } from "$lib/api/v1/manifest";
-import type { ContainerDetails, ContainerStatus } from "$lib/api/v1/types/index.js";
-import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import { auth } from "$lib/stores/auth.svelte";
 import {
 	CircleIcon,
 	HardDriveIcon,
@@ -17,6 +11,13 @@ import {
 	Trash2Icon,
 } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
+
+import { containersApi } from "#lib/api/v1/containers/index.js";
+import { servicesApi } from "#lib/api/v1/manifest/index.ts";
+import type { ContainerDetails, ContainerStatus } from "#lib/api/v1/types/index.js";
+import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import { auth } from "#lib/stores/auth.svelte.ts";
 
 import ContainerLogs from "./ContainerLogs.svelte";
 import ContainerResourceLimits from "./ContainerResourceLimits.svelte";

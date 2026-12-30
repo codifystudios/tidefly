@@ -1,10 +1,10 @@
-import { api } from "$lib/api";
-import type { Container } from "$lib/api/v1/types/containers.js";
+import { api } from "#lib/api/index.ts";
+import type { Container } from "#lib/api/v1/types/containers.js";
 import type {
 	CreateProjectRequest,
 	Project,
 	UpdateProjectRequest,
-} from "$lib/api/v1/types/projects.js";
+} from "#lib/api/v1/types/projects.js";
 
 export const projectsApi = {
 	list: (fetchFn?: typeof fetch) => api.get<Project[]>("/api/v1/projects", fetchFn),

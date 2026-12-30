@@ -1,12 +1,13 @@
 <script lang="ts">
-import { adminApi } from "$lib/api/v1/admin";
-import { Button } from "$lib/components/ui/button/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
-import { Label } from "$lib/components/ui/label/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 import { GlobeIcon, RouteIcon, TriangleAlertIcon } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
 import { toast } from "svelte-sonner";
+
+import { adminApi } from "#lib/api/v1/admin/index.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import { Input } from "#lib/components/ui/input/index.js";
+import { Label } from "#lib/components/ui/label/index.js";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 
 const qc = useQueryClient();
 

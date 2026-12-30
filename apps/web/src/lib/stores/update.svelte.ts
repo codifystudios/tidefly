@@ -37,7 +37,7 @@ function createUpdateStore() {
 		progressMessages = [];
 		healthPollActive = false;
 		try {
-			const { systemApi } = await import("$lib/api/v1/system");
+			const { systemApi } = await import("#lib/api/v1/system/index.ts");
 			await systemApi.triggerUpdate();
 		} catch (e) {
 			// A dropped/aborted request during the self-update is EXPECTED — the

@@ -1,11 +1,11 @@
-import { api } from "$lib/api";
-import { tokenStore } from "$lib/api/client";
+import { tokenStore } from "#lib/api/client.ts";
+import { api } from "#lib/api/index.ts";
 import type {
 	Container,
 	ContainerDetails,
 	ContainerStatus,
 	ResourceLimits,
-} from "$lib/api/v1/types/containers.js";
+} from "#lib/api/v1/types/containers.js";
 
 function withToken(url: string): string {
 	const token = tokenStore.get();

@@ -1,4 +1,4 @@
-import { imagesApi } from "$lib/api/v1/images";
+import { imagesApi } from "#lib/api/v1/images/index.ts";
 
 import type { PageLoad } from "./$types";
 

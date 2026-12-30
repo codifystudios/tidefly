@@ -1,9 +1,10 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { agentApi, type WorkerContainer, type WorkerNode } from "$lib/api/v1/agent";
 import { ChevronDownIcon, ContainerIcon, TerminalIcon } from "@lucide/svelte";
 import { createQuery } from "@tanstack/svelte-query";
 import { onDestroy, tick } from "svelte";
+
+import { agentApi, type WorkerContainer, type WorkerNode } from "#lib/api/v1/agent/index.ts";
 
 const workerId = $derived(page.params.id ?? "");
 

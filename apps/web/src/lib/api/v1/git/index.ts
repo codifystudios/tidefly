@@ -1,11 +1,11 @@
-import { api } from "$lib/api";
+import { api } from "#lib/api/index.ts";
 import type {
 	CreateGitIntegrationRequest,
 	GitBranch,
 	GitIntegration,
 	GitRepository,
 	ValidateGitIntegrationResponse,
-} from "$lib/api/v1/types/git.js";
+} from "#lib/api/v1/types/git.js";
 
 export const gitApi = {
 	// Integrations

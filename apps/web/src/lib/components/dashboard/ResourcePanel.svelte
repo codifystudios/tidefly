@@ -1,6 +1,4 @@
 <script lang="ts">
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
-import type { SystemMetricsPayload } from "$lib/stores/ws.svelte";
 import {
 	ActivityIcon,
 	ChevronRightIcon,
@@ -8,6 +6,9 @@ import {
 	CpuIcon,
 	HardDriveIcon,
 } from "@lucide/svelte";
+
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
+import type { SystemMetricsPayload } from "#lib/stores/ws.svelte.ts";
 
 interface Props {
 	metrics: SystemMetricsPayload | null;

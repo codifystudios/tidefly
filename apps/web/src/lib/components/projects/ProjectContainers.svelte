@@ -1,7 +1,8 @@
 <script lang="ts">
-import type { ContainerStatus } from "$lib/api/v1/types";
-import { Badge } from "$lib/components/ui/badge/index.js";
 import { CircleIcon, ContainerIcon } from "@lucide/svelte";
+
+import type { ContainerStatus } from "#lib/api/v1/types/index.ts";
+import { Badge } from "#lib/components/ui/badge/index.js";
 
 type Container = {
 	id: string;

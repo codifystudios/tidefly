@@ -1,7 +1,8 @@
 <script lang="ts">
-import { systemApi } from "$lib/api/v1/system";
 import { ExternalLinkIcon } from "@lucide/svelte";
 import { createQuery } from "@tanstack/svelte-query";
+
+import { systemApi } from "#lib/api/v1/system/index.ts";
 
 const systemQuery = createQuery(() => ({
 	queryKey: ["system-info"],

@@ -1,27 +1,28 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
-import type { User } from "$lib/api/v1/types";
-import LoadingScreen from "$lib/components/dashboard/LoadingScreen.svelte";
-import NotificationBell from "$lib/components/notifications/NotificationBell.svelte";
-import AppSidebar from "$lib/components/sidebar/app-sidebar.svelte";
-import { Avatar, AvatarFallback } from "$lib/components/ui/avatar/index.js";
-import * as Breadcrumb from "$lib/components/ui/breadcrumb/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import * as DropdownMenu from "$lib/components/ui/dropdown-menu/index.js";
-import * as Sidebar from "$lib/components/ui/sidebar/index.js";
-import { dashboardQueries } from "$lib/queries/dashboard";
-import { initQueryClient } from "$lib/query";
-import { auth } from "$lib/stores/auth.svelte";
-import { getBreadcrumb } from "$lib/stores/breadcrumb.svelte";
-import { notificationsStore } from "$lib/stores/notifications.svelte";
-import { systemStore } from "$lib/stores/system.svelte";
-import { theme } from "$lib/stores/theme.svelte";
-import { updateStore } from "$lib/stores/update.svelte";
-import { wsStore } from "$lib/stores/ws.svelte";
 import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UserIcon } from "@lucide/svelte";
 import { createQuery, QueryClientProvider } from "@tanstack/svelte-query";
 import type { Snippet } from "svelte";
 import { onDestroy, setContext } from "svelte";
+
+import type { User } from "#lib/api/v1/types/index.ts";
+import LoadingScreen from "#lib/components/dashboard/LoadingScreen.svelte";
+import NotificationBell from "#lib/components/notifications/NotificationBell.svelte";
+import AppSidebar from "#lib/components/sidebar/app-sidebar.svelte";
+import { Avatar, AvatarFallback } from "#lib/components/ui/avatar/index.js";
+import * as Breadcrumb from "#lib/components/ui/breadcrumb/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
+import * as Sidebar from "#lib/components/ui/sidebar/index.js";
+import { dashboardQueries } from "#lib/queries/dashboard.ts";
+import { initQueryClient } from "#lib/query.ts";
+import { auth } from "#lib/stores/auth.svelte.ts";
+import { getBreadcrumb } from "#lib/stores/breadcrumb.svelte.ts";
+import { notificationsStore } from "#lib/stores/notifications.svelte.ts";
+import { systemStore } from "#lib/stores/system.svelte.ts";
+import { theme } from "#lib/stores/theme.svelte.ts";
+import { updateStore } from "#lib/stores/update.svelte.ts";
+import { wsStore } from "#lib/stores/ws.svelte.ts";
 
 let { children }: { children: Snippet } = $props();
 
@@ -143,7 +144,7 @@ function getUserInitials(user: User | null | undefined) {
 									<p class="text-muted-foreground truncate text-xs">{auth.user?.email ?? ""}</p>
 								</div>
 								<DropdownMenu.Separator />
-								<DropdownMenu.Item onSelect={() => goto("/dashboard/settings/profile")}>
+								<DropdownMenu.Item onSelect={() => goto("/dashboard/settings")}>
 									<UserIcon class="mr-2 size-4" /> Profile
 								</DropdownMenu.Item>
 								<DropdownMenu.Separator />

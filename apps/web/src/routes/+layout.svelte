@@ -1,9 +1,10 @@
 <script lang="ts">
-import { theme } from "$lib/stores/theme.svelte";
 import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
 import type { Snippet } from "svelte";
 import { onMount } from "svelte";
 import { Toaster } from "svelte-sonner";
+
+import { theme } from "#lib/stores/theme.svelte.ts";
 
 import "./layout.css";
 

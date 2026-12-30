@@ -1,11 +1,12 @@
 <script lang="ts">
-import AppLogsTab from "$lib/components/monitoring/AppLogsTab.svelte";
-import AuditLogsTab from "$lib/components/monitoring/AuditLogsTab.svelte";
-import SystemTab from "$lib/components/monitoring/SystemTab.svelte";
-import TraefikLogsTab from "$lib/components/monitoring/TraefikLogsTab.svelte";
-import { appLogsStore, auditLogsStore } from "$lib/stores/logs.svelte.js";
 import { ActivityIcon, MonitorIcon, NetworkIcon, ShieldIcon } from "@lucide/svelte";
 import { onMount } from "svelte";
+
+import AppLogsTab from "#lib/components/monitoring/AppLogsTab.svelte";
+import AuditLogsTab from "#lib/components/monitoring/AuditLogsTab.svelte";
+import SystemTab from "#lib/components/monitoring/SystemTab.svelte";
+import TraefikLogsTab from "#lib/components/monitoring/TraefikLogsTab.svelte";
+import { appLogsStore, auditLogsStore } from "#lib/stores/logs.svelte.js";
 
 type Tab = "system" | "app" | "audit" | "proxy";
 let activeTab = $state<Tab>("system");

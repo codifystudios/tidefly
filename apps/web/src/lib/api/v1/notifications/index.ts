@@ -1,5 +1,5 @@
-import { api } from "$lib/api";
-import type { Notification, NotificationCount } from "$lib/api/v1/types";
+import { api } from "#lib/api/index.ts";
+import type { Notification, NotificationCount } from "#lib/api/v1/types/index.ts";
 
 const BASE = "/api/v1/notifications";
 

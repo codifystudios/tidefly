@@ -1,6 +1,6 @@
-import { tokenStore } from "$lib/api/client.js";
-import { logsApi } from "$lib/api/v1/logs";
-import type { AppLog, AuditLog } from "$lib/api/v1/types";
+import { tokenStore } from "#lib/api/client.js";
+import { logsApi } from "#lib/api/v1/logs/index.ts";
+import type { AppLog, AuditLog } from "#lib/api/v1/types/index.ts";
 
 // ── App Logs Store ────────────────────────────────────────────────────────────
 

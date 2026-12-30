@@ -1,5 +1,5 @@
-import type { Webhook, WebhookDelivery } from "$lib/api/v1/types/webhooks.js";
-import { webhooksApi } from "$lib/api/v1/webhooks/index.js";
+import type { Webhook, WebhookDelivery } from "#lib/api/v1/types/webhooks.js";
+import { webhooksApi } from "#lib/api/v1/webhooks/index.js";
 
 export const webhookKeys = {
 	all: (projectId: string) => ["webhooks", projectId] as const,

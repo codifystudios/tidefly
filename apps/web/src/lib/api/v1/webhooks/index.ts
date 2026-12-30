@@ -1,10 +1,10 @@
-import { api } from "$lib/api";
+import { api } from "#lib/api/index.ts";
 import type {
 	CreateWebhookRequest,
 	UpdateWebhookRequest,
 	Webhook,
 	WebhookDelivery,
-} from "$lib/api/v1/types/webhooks.js";
+} from "#lib/api/v1/types/webhooks.js";
 
 export const webhooksApi = {
 	list: (projectId: string, fetchFn?: typeof fetch) =>

@@ -1,13 +1,6 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
-import type { DashboardOverview } from "$lib/api/v1/types/dashboard.js";
-import TideflyMascot from "$lib/assets/tidefly_mascot_icon.svg";
-import UpdateDialog from "$lib/components/sidebar/UpdateDialog.svelte";
-import * as DropdownMenu from "$lib/components/ui/dropdown-menu/index.js";
-import * as Sidebar from "$lib/components/ui/sidebar/index.js";
-import { auth } from "$lib/stores/auth.svelte";
-import { updateStore } from "$lib/stores/update.svelte.js";
 import {
 	ActivityIcon,
 	ArrowUp,
@@ -30,6 +23,14 @@ import {
 	ZapIcon,
 } from "@lucide/svelte";
 import { getContext } from "svelte";
+
+import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
+import TideflyMascot from "#lib/assets/tidefly_mascot_icon.svg";
+import UpdateDialog from "#lib/components/sidebar/UpdateDialog.svelte";
+import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
+import * as Sidebar from "#lib/components/ui/sidebar/index.js";
+import { auth } from "#lib/stores/auth.svelte.ts";
+import { updateStore } from "#lib/stores/update.svelte.js";
 
 let { ref = $bindable(null), ...restProps } = $props();
 

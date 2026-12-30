@@ -1,9 +1,10 @@
 <script lang="ts">
-import type { Project, ServiceTemplate, TemplateField } from "$lib/api/v1/types";
-import PortInput from "$lib/components/containers/PortInput.svelte";
-import { Button } from "$lib/components/ui/button";
-import { auth } from "$lib/stores/auth.svelte.js";
 import { CheckIcon, CircleIcon, GlobeIcon } from "@lucide/svelte";
+
+import type { Project, ServiceTemplate, TemplateField } from "#lib/api/v1/types/index.ts";
+import PortInput from "#lib/components/containers/PortInput.svelte";
+import { Button } from "#lib/components/ui/button/index.ts";
+import { auth } from "#lib/stores/auth.svelte.js";
 
 type Props = {
 	selected: ServiceTemplate;

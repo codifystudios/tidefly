@@ -1,10 +1,11 @@
 <script lang="ts">
-import { tokenStore } from "$lib/api/client";
-import { Button } from "$lib/components/ui/button/index.js";
-import { Input } from "$lib/components/ui/input/index.js";
-import { Label } from "$lib/components/ui/label/index.js";
 import { DatabaseIcon, DownloadIcon, Loader } from "@lucide/svelte";
 import { toast } from "svelte-sonner";
+
+import { tokenStore } from "#lib/api/client.ts";
+import { Button } from "#lib/components/ui/button/index.js";
+import { Input } from "#lib/components/ui/input/index.js";
+import { Label } from "#lib/components/ui/label/index.js";
 
 let loading = $state(false);
 

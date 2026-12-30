@@ -1,7 +1,8 @@
-import { tokenStore } from "$lib/api/client";
-import { containersApi } from "$lib/api/v1/containers/index.js";
-import type { Container } from "$lib/api/v1/types";
 import ReconnectingWebSocket from "reconnecting-websocket";
+
+import { tokenStore } from "#lib/api/client.ts";
+import { containersApi } from "#lib/api/v1/containers/index.js";
+import type { Container } from "#lib/api/v1/types/index.ts";
 
 import { updateStore } from "./update.svelte";
 

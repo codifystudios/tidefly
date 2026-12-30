@@ -1,7 +1,8 @@
 <script lang="ts">
-import { containersApi } from "$lib/api/v1/containers";
 import { ClockIcon, CpuIcon, HardDriveIcon, NetworkIcon } from "@lucide/svelte";
 import { onDestroy } from "svelte";
+
+import { containersApi } from "#lib/api/v1/containers/index.ts";
 
 type Props = { containerId: string; containerStatus: string };
 let { containerId, containerStatus } = $props();

@@ -1,5 +1,5 @@
-import { api } from "$lib/api";
-import type { DashboardOverview } from "$lib/api/v1/types";
+import { api } from "#lib/api/index.ts";
+import type { DashboardOverview } from "#lib/api/v1/types/index.ts";
 
 export const dashboardApi = {
 	overview: (): Promise<DashboardOverview> =>

@@ -1,4 +1,4 @@
-import { containersApi } from "$lib/api/v1/containers";
+import { containersApi } from "#lib/api/v1/containers/index.ts";
 
 import type { PageLoad } from "./$types";
 

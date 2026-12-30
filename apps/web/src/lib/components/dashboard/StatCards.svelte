@@ -1,11 +1,4 @@
 <script lang="ts">
-import type {
-	Container,
-	Image as DockerImage,
-	Network as DockerNetwork,
-	Volume as DockerVolume,
-} from "$lib/api/v1";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 import {
 	BoxIcon,
 	ChevronRightIcon,
@@ -14,6 +7,14 @@ import {
 	InfoIcon,
 	NetworkIcon,
 } from "@lucide/svelte";
+
+import type {
+	Container,
+	Image as DockerImage,
+	Network as DockerNetwork,
+	Volume as DockerVolume,
+} from "#lib/api/v1/index.ts";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 
 interface Props {
 	isPending: boolean;

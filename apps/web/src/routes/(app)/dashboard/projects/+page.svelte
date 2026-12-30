@@ -1,11 +1,12 @@
 <script lang="ts">
-import { projectsApi } from "$lib/api";
-import * as AlertDialog from "$lib/components/ui/alert-dialog/index.js";
-import { Button } from "$lib/components/ui/button/index.js";
-import { dashboardQueries } from "$lib/queries/dashboard.js";
-import { projectKeys } from "$lib/queries/projects.js";
 import { ChevronRightIcon, Loader, NetworkIcon, PlusIcon, Trash2Icon } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
+
+import { projectsApi } from "#lib/api/index.ts";
+import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
+import { Button } from "#lib/components/ui/button/index.js";
+import { dashboardQueries } from "#lib/queries/dashboard.js";
+import { projectKeys } from "#lib/queries/projects.js";
 
 const qc = useQueryClient();
 

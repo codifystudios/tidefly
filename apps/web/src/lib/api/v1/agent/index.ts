@@ -1,5 +1,5 @@
-import { api } from "$lib/api";
-import { tokenStore } from "$lib/api/client";
+import { tokenStore } from "#lib/api/client.ts";
+import { api } from "#lib/api/index.ts";
 
 function withToken(url: string): string {
 	const token = tokenStore.get();

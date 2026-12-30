@@ -1,7 +1,8 @@
 <script lang="ts">
-import { Button } from "$lib/components/ui/button/index.js";
-import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 import { DatabaseIcon, PlusIcon } from "@lucide/svelte";
+
+import { Button } from "#lib/components/ui/button/index.js";
+import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 
 interface Props {
 	cpuPct: number;
