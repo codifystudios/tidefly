@@ -274,7 +274,7 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 		}
 	}
 	if errors > 0 {
-		w.h.log.Info("jobs", fmt.Sprintf("runtime cleanup: %d resource errors", errors))
+		return removed, fmt.Errorf("cleanup: %d resource errors", errors)
 	}
 	return removed, nil
 }
