@@ -51,7 +51,6 @@ export interface ServiceCreateRequest {
 	name?: string;
 	stack_name?: string;
 	project_id?: string;
-	worker_id?: string;
 
 	// Networking
 	domain?: string;
@@ -63,6 +62,7 @@ export interface ServiceCreateRequest {
 	git_integration_id?: string;
 
 	// Runtime
+	// For image, git and dockerfile.
 	env?: EnvVar[];
 	replicas?: number;
 	strategy?: "rolling" | "recreate" | "blue-green";

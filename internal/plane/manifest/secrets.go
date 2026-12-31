@@ -33,6 +33,8 @@ func SecretNames(env []EnvVar) []string {
 func checkEnv(env []EnvVar) error {
 	for _, e := range env {
 		switch {
+		case e.Name == "" || strings.ContainsAny(e.Name, "=\x00"):
+			return fmt.Errorf("%w: env %q: not a variable name", ErrInvalidManifest, e.Name)
 		case e.Secret == "":
 		case e.Value != "":
 			return fmt.Errorf("%w: env %q: give value or secret, not both", ErrInvalidManifest, e.Name)
@@ -41,6 +43,17 @@ func checkEnv(env []EnvVar) error {
 		}
 	}
 	return nil
+}
+
+// CheckDeployEnv refuses variables a deployment cannot take.
+func CheckDeployEnv(in DeployInput) error {
+	if len(in.Env) == 0 {
+		return nil
+	}
+	if in.Manifest != "" || in.ManifestJSON != "" || in.ComposeYAML != "" {
+		return fmt.Errorf("%w: env goes with image, git_url and dockerfile: put it into the manifest", ErrInvalidManifest)
+	}
+	return checkEnv(in.Env)
 }
 
 // CheckSecrets refuses references to secrets the project does not have, before

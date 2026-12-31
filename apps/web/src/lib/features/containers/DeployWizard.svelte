@@ -14,6 +14,7 @@ import type { Component } from "svelte";
 
 import { agentApi } from "#lib/api/v1/agent/index.ts";
 import { servicesApi } from "#lib/api/v1/manifest/index.ts";
+import { projectsApi } from "#lib/api/v1/projects/index.ts";
 import { systemApi } from "#lib/api/v1/system/index.ts";
 import type { ServiceCreateRequest } from "#lib/api/v1/types/manifest.ts";
 import LimitsNotice from "#lib/components/LimitsNotice.svelte";
@@ -23,8 +24,8 @@ import { Label } from "#lib/components/ui/label/index.ts";
 
 import DeployConfigStep from "./deploy/DeployConfigStep.svelte";
 import DeployGitStep from "./deploy/DeployGitStep.svelte";
-import DeployServerStep from "./deploy/DeployServerStep.svelte";
 import type { SelectedRepo } from "./deploy/types.ts";
+import EnvEditor, { envComplete, envVars, type Row } from "./EnvEditor.svelte";
 
 const qc = useQueryClient();
 
@@ -59,7 +60,7 @@ const sources: { type: SourceType; label: string; desc: string; icon: Component 
 ];
 
 // ── State ─────────────────────────────────────────────────────────────────────
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4;
 let step = $state<Step>(1);
 let sourceType = $state<SourceType | null>(null);
 
@@ -81,9 +82,7 @@ let serviceName = $state("");
 let expose = $state(false);
 let port = $state("");
 let domain = $state("");
-
-// Server (step 4)
-let workerId = $state<string | null>(null);
+let env = $state<Row[]>([]);
 
 // Deploy
 let deploying = $state(false);
@@ -97,24 +96,27 @@ const workersQuery = createQuery(() => ({
 	queryFn: () => agentApi.listWorkers(),
 	staleTime: 30_000,
 }));
+const projectsQuery = createQuery(() => ({
+	queryKey: ["projects", "list"],
+	queryFn: () => projectsApi.list(),
+}));
 
 // ── Derived ───────────────────────────────────────────────────────────────────
-const connectedWorkers = $derived(
-	(workersQuery.data ?? []).filter((w) => w.status === "connected")
-);
-const hasWorkers = $derived(connectedWorkers.length > 0);
-
 const systemQuery = createQuery(() => ({
 	queryKey: ["system-info"],
 	queryFn: () => systemApi.info(),
 }));
-const target = $derived(connectedWorkers.find((w) => w.id === workerId));
-const missingLimits = $derived(target ? target.missing_limits : systemQuery.data?.missing_limits);
+// The project decides the server, the first deploy into it chooses one.
+const node = $derived(projectsQuery.data?.find((p) => p.id === projectId)?.worker_id);
+const target = $derived(node ? (workersQuery.data ?? []).find((w) => w.id === node) : undefined);
+const missingLimits = $derived(node ? target?.missing_limits : systemQuery.data?.missing_limits);
+const server = $derived(node ? (target?.name ?? "a worker") : "The Plane");
 
 const configValid = $derived(
 	projectId.length > 0 &&
 		serviceName.trim().length > 0 &&
-		(!expose || (port !== "" && port !== "0" && parseInt(port, 10) > 0))
+		(!expose || (port !== "" && port !== "0" && parseInt(port, 10) > 0)) &&
+		(sourceType === "compose" || envComplete(env))
 );
 
 // The name is filled in once the image is complete, not while it is typed.
@@ -125,6 +127,15 @@ function configureImage() {
 	}
 	step = 3;
 }
+
+// A secret of another project is of no use in this one.
+let envProject = "";
+$effect(() => {
+	if (envProject && envProject !== projectId) {
+		for (const row of env) if (row.secret) row.text = "";
+	}
+	envProject = projectId;
+});
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 function selectSource(type: SourceType) {
@@ -157,15 +168,15 @@ async function handleDeploy() {
 			payload.stack_name = serviceName.trim();
 		}
 
-		if (workerId) payload.worker_id = workerId;
+		if (sourceType !== "compose" && env.length > 0) payload.env = envVars(env);
 
 		await servicesApi.create(payload);
 		deploySuccess = true;
-		step = 5;
+		step = 4;
 		await qc.invalidateQueries({ queryKey: ["manifest"] });
 		await qc.invalidateQueries({ queryKey: ["containers"] });
 	} catch (e) {
-		deployError = String(e);
+		deployError = e instanceof Error ? e.message : String(e);
 		deploying = false;
 	}
 }
@@ -182,7 +193,7 @@ function reset() {
 	expose = false;
 	port = "";
 	domain = "";
-	workerId = null;
+	env = [];
 	deploying = false;
 	deployError = null;
 	deploySuccess = false;
@@ -330,44 +341,32 @@ function backToStep1() {
 			<!-- ── STEP 3: Config ── -->
 		{:else if step === 3}
 			<DeployConfigStep bind:projectId bind:serviceName bind:expose bind:port bind:domain />
-			{#if !hasWorkers}
-				<LimitsNotice missing={missingLimits} subject="The Plane" />
+			{#if sourceType !== "compose"}
+				<div class="bg-card border rounded-xl p-6 space-y-2">
+					<div>
+						<h2 class="font-semibold">Variables</h2>
+						<p class="text-sm text-muted-foreground mt-0.5">
+							Environment of the container, as values or secrets of the project.
+						</p>
+					</div>
+					<EnvEditor bind:rows={env} {projectId} />
+				</div>
+			{/if}
+			{#if projectId}
+				{#if node === null}
+					<p class="text-xs text-muted-foreground">
+						The first deploy chooses the server of this project.
+					</p>
+				{:else if node}
+					<p class="text-xs text-muted-foreground">This project runs on {server}.</p>
+				{/if}
+				<LimitsNotice missing={missingLimits} subject={server} />
 			{/if}
 			<div class="flex justify-between">
 				<Button variant="outline" onclick={backToStep2}>
 					<ChevronLeftIcon class="size-3.5 mr-1.5" /> Back
 				</Button>
-				{#if hasWorkers}
-					<Button onclick={() => (step = 4)} disabled={!configValid}>
-						Continue <ChevronRightIcon class="size-3.5 ml-1.5" />
-					</Button>
-				{:else}
-					<Button onclick={handleDeploy} disabled={!configValid || deploying}>
-						{#if deploying}
-							<span class="animate-pulse">Deploying…</span>
-						{:else}
-							<RocketIcon class="size-3.5 mr-1.5" /> Deploy
-						{/if}
-					</Button>
-				{/if}
-			</div>
-			{#if deployError}
-				<div
-					class="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-4 py-3 text-sm"
-				>
-					{deployError}
-				</div>
-			{/if}
-
-			<!-- ── STEP 4: Server ── -->
-		{:else if step === 4}
-			<DeployServerStep bind:workerId workers={connectedWorkers} />
-			<LimitsNotice missing={missingLimits} subject={target?.name ?? "The Plane"} />
-			<div class="flex justify-between">
-				<Button variant="outline" onclick={() => (step = 3)}>
-					<ChevronLeftIcon class="size-3.5 mr-1.5" /> Back
-				</Button>
-				<Button onclick={handleDeploy} disabled={deploying}>
+				<Button onclick={handleDeploy} disabled={!configValid || deploying}>
 					{#if deploying}
 						<span class="animate-pulse">Deploying…</span>
 					{:else}
@@ -383,8 +382,8 @@ function backToStep1() {
 				</div>
 			{/if}
 
-			<!-- ── STEP 5: Success ── -->
-		{:else if step === 5}
+			<!-- ── STEP 4: Success ── -->
+		{:else if step === 4}
 			<div class="bg-card border rounded-xl p-10 text-center space-y-4">
 				<div class="size-14 rounded-full bg-green-500/10 flex items-center justify-center mx-auto">
 					<RocketIcon class="size-7 text-green-500" />

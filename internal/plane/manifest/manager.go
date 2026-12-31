@@ -29,21 +29,22 @@ var (
 // Kein Import von jobs nötig → kein Zyklus.
 
 type deployArgs struct {
-	ServiceID    string `json:"service_id"`
-	ManifestJSON string `json:"manifest_json,omitempty"`
-	Image        string `json:"image,omitempty"`
-	ComposeYAML  string `json:"compose_yaml,omitempty"`
-	Dockerfile   string `json:"dockerfile,omitempty"`
-	GitURL       string `json:"git_url,omitempty"`
-	Name         string `json:"name,omitempty"`
-	StackName    string `json:"stack_name,omitempty"`
-	ProjectID    string `json:"project_id,omitempty"`
-	Domain       string `json:"domain,omitempty"`
-	Port         int    `json:"port,omitempty"`
-	Expose       bool   `json:"expose,omitempty"`
-	Branch       string `json:"branch,omitempty"`
-	Replicas     int    `json:"replicas,omitempty"`
-	Strategy     string `json:"strategy,omitempty"`
+	ServiceID    string   `json:"service_id"`
+	ManifestJSON string   `json:"manifest_json,omitempty"`
+	Image        string   `json:"image,omitempty"`
+	ComposeYAML  string   `json:"compose_yaml,omitempty"`
+	Dockerfile   string   `json:"dockerfile,omitempty"`
+	GitURL       string   `json:"git_url,omitempty"`
+	Name         string   `json:"name,omitempty"`
+	StackName    string   `json:"stack_name,omitempty"`
+	ProjectID    string   `json:"project_id,omitempty"`
+	Domain       string   `json:"domain,omitempty"`
+	Port         int      `json:"port,omitempty"`
+	Expose       bool     `json:"expose,omitempty"`
+	Branch       string   `json:"branch,omitempty"`
+	Replicas     int      `json:"replicas,omitempty"`
+	Strategy     string   `json:"strategy,omitempty"`
+	Env          []EnvVar `json:"env,omitempty"`
 }
 
 func (deployArgs) Kind() string { return "service:deploy" }
@@ -89,6 +90,8 @@ type DeployInput struct {
 	GitIntegrationID string `json:"git_integration_id,omitempty"`
 	Replicas         int    `json:"replicas,omitempty"`
 	Strategy         string `json:"strategy,omitempty"`
+	// Env goes with image, git_url and dockerfile, a manifest names its own.
+	Env []EnvVar `json:"env,omitempty"`
 }
 
 type CreateResult struct {
@@ -250,7 +253,7 @@ func (m *Manager) Create(ctx context.Context, input DeployInput) (*CreateResult,
 		ComposeYAML: input.ComposeYAML, Dockerfile: input.Dockerfile, GitURL: input.GitURL,
 		Name: input.Name, StackName: input.StackName, ProjectID: input.ProjectID,
 		Domain: input.Domain, Port: input.Port, Expose: input.Expose, Branch: input.Branch,
-		Replicas: input.Replicas, Strategy: input.Strategy,
+		Replicas: input.Replicas, Strategy: input.Strategy, Env: input.Env,
 	}, &river.InsertOpts{Queue: "critical"}); err != nil {
 		m.db.Delete(svc)
 		return nil, fmt.Errorf("enqueue deploy: %w", err)

@@ -20,6 +20,8 @@ type DeployArgs struct {
 	Branch       string `json:"branch,omitempty"`
 	Replicas     int    `json:"replicas,omitempty"`
 	Strategy     string `json:"strategy,omitempty"`
+	// Env of a service made from an image, a repository or a Dockerfile.
+	Env []manifest.EnvVar `json:"env,omitempty"`
 }
 
 func (DeployArgs) Kind() string { return "service:deploy" }

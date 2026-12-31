@@ -59,6 +59,7 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployArgs]) err
 		GitToken:     token,
 		Replicas:     p.Replicas,
 		Strategy:     p.Strategy,
+		Env:          p.Env,
 	})
 	if err != nil {
 		w.h.markFailed(&svc, err)

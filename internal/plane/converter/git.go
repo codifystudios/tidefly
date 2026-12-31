@@ -45,6 +45,9 @@ func convertGit(_ context.Context, input ConvertInput) (*Result, error) {
 
 	switch {
 	case det.hasCompose:
+		if len(input.Env) > 0 {
+			return nil, fmt.Errorf("%w: the repository has a Compose file, set the variables there", manifest.ErrInvalidManifest)
+		}
 		composeInput := input
 		composeInput.Type = SourceCompose
 		composeInput.ComposeYAML = det.composeYAML

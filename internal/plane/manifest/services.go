@@ -97,6 +97,12 @@ func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*creat
 			}
 		}
 	}
+	if err := CheckDeployEnv(input.Body); err != nil {
+		return nil, huma400(err.Error())
+	}
+	if err := h.checkSecrets(ctx, input.Body.ProjectID, input.Body.Env); err != nil {
+		return nil, err
+	}
 	result, err := h.mgr.Create(ctx, input.Body)
 	if err != nil {
 		h.log.Audit(ctx, applogger.AuditEntry{

@@ -944,6 +944,15 @@
           "domain": {
             "type": "string"
           },
+          "env": {
+            "items": {
+              "$ref": "#/components/schemas/EnvVar"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "expose": {
             "type": "boolean"
           },
