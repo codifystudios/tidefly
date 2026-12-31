@@ -1,5 +1,5 @@
 <script lang="ts">
-import VolumesList from "#lib/components/volumes/VolumesList.svelte";
+import VolumesList from "#lib/features/volumes/VolumesList.svelte";
 </script>
 
 <div class="space-y-4">

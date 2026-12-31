@@ -2,8 +2,8 @@
 import { goto } from "$app/navigation";
 import { DatabaseIcon, FileCodeIcon } from "@lucide/svelte";
 
-import ContainersList from "#lib/components/containers/ContainersList.svelte";
 import { Button } from "#lib/components/ui/button/index.js";
+import ContainersList from "#lib/features/containers/ContainersList.svelte";
 </script>
 
 <div class="space-y-4">

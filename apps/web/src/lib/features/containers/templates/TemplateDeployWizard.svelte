@@ -10,7 +10,7 @@ import { templatesApi } from "#lib/api/v1/templates/index.ts";
 import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
 import type { ServiceTemplate, TemplateField, TemplateSummary } from "#lib/api/v1/types/index.ts";
 import { Button } from "#lib/components/ui/button/index.ts";
-import { auth } from "#lib/stores/auth.svelte.js";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { wsStore } from "#lib/stores/ws.svelte.js";
 
 import TemplateConfigureForm from "./TemplateConfigureForm.svelte";

@@ -8,10 +8,10 @@ import type { CreateWebhookRequest, Webhook, WebhookDelivery } from "#lib/api/v1
 import { webhooksApi } from "#lib/api/v1/webhooks/index.js";
 import { Button } from "#lib/components/ui/button/index.ts";
 import * as Select from "#lib/components/ui/select/index.js";
-import WebhookCreateDialog from "#lib/components/webhooks/WebhookCreateDialog.svelte";
-import WebhookRow from "#lib/components/webhooks/WebhookRow.svelte";
-import { webhookKeys, webhookQueries } from "#lib/queries/webhooks.js";
-import { auth } from "#lib/stores/auth.svelte.js";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
+import { webhookKeys, webhookQueries } from "#lib/features/webhooks/queries.ts";
+import WebhookCreateDialog from "#lib/features/webhooks/WebhookCreateDialog.svelte";
+import WebhookRow from "#lib/features/webhooks/WebhookRow.svelte";
 
 const qc = useQueryClient();
 const isAdmin = $derived(auth.user?.role === "admin");

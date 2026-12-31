@@ -17,7 +17,7 @@ import { servicesApi } from "#lib/api/v1/manifest/index.ts";
 import type { ContainerDetails, ContainerStatus } from "#lib/api/v1/types/index.js";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
-import { auth } from "#lib/stores/auth.svelte.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 
 import ContainerLogs from "./ContainerLogs.svelte";
 import ContainerResourceLimits from "./ContainerResourceLimits.svelte";

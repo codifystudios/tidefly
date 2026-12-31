@@ -5,10 +5,10 @@ import { onDestroy } from "svelte";
 
 import type { WorkerNode } from "#lib/api/v1/agent/index.js";
 import { agentApi } from "#lib/api/v1/agent/index.js";
-import TokenDialog from "#lib/components/servers/TokenDialog.svelte";
-import WorkerList from "#lib/components/servers/WorkerList.svelte";
 import * as Alert from "#lib/components/ui/alert/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
+import TokenDialog from "#lib/features/servers/TokenDialog.svelte";
+import WorkerList from "#lib/features/servers/WorkerList.svelte";
 import { type WorkerUpdatedPayload, wsStore } from "#lib/stores/ws.svelte.js";
 
 const qc = useQueryClient();

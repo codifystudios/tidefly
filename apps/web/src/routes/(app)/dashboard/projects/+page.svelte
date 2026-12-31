@@ -5,8 +5,8 @@ import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-qu
 import { projectsApi } from "#lib/api/index.ts";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
+import { projectKeys } from "#lib/features/projects/queries.ts";
 import { dashboardQueries } from "#lib/queries/dashboard.js";
-import { projectKeys } from "#lib/queries/projects.js";
 
 const qc = useQueryClient();
 

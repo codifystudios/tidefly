@@ -7,7 +7,7 @@ import { api } from "#lib/api/index.ts";
 import { Button } from "#lib/components/ui/button/index.js";
 import { Input } from "#lib/components/ui/input/index.js";
 import { Label } from "#lib/components/ui/label/index.js";
-import { auth } from "#lib/stores/auth.svelte.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 
 let currentPassword = $state("");
 let newPassword = $state("");

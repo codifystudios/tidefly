@@ -29,7 +29,7 @@ import TideflyMascot from "#lib/assets/tidefly_mascot_icon.svg";
 import UpdateDialog from "#lib/components/sidebar/UpdateDialog.svelte";
 import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
 import * as Sidebar from "#lib/components/ui/sidebar/index.js";
-import { auth } from "#lib/stores/auth.svelte.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { updateStore } from "#lib/stores/update.svelte.js";
 
 let { ref = $bindable(null), ...restProps } = $props();

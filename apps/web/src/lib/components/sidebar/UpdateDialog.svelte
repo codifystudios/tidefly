@@ -3,7 +3,7 @@ import { BadgeCheck, CircleArrowUp, CircleX, ExternalLinkIcon, Loader } from "@l
 
 import { Button } from "#lib/components/ui/button/index.js";
 import * as Dialog from "#lib/components/ui/dialog/index.js";
-import { auth } from "#lib/stores/auth.svelte.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { updateStore } from "#lib/stores/update.svelte.js";
 
 interface Props {

@@ -3,7 +3,7 @@ import GalleryVerticalEndIcon from "@lucide/svelte/icons/gallery-vertical-end";
 
 import TideflyLogo from "#lib/assets/tidefly_logo.svg";
 import TideflyMascot from "#lib/assets/tidefly_mascot_icon.svg";
-import LoginForm from "#lib/components/login/login-form.svelte";
+import LoginForm from "#lib/features/auth/login-form.svelte";
 </script>
 
 <div class="grid min-h-svh lg:grid-cols-2">

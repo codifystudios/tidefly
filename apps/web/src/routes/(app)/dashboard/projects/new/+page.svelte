@@ -7,7 +7,7 @@ import { getContext } from "svelte";
 import { ApiError } from "#lib/api/client.ts";
 import { projectsApi } from "#lib/api/index.ts";
 import { Button } from "#lib/components/ui/button/index.js";
-import { projectKeys } from "#lib/queries/projects.js";
+import { projectKeys } from "#lib/features/projects/queries.ts";
 
 const qc = useQueryClient();
 

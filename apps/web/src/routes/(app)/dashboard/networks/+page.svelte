@@ -1,5 +1,5 @@
 <script lang="ts">
-import NetworksList from "#lib/components/networks/NetworksList.svelte";
+import NetworksList from "#lib/features/networks/NetworksList.svelte";
 </script>
 
 <NetworksList />

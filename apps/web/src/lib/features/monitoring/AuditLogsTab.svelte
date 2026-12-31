@@ -8,7 +8,7 @@ import {
 	RefreshCwIcon,
 } from "@lucide/svelte";
 
-import { auditLogsStore } from "#lib/stores/logs.svelte.js";
+import { auditLogsStore } from "#lib/features/monitoring/logs.svelte.ts";
 
 interface RawAuditLog {
 	CreatedAt?: string;

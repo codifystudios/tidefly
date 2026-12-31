@@ -2,7 +2,7 @@
 import { ChevronDownIcon, FilterIcon, LoaderIcon, PlayIcon, RefreshCwIcon } from "@lucide/svelte";
 import { onDestroy } from "svelte";
 
-import { appLogsStore } from "#lib/stores/logs.svelte.js";
+import { appLogsStore } from "#lib/features/monitoring/logs.svelte.ts";
 
 interface RawLog {
 	CreatedAt?: string;

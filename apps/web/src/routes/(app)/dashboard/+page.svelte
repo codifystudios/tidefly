@@ -3,15 +3,15 @@ import { ContainerIcon, DatabaseIcon, PlusIcon } from "@lucide/svelte";
 import { getContext } from "svelte";
 
 import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
-import ContainerList from "#lib/components/dashboard/ContainerList.svelte";
-import DashboardHeader from "#lib/components/dashboard/DashboardHeader.svelte";
-import RecentActivity from "#lib/components/dashboard/RecentActivity.svelte";
-import ResourcePanel from "#lib/components/dashboard/ResourcePanel.svelte";
-import StatCards from "#lib/components/dashboard/StatCards.svelte";
 import { Button } from "#lib/components/ui/button/index.js";
-import { createActionMutation } from "#lib/queries/containers.ts";
-import { notificationsStore } from "#lib/stores/notifications.svelte.ts";
-import { systemStore } from "#lib/stores/system.svelte.ts";
+import { createActionMutation } from "#lib/features/containers/queries.ts";
+import ContainerList from "#lib/features/dashboard/ContainerList.svelte";
+import DashboardHeader from "#lib/features/dashboard/DashboardHeader.svelte";
+import RecentActivity from "#lib/features/dashboard/RecentActivity.svelte";
+import ResourcePanel from "#lib/features/dashboard/ResourcePanel.svelte";
+import StatCards from "#lib/features/dashboard/StatCards.svelte";
+import { systemStore } from "#lib/features/dashboard/system.svelte.ts";
+import { notificationsStore } from "#lib/features/notifications/notifications.svelte.ts";
 
 const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
 const actionMutation = createActionMutation();

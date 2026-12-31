@@ -4,7 +4,7 @@ import { Bell, Check, CheckCheck, Trash2, X } from "@lucide/svelte";
 import { onDestroy, onMount } from "svelte";
 
 import type { Notification } from "#lib/api/v1/types/notifications.js";
-import { notificationsStore } from "#lib/stores/notifications.svelte.ts";
+import { notificationsStore } from "#lib/features/notifications/notifications.svelte.ts";
 
 let open = $state(false);
 let dropdownRef: HTMLDivElement | null = null;

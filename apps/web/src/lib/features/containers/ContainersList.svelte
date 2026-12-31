@@ -28,7 +28,7 @@ import type { Container, ContainerStatus } from "#lib/api/v1/types/index.ts";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Badge } from "#lib/components/ui/badge/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
-import { auth } from "#lib/stores/auth.svelte.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { wsStore } from "#lib/stores/ws.svelte.ts";
 
 const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");

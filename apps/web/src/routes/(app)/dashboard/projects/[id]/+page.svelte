@@ -6,10 +6,10 @@ import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-qu
 
 import { ApiError } from "#lib/api/client.ts";
 import { projectsApi } from "#lib/api/index.ts";
-import ProjectContainers from "#lib/components/projects/ProjectContainers.svelte";
-import ProjectHeader from "#lib/components/projects/ProjectHeader.svelte";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
-import { projectKeys, projectQueries } from "#lib/queries/projects.js";
+import ProjectContainers from "#lib/features/projects/ProjectContainers.svelte";
+import ProjectHeader from "#lib/features/projects/ProjectHeader.svelte";
+import { projectKeys, projectQueries } from "#lib/features/projects/queries.ts";
 
 const qc = useQueryClient();
 const id = $derived(page.params.id ?? "");

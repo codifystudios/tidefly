@@ -3,7 +3,7 @@ import { goto } from "$app/navigation";
 import type { Snippet } from "svelte";
 import { onMount } from "svelte";
 
-import { auth } from "#lib/stores/auth.svelte.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 
 let { children }: { children: Snippet } = $props();
 let ready = $state(false);

@@ -18,7 +18,7 @@ import { Button } from "#lib/components/ui/button/index.js";
 import { createSvelteTable, FlexRender } from "#lib/components/ui/data-table/index.js";
 import * as Table from "#lib/components/ui/table/index.js";
 import * as Tooltip from "#lib/components/ui/tooltip/index.js";
-import { auth } from "#lib/stores/auth.svelte.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 
 const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
 const isAdmin = $derived(auth.user?.role === "admin");

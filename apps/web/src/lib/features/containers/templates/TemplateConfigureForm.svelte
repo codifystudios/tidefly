@@ -2,9 +2,9 @@
 import { CheckIcon, CircleIcon, GlobeIcon } from "@lucide/svelte";
 
 import type { Project, ServiceTemplate, TemplateField } from "#lib/api/v1/types/index.ts";
-import PortInput from "#lib/components/containers/PortInput.svelte";
 import { Button } from "#lib/components/ui/button/index.ts";
-import { auth } from "#lib/stores/auth.svelte.js";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
+import PortInput from "#lib/features/containers/PortInput.svelte";
 
 type Props = {
 	selected: ServiceTemplate;

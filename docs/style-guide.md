@@ -102,6 +102,7 @@ Libraries depend on the standard library where they can and are licensed Apache-
 - Tidefly uses SvelteKit with Svelte 5 and shadcn-svelte.
 - The API client is generated from the OpenAPI document, not written by hand.
 - Lint and format with Vite+ (`vp lint`, `vp fmt`). `svelte-check` covers the markup, which the linter does not read.
+- One folder per feature in `src/lib/features/<name>` for its components, stores and queries. Shared code stays in `lib/components`, `lib/stores`, `lib/queries` and `lib/api`.
 - The 500 line limit applies.
 
 ## Commits and pull requests

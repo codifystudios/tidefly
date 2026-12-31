@@ -30,8 +30,8 @@ import type { ServiceCreateRequest } from "#lib/api/v1/types/manifest.js";
 import { Button } from "#lib/components/ui/button/index.ts";
 import { Input } from "#lib/components/ui/input/index.ts";
 import { Label } from "#lib/components/ui/label/index.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { dashboardQueries } from "#lib/queries/dashboard.js";
-import { auth } from "#lib/stores/auth.svelte.js";
 
 const qc = useQueryClient();
 const ctx = getContext<{ data: DashboardOverview | undefined }>("dashboard");
