@@ -27,6 +27,8 @@ type server struct {
 	runtime.Runtime
 	// during runs while a container is being created.
 	during func()
+	// env sees the environment of new containers.
+	env func([]string)
 
 	mu         sync.Mutex
 	containers []runtime.Container
@@ -70,6 +72,9 @@ func (s *server) CreateContainer(_ context.Context, spec runtime.ContainerSpec) 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.created++
+	if s.env != nil {
+		s.env(spec.Env)
+	}
 	s.containers = append(s.containers, runtime.Container{
 		ID: uuid.NewString(), Name: spec.Name, Labels: spec.Labels, Status: runtime.StatusRunning,
 	})
@@ -118,7 +123,7 @@ func newReconciler(t *testing.T, db *gorm.DB, rt runtime.Runtime, locks *rollout
 	if err != nil {
 		t.Fatal(err)
 	}
-	return reconciler.New(db, nodes.New(db, rt, nil), nil, nil, log, locks)
+	return reconciler.New(db, nodes.New(db, rt, nil), nil, nil, log, locks, nil)
 }
 
 func TestHealsAtOnceCreateOneContainer(t *testing.T) {

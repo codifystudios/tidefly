@@ -18,6 +18,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
+	"github.com/codifystudios/tidefly/internal/plane/secret"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -54,6 +55,7 @@ func run() error {
 		),
 		fx.Provide(
 			func() *ca.Service { return nil },
+			func() *secret.Store { return nil },
 			func() runtime.Runtime { return nil },
 			func() ingress.Adapter { return nil },
 			func() *river.Client[pgx.Tx] { return nil },

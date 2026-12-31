@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 	"time"
 
@@ -33,11 +34,12 @@ func Load(metric string, cpu, memory float64) (float64, bool) {
 // Unchanged reports whether a service is still running what was read, so that a
 // replica is not added beside a deploy.
 func Unchanged(ctx context.Context, db *gorm.DB, svc *models.Service) (bool, error) {
-	var n int64
-	err := db.WithContext(ctx).Model(&models.Service{}).
-		Where("id = ? AND status = ? AND manifest_json = ?", svc.ID, models.ServiceStatusRunning, svc.ManifestJSON).
-		Count(&n).Error
-	return n > 0, err
+	var now models.Service
+	err := db.WithContext(ctx).Select("status", "manifest_json", "secret_versions").
+		Where("id = ?", svc.ID).Limit(1).Find(&now).Error
+	// A redeploy in between may also have changed only which secrets are current.
+	return now.Status == models.ServiceStatusRunning && now.ManifestJSON == svc.ManifestJSON &&
+		maps.Equal(now.SecretVersions, svc.SecretVersions), err
 }
 
 const (
@@ -105,6 +107,10 @@ func (w *AutoscaleWorker) processAutoscale(ctx context.Context, svc *models.Serv
 	as := resolved.Scaling.Autoscaling
 	if !as.Enabled {
 		return nil
+	}
+	// A new replica gets the values the others run with.
+	if _, err := w.h.env.Fill(ctx, svc, resolved, true); err != nil {
+		return err
 	}
 
 	now := time.Now()

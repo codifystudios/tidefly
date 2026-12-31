@@ -3,6 +3,7 @@ package manifest
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -89,6 +90,12 @@ func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*creat
 			return nil, huma400(err.Error())
 		}
 		input.Body.ManifestJSON = normalized
+		var m ServiceManifest
+		if err := json.Unmarshal([]byte(normalized), &m); err == nil {
+			if err := h.checkSecrets(ctx, input.Body.ProjectID, m.Spec.Container.Env); err != nil {
+				return nil, err
+			}
+		}
 	}
 	result, err := h.mgr.Create(ctx, input.Body)
 	if err != nil {
@@ -211,11 +218,15 @@ type updateOutput struct {
 }
 
 func (h *Handler) update(ctx context.Context, input *serviceUpdateInput) (*updateOutput, error) {
-	if _, err := h.load(ctx, input.ID); err != nil {
+	current, err := h.load(ctx, input.ID)
+	if err != nil {
 		return nil, err
 	}
 	if err := checkEnv(input.Body.Env); err != nil {
 		return nil, huma400(err.Error())
+	}
+	if err := h.checkSecrets(ctx, current.ProjectID, input.Body.Env); err != nil {
+		return nil, err
 	}
 	svc, err := h.mgr.Update(ctx, input.ID, UpdateRequest{
 		Image:    input.Body.Image,
@@ -286,3 +297,12 @@ func (h *Handler) redeploy(ctx context.Context, input *redeployInput) (*redeploy
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────────
+
+// checkSecrets answers a reference to an unknown secret before a job is queued.
+func (h *Handler) checkSecrets(ctx context.Context, projectID string, env []EnvVar) error {
+	err := CheckSecrets(ctx, h.db, projectID, env)
+	if errors.Is(err, ErrInvalidManifest) {
+		return huma400(err.Error())
+	}
+	return err
+}

@@ -5,6 +5,7 @@ func All() []any {
 	return []any{
 		&User{}, &Project{}, &ProjectMember{}, &SystemSettings{}, &RefreshToken{},
 		&Service{}, &ServiceCredential{}, &Stack{},
+		&ProjectSecret{}, &ProjectSecretVersion{},
 		&GitIntegration{}, &GitIntegrationShare{},
 		&AppLog{}, &AuditLog{}, &Notification{},
 		&Webhook{}, &WebhookDelivery{},

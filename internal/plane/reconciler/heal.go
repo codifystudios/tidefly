@@ -40,7 +40,7 @@ func (r *Reconciler) Heal(ctx context.Context, serviceID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	resolved, err := resolve(&svc)
+	resolved, err := r.resolve(ctx, &svc)
 	if err != nil || resolved == nil {
 		return err
 	}

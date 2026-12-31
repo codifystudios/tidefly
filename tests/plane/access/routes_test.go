@@ -36,6 +36,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
+	secrets "github.com/codifystudios/tidefly/internal/plane/secret"
 )
 
 const secret = "0123456789012345678901234567890123"
@@ -126,6 +127,7 @@ func server(t *testing.T, rt runtime.Runtime) (chi.Router, huma.API, *gorm.DB) {
 			func() runtime.Runtime { return rt },
 			func() *river.Client[pgx.Tx] { return nil },
 			func() *ca.Service { return nil },
+			func() *secrets.Store { return nil },
 			func() ingress.Adapter { return nil },
 			func() *nodes.Nodes { return nodes.New(db, rt, nil) },
 		),
@@ -297,6 +299,7 @@ var memberRoutes = []string{
 	"GET /api/v1/networks/{id}/containers",
 	"GET /api/v1/projects",
 	"POST /api/v1/projects/{pid}/webhooks",
+	"PUT /api/v1/projects/{id}/secrets/{name}", // rejected body
 	"GET /api/v1/system/info",
 	"GET /api/v1/system/metrics",
 	"GET /api/v1/system/ports",

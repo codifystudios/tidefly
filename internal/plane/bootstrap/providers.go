@@ -10,6 +10,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 	"github.com/codifystudios/tidefly/internal/plane/rollout"
 	"github.com/codifystudios/tidefly/internal/plane/scheduler"
+	"github.com/codifystudios/tidefly/internal/plane/secret"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -132,8 +133,17 @@ func ProvideReconciler(
 	notifSvc *notification.Service,
 	log *applogger.Logger,
 	locks *rollout.Locks,
+	secrets *secret.Store,
 ) *reconciler.Reconciler {
-	return reconciler.New(db, n, ing, notifSvc, log, locks)
+	return reconciler.New(db, n, ing, notifSvc, log, locks, secrets)
+}
+
+func ProvideSecretStore(cfg *config.Config, db *gorm.DB) (*secret.Store, error) {
+	encKey, err := crypto.KeyFromBase64(cfg.App.EncryptionKey)
+	if err != nil {
+		return nil, fmt.Errorf("secrets: invalid encryption key: %w", err)
+	}
+	return secret.NewStore(db, encKey), nil
 }
 
 func ProvideScheduler(db *gorm.DB) *scheduler.Scheduler {
@@ -155,6 +165,7 @@ func ProvideJobServer(
 	locks *rollout.Locks,
 	bus *eventbus.Bus,
 	gitSvc *git.Service,
+	secrets *secret.Store,
 ) (*jobs.Server, error) {
 	ctx := context.Background()
 	conn, err := pool.Acquire(ctx)
@@ -176,7 +187,7 @@ func ProvideJobServer(
 		return nil, fmt.Errorf("reserve domains: %w", err)
 	}
 
-	srv, err := jobs.NewServer(pool, cfg.Jobs, n, db, log, notifSvc, notifier, metricsReg, ingressAdapter, sched, rec, locks, bus, gitSvc)
+	srv, err := jobs.NewServer(pool, cfg.Jobs, n, db, log, notifSvc, notifier, metricsReg, ingressAdapter, sched, rec, locks, bus, gitSvc, secrets)
 	if err != nil {
 		return nil, err
 	}

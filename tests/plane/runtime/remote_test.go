@@ -46,3 +46,22 @@ func TestRemoteReportsMissingLimits(t *testing.T) {
 		t.Fatalf("%v, %v", info.MissingLimits, err)
 	}
 }
+
+type envRuntime struct {
+	runtime.Runtime
+	got *[]string
+}
+
+func (r envRuntime) CreateContainer(_ context.Context, spec runtime.ContainerSpec) error {
+	*r.got = spec.Env
+	return nil
+}
+
+func TestRemoteKeepsTheEnvironment(t *testing.T) {
+	var got []string
+	rt := remote.New(newLoopback(envRuntime{got: &got}), runtime.RuntimeDocker)
+	want := []string{"PASSWORD=a=b c"}
+	if err := rt.CreateContainer(t.Context(), runtime.ContainerSpec{Name: "web", Env: want}); err != nil || !slices.Equal(got, want) {
+		t.Fatalf("%v, %v", got, err)
+	}
+}

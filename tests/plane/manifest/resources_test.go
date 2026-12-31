@@ -19,7 +19,7 @@ func limitsOf(t *testing.T, m *manifest.ServiceManifest) runtime.Resources {
 		t.Fatal(err)
 	}
 	svc := &models.Service{ID: uuid.New(), Name: m.Metadata.Name}
-	return manifest.Container(svc, resolved, svc.Name, "n", false).Resources
+	return built(t, svc, resolved, svc.Name, "n", false).Resources
 }
 
 func TestLocalContainersGetTheirLimits(t *testing.T) {

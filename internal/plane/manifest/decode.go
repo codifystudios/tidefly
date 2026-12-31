@@ -93,14 +93,3 @@ func decodeYAML(data []byte, out any) error {
 	}
 	return nil
 }
-
-// checkEnv refuses secret references: nothing resolves them yet, so the
-// variable would be empty.
-func checkEnv(env []EnvVar) error {
-	for _, e := range env {
-		if e.Secret != "" {
-			return fmt.Errorf("%w: env %q: secret is not supported yet, use value", ErrInvalidManifest, e.Name)
-		}
-	}
-	return nil
-}

@@ -3,8 +3,11 @@ package container
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
@@ -73,6 +76,7 @@ func (h *Handler) get(ctx context.Context, input *getInput) (*getOutput, error) 
 	if err != nil {
 		return nil, err
 	}
+	hideSecrets(details)
 	return &getOutput{Body: details}, nil
 }
 
@@ -167,4 +171,14 @@ func (h *Handler) publishContainerEvent(ctx context.Context, containerID string,
 			ID: ct.ID, Name: ct.Name, Status: string(ct.Status), State: ct.State,
 		},
 	})
+}
+
+// hideSecrets blanks the variables that hold secrets of a project.
+func hideSecrets(d *runtime.ContainerDetails) {
+	names := strings.Split(d.Labels[manifest.LabelSecretEnv], ",")
+	for i, v := range d.Env {
+		if name, _, ok := strings.Cut(v, "="); ok && slices.Contains(names, name) {
+			d.Env[i] = name + "=<secret>"
+		}
+	}
 }

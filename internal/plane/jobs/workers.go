@@ -16,6 +16,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 	"github.com/codifystudios/tidefly/internal/plane/rollout"
 	"github.com/codifystudios/tidefly/internal/plane/scheduler"
+	"github.com/codifystudios/tidefly/internal/plane/secret"
 )
 
 type ServiceWorkers struct {
@@ -32,6 +33,8 @@ type ServiceWorkers struct {
 	scaleHistory *scaleTracker
 	bus          *eventbus.Bus
 	secrets      SecretResolver
+	// env fills the secrets of projects into containers.
+	env *secret.Store
 }
 
 type serviceLogger interface {

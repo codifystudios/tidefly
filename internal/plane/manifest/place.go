@@ -43,10 +43,13 @@ func Network(ctx context.Context, db *gorm.DB, rt runtime.Runtime, projectID str
 // network and, when the service is exposed, on the proxy network.
 func Container(
 	svc *models.Service, r *ResolvedManifest, name, network string, isPodman bool,
-) runtime.ContainerSpec {
+) (runtime.ContainerSpec, error) {
 	named := *r
 	named.Name = name
-	spec := toContainerSpec(&named, network, isPodman)
+	spec, err := toContainerSpec(&named, network, isPodman)
+	if err != nil {
+		return spec, err
+	}
 	spec.Alias = svc.Name
 	// On a worker Traefik reaches the published port, and projects stay apart.
 	if r.Exposed && network != ProxyNetwork && svc.WorkerID == "" {
@@ -61,7 +64,7 @@ func Container(
 	if svc.WorkerID != "" {
 		publishOnWorker(&spec, r)
 	}
-	return spec
+	return spec, nil
 }
 
 // Others returns the containers of a service apart from those to keep.

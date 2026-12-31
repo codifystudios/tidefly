@@ -38,7 +38,10 @@ func (r *Reconciler) rolling(ctx context.Context, rt runtime.Runtime, svc *model
 
 	// Nothing running → simple deploy
 	if len(current) == 0 {
-		spec := manifest.Container(svc, resolved, svc.Name, network, isPodman)
+		spec, err := manifest.Container(svc, resolved, svc.Name, network, isPodman)
+		if err != nil {
+			return fmt.Errorf("rolling: %w", err)
+		}
 		return rt.CreateContainer(ctx, spec)
 	}
 
@@ -46,7 +49,10 @@ func (r *Reconciler) rolling(ctx context.Context, rt runtime.Runtime, svc *model
 	for i, old := range current {
 		newName := fmt.Sprintf("%s-roll-%d-%d", svc.Name, time.Now().Unix(), i)
 
-		spec := manifest.Container(svc, resolved, newName, network, isPodman)
+		spec, err := manifest.Container(svc, resolved, newName, network, isPodman)
+		if err != nil {
+			return fmt.Errorf("rolling: %w", err)
+		}
 		spec.Labels["tidefly.rolling-index"] = fmt.Sprintf("%d", i)
 
 		r.log.Info("reconciler", fmt.Sprintf("rolling: %q replica %d/%d starting (%s)", svc.Name, i+1, len(current), newName))
@@ -79,7 +85,10 @@ func (r *Reconciler) rolling(ctx context.Context, rt runtime.Runtime, svc *model
 		if err != nil {
 			return fmt.Errorf("rolling: %w", err)
 		}
-		spec := manifest.Container(svc, resolved, newName, network, isPodman)
+		spec, err := manifest.Container(svc, resolved, newName, network, isPodman)
+		if err != nil {
+			return fmt.Errorf("rolling: %w", err)
+		}
 
 		if err := rt.CreateContainer(ctx, spec); err != nil {
 			r.log.Error("reconciler", fmt.Sprintf("rolling: scale-up replica %d failed", i+1), err)

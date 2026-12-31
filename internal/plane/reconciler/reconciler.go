@@ -19,6 +19,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/notification"
 	applogger "github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/codifystudios/tidefly/internal/plane/rollout"
+	"github.com/codifystudios/tidefly/internal/plane/secret"
 )
 
 const (
@@ -55,6 +56,7 @@ type Reconciler struct {
 	ingress ingress.Adapter
 	notif   *notification.Service
 	locks   *rollout.Locks
+	env     *secret.Store
 	log     *applogger.Logger
 	// Workers whose last round is still running.
 	busy sync.Map
@@ -67,8 +69,9 @@ func New(
 	notif *notification.Service,
 	log *applogger.Logger,
 	locks *rollout.Locks,
+	env *secret.Store,
 ) *Reconciler {
-	return &Reconciler{db: db, nodes: n, ingress: ing, notif: notif, log: log, locks: locks}
+	return &Reconciler{db: db, nodes: n, ingress: ing, notif: notif, log: log, locks: locks, env: env}
 }
 
 // Run starts the reconcile loop — blocks until ctx canceled.
@@ -194,7 +197,7 @@ func (r *Reconciler) converge(ctx context.Context, rt runtime.Runtime, serviceID
 func (r *Reconciler) reconcileOne(
 	ctx context.Context, rt runtime.Runtime, svc *models.Service, actual []runtime.Container,
 ) (later func()) {
-	resolved, err := resolve(svc)
+	resolved, err := r.resolve(ctx, svc)
 	if err != nil {
 		r.log.Error("reconciler", fmt.Sprintf("manifest of %q", svc.Name), err)
 	}
@@ -254,8 +257,9 @@ func (r *Reconciler) serving(ctx context.Context, rt runtime.Runtime, svc *model
 	return current, nil
 }
 
-// resolve returns nil for a service without manifest.
-func resolve(svc *models.Service) (*manifest.ResolvedManifest, error) {
+// resolve returns nil for a service without manifest. The secrets are those the
+// service runs with.
+func (r *Reconciler) resolve(ctx context.Context, svc *models.Service) (*manifest.ResolvedManifest, error) {
 	if svc.ManifestJSON == "" {
 		return nil, nil
 	}
@@ -263,7 +267,14 @@ func resolve(svc *models.Service) (*manifest.ResolvedManifest, error) {
 	if err := json.Unmarshal([]byte(svc.ManifestJSON), &raw); err != nil {
 		return nil, err
 	}
-	return manifest.Resolve(&raw)
+	resolved, err := manifest.Resolve(&raw)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := r.env.Fill(ctx, svc, resolved, true); err != nil {
+		return nil, err
+	}
+	return resolved, nil
 }
 
 func (r *Reconciler) diff(svc *models.Service, resolved *manifest.ResolvedManifest, actual []runtime.Container) Delta {
@@ -335,7 +346,7 @@ func (r *Reconciler) heal(ctx context.Context, rt runtime.Runtime, svc *models.S
 	if r.limited(ctx, rt, &now, resolved, current) {
 		return nil
 	}
-	if err := rollout.Recreate(ctx, r.db, rt, svc, resolved); err != nil {
+	if err := rollout.Recreate(ctx, r.db, rt, svc, resolved, nil); err != nil {
 		r.db.Model(svc).Updates(map[string]any{"status": models.ServiceStatusFailed, colLastError: err.Error()})
 		r.notify(ctx, svc.Name, models.SeverityError, fmt.Sprintf("self-heal FAILED for %q: %s — manual intervention required", svc.Name, err.Error()))
 		return err

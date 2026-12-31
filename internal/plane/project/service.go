@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/secret"
 )
 
 type UpdateFields struct {
@@ -80,7 +81,12 @@ func (s *Service) Update(p *models.Project, fields UpdateFields) ([]string, erro
 }
 
 func (s *Service) Delete(p *models.Project) error {
-	return s.db.Delete(p).Error
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		if err := secret.DeleteProject(tx, p.ID); err != nil {
+			return err
+		}
+		return tx.Delete(p).Error
+	})
 }
 
 // HasWorker reports whether a worker exists and was not revoked.

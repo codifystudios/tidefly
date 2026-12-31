@@ -93,7 +93,8 @@ images a build pulls through `FROM`.
 
 - Terminate TLS in front of the dashboard and the API.
 - Keep the container socket away from everything but the plane and the agent.
-- Back up PostgreSQL and `APP_SECRET_KEY` together: without the key, stored credentials are lost.
+- Back up PostgreSQL, `APP_SECRET_KEY` and `TIDEFLY_ENCRYPTION_KEY` together: without the keys,
+  stored credentials and secrets are lost.
 
 ## CrowdSec
 
@@ -156,6 +157,27 @@ Podman installations from before this change mount the wrong socket: run the ins
 
 Back up the database first. Installer builds from before 2026-12-28 delete the volumes, database
 included, when any step fails.
+
+## Secrets
+
+A project keeps secrets that the manifests of its services refer to instead of a value:
+
+```yaml
+env:
+  - name: DATABASE_PASSWORD
+    secret: db-password
+```
+
+Set one on the project page, or with `PUT /api/v1/projects/{id}/secrets/db-password`. Members of the
+project may set and delete its secrets. Values are stored encrypted with `TIDEFLY_ENCRYPTION_KEY`,
+and neither the API nor the dashboard return them. Compose files cannot refer to secrets.
+
+A new value takes effect with the next deploy, redeploy or update of a service. Until then, heals and
+new replicas keep the value the service runs with, and the list of secrets marks the service. A secret
+that a service refers to cannot be deleted.
+
+The containers get the value as an environment variable: whoever can open a terminal in one, deploy
+into the project or use the container socket can read it.
 
 ## Resource limits
 

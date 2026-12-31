@@ -14,6 +14,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/secret"
 )
 
 var errStackRefused = errors.New("stack refused")
@@ -22,7 +23,7 @@ var errStackRefused = errors.New("stack refused")
 func cancelRefusal(err error) error {
 	if errors.Is(err, errStackRefused) || errors.Is(err, ErrVolumeRefused) ||
 		errors.Is(err, manifest.ErrNameRefused) || errors.Is(err, manifest.ErrDomainRefused) || errors.Is(err, runtime.ErrNameTaken) ||
-		errors.Is(err, manifest.ErrUnhealthy) {
+		errors.Is(err, manifest.ErrUnhealthy) || errors.Is(err, secret.ErrMissing) {
 		return river.JobCancel(err)
 	}
 	return err

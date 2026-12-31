@@ -12,4 +12,7 @@ func (h *Handler) RegisterRoutes(api huma.API, mw, adminMw huma.Middlewares) {
 	huma.Register(api, httpx.Op("projects-update", "PUT", httpx.V1+"/projects/{id}", "Update project", "Projects", adminMw...), h.update)
 	huma.Register(api, httpx.Op("projects-delete", "DELETE", httpx.V1+"/projects/{id}", "Delete project", "Projects", adminMw...), h.delete)
 	huma.Register(api, httpx.Op("projects-containers", "GET", httpx.V1+"/projects/{id}/containers", "Project containers", "Projects", mw...), h.listContainers)
+	huma.Register(api, httpx.Op("projects-secrets-list", "GET", httpx.V1+"/projects/{id}/secrets", "List secrets", "Projects", mw...), h.listSecrets)
+	huma.Register(api, httpx.Op("projects-secrets-set", "PUT", httpx.V1+"/projects/{id}/secrets/{name}", "Set a secret", "Projects", mw...), h.setSecret)
+	huma.Register(api, httpx.Op("projects-secrets-delete", "DELETE", httpx.V1+"/projects/{id}/secrets/{name}", "Delete a secret", "Projects", mw...), h.deleteSecret)
 }

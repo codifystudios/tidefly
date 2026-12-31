@@ -9,12 +9,12 @@ import (
 )
 
 // toContainerSpec converts a ResolvedManifest into a runtime.ContainerSpec.
-func toContainerSpec(r *ResolvedManifest, networkName string, isPodman bool) runtime.ContainerSpec {
+func toContainerSpec(r *ResolvedManifest, networkName string, isPodman bool) (runtime.ContainerSpec, error) {
 	image := qualifyImageManifest(r.Container.Image, isPodman)
 
-	env := make([]string, 0, len(r.Container.Env))
-	for _, e := range r.Container.Env {
-		env = append(env, e.Name+"="+e.Value)
+	env, hidden, err := secretEnv(r.Container)
+	if err != nil {
+		return runtime.ContainerSpec{}, err
 	}
 
 	volumes := make([]runtime.VolumeMount, 0, len(r.Container.Volumes))
@@ -45,6 +45,12 @@ func toContainerSpec(r *ResolvedManifest, networkName string, isPodman bool) run
 		labels["tidefly.build-tag"] = r.Build.Tag
 	}
 
+	if len(hidden) > 0 {
+		labels[LabelSecretEnv] = strings.Join(hidden, ",")
+	} else {
+		delete(labels, LabelSecretEnv)
+	}
+
 	restart := mapRestartPolicy(r.Scaling.Restart)
 	// Only this policy takes a limit. The reconciler still goes by the declared one.
 	if r.Scaling.MaxRestarts > 0 {
@@ -65,7 +71,7 @@ func toContainerSpec(r *ResolvedManifest, networkName string, isPodman bool) run
 		Network:     networkName,
 		Link:        r.Link,
 		Resources:   localResources(r.Container.Resources),
-	}
+	}, nil
 }
 
 func toHealthcheck(h ResolvedHealth, port int) *runtime.Healthcheck {

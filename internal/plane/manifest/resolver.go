@@ -89,6 +89,9 @@ type ResolvedContainer struct {
 	Env       []EnvVar
 	Volumes   []VolumeSpec
 	Resources *ResourceSpec
+	// Secrets holds the values the environment refers to. They are filled in
+	// right before containers are made and never stored.
+	Secrets map[string]string `json:"-"`
 }
 
 type ResolvedExpose struct {

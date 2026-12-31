@@ -38,7 +38,7 @@ func Module() fx.Option {
 		)),
 		fx.Module("runtime", fx.Provide(ProvideRuntime, ProvideTraefikProvider, ProvideTraefikIngress)),
 		fx.Module("jobs", fx.Provide(
-			ProvideJobServer, ProvideRiverClient, ProvideScheduler, ProvideReconciler, ProvideNodes, rollout.NewLocks,
+			ProvideJobServer, ProvideRiverClient, ProvideScheduler, ProvideReconciler, ProvideNodes, rollout.NewLocks, ProvideSecretStore,
 		)),
 		Features(),
 		webhook.UpgradeSecretsOnStart(),

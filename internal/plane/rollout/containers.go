@@ -27,9 +27,11 @@ func Remove(ctx context.Context, db *gorm.DB, rt runtime.Runtime, svc *models.Se
 }
 
 // Recreate replaces the containers of a service with a single new one. The image
-// is fetched first: a bad one leaves the old containers alone.
+// is fetched first: a bad one leaves the old containers alone. started runs
+// once the new container does, before anything else can fail.
 func Recreate(
 	ctx context.Context, db *gorm.DB, rt runtime.Runtime, svc *models.Service, resolved *manifest.ResolvedManifest,
+	started func() error,
 ) error {
 	network, err := manifest.Network(ctx, db, rt, svc.ProjectID)
 	if err != nil {
@@ -38,7 +40,10 @@ func Recreate(
 	if err := manifest.Free(ctx, db, rt, svc, svc.Name); err != nil {
 		return err
 	}
-	spec := manifest.Container(svc, resolved, svc.Name, network, rt.Type() == runtime.RuntimePodman)
+	spec, err := manifest.Container(svc, resolved, svc.Name, network, rt.Type() == runtime.RuntimePodman)
+	if err != nil {
+		return err
+	}
 	if err := rt.PullImage(ctx, spec.Image); err != nil {
 		return err
 	}
@@ -47,6 +52,11 @@ func Recreate(
 	}
 	if err := rt.CreateContainer(ctx, spec); err != nil {
 		return fmt.Errorf("create container: %w", err)
+	}
+	if started != nil {
+		if err := started(); err != nil {
+			return err
+		}
 	}
 	return manifest.RefreshPorts(ctx, db, rt, svc)
 }
@@ -63,7 +73,10 @@ func AddReplica(
 	if err != nil {
 		return err
 	}
-	spec := manifest.Container(svc, resolved, name, network, rt.Type() == runtime.RuntimePodman)
+	spec, err := manifest.Container(svc, resolved, name, network, rt.Type() == runtime.RuntimePodman)
+	if err != nil {
+		return err
+	}
 	if err := rt.CreateContainer(ctx, spec); err != nil {
 		return err
 	}

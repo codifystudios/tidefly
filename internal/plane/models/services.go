@@ -52,6 +52,9 @@ type Service struct {
 	ManifestService bool   `gorm:"not null;default:false" json:"manifest_service"`
 	ManifestJSON    string `gorm:"type:text;default:''"   json:"manifest_json,omitempty"`
 
+	// SecretVersions are the versions of the secrets the containers run with.
+	SecretVersions map[string]int `gorm:"type:text;serializer:json" json:"-"`
+
 	// GitIntegrationID names the credential for rebuilding from Git.
 	GitIntegrationID string `gorm:"type:varchar(64);default:''" json:"-"`
 

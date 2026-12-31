@@ -94,6 +94,13 @@ func TestNoReplicaBesideADeploy(t *testing.T) {
 	if same, err := jobs.Unchanged(ctx, db, &read); err != nil || same {
 		t.Errorf("changed: %v %v", same, err)
 	}
+
+	// A redeploy may change nothing but the version of a secret.
+	read.ManifestJSON = `{"v":2}`
+	db.Model(svc).Select("SecretVersions").Updates(&models.Service{SecretVersions: map[string]int{"db": 2}})
+	if same, err := jobs.Unchanged(ctx, db, &read); err != nil || same {
+		t.Errorf("new secret version: %v %v", same, err)
+	}
 }
 
 // Finished jobs stay for a day and must not stand in for the next tick.

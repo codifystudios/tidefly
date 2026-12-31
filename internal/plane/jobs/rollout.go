@@ -31,16 +31,27 @@ func (h *ServiceWorkers) rollOut(ctx context.Context, svc *models.Service, resol
 	if err != nil {
 		return err
 	}
+	// Before the build and before anything is removed: a missing secret leaves
+	// the old containers alone.
+	versions, err := h.env.Fill(ctx, svc, resolved, false)
+	if err != nil {
+		return err
+	}
 	if resolved.Build != nil {
 		if err := h.rebuild(ctx, rt, svc, resolved.Build); err != nil {
 			return err
 		}
 	}
 
-	if resolved.Scaling.Strategy == "blue-green" {
-		return rollout.BlueGreen(ctx, h.db, rt, h.ingress, svc, resolved)
+	// The versions are recorded once containers run with them, not before.
+	pin := func() error { return h.env.Pin(ctx, svc, versions) }
+	if resolved.Scaling.Strategy != "blue-green" {
+		return rollout.Recreate(ctx, h.db, rt, svc, resolved, pin)
 	}
-	return rollout.Recreate(ctx, h.db, rt, svc, resolved)
+	if err := rollout.BlueGreen(ctx, h.db, rt, h.ingress, svc, resolved); err != nil {
+		return err
+	}
+	return pin()
 }
 
 func (h *ServiceWorkers) rebuild(

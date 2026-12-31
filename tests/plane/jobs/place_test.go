@@ -23,7 +23,7 @@ func TestContainersStayOnTheNetworkOfTheirProject(t *testing.T) {
 	} {
 		svc := &models.Service{ID: uuid.New(), Name: "web", ProjectID: "p1"}
 		resolved := &manifest.ResolvedManifest{Name: "web", Exposed: c.exposed, Labels: map[string]string{}}
-		spec := manifest.Container(svc, resolved, "web-green", c.network, false)
+		spec := built(t, svc, resolved, "web-green", c.network, false)
 		if spec.Name != "web-green" || spec.Alias != "web" || spec.Network != c.network {
 			t.Errorf("%s: name = %q, alias = %q, network = %q", name, spec.Name, spec.Alias, spec.Network)
 		}
@@ -65,4 +65,16 @@ func TestOthersIncludesWhatAHealLeft(t *testing.T) {
 	if len(got) != 1 || got[0].Name != "web" {
 		t.Errorf("others = %v", got)
 	}
+}
+
+// built gives the spec of a container that needs no secrets.
+func built(
+	t *testing.T, svc *models.Service, r *manifest.ResolvedManifest, name, network string, isPodman bool,
+) runtime.ContainerSpec {
+	t.Helper()
+	spec, err := manifest.Container(svc, r, name, network, isPodman)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return spec
 }

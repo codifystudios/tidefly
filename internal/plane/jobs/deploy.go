@@ -193,12 +193,25 @@ func (w *DeployWorker) deploy(
 	if fresh.Status == models.ServiceStatusRunning {
 		return nil
 	}
+	versions, err := w.h.env.Fill(ctx, svc, resolved, false)
+	if err != nil {
+		w.h.markFailed(svc, err)
+		return cancelRefusal(err)
+	}
 	isPodman := rt.Type() == runtime.RuntimePodman
-	spec := manifest.Container(svc, resolved, svc.Name, primaryNet, isPodman)
+	spec, err := manifest.Container(svc, resolved, svc.Name, primaryNet, isPodman)
+	if err != nil {
+		w.h.markFailed(svc, err)
+		return err
+	}
 
 	if err := rt.CreateContainer(ctx, spec); err != nil {
 		w.h.markFailed(svc, err)
 		return cancelRefusal(fmt.Errorf("create container: %w", err))
+	}
+	if err := w.h.env.Pin(ctx, svc, versions); err != nil {
+		w.h.markFailed(svc, err)
+		return err
 	}
 	if err := manifest.RefreshPorts(ctx, w.h.db, rt, svc); err != nil {
 		w.h.markFailed(svc, err)

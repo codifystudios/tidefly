@@ -39,7 +39,10 @@ func BlueGreen(
 	}
 	specs := make([]runtime.ContainerSpec, len(names))
 	for i, name := range names {
-		specs[i] = manifest.Container(svc, resolved, name, network, rt.Type() == runtime.RuntimePodman)
+		specs[i], err = manifest.Container(svc, resolved, name, network, rt.Type() == runtime.RuntimePodman)
+		if err != nil {
+			return err
+		}
 		specs[i].Labels[manifest.LabelSlot] = slot
 	}
 	if err := manifest.StartSlot(ctx, rt, specs...); err != nil {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/codifystudios/tidefly/internal/plane/converter"
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 )
@@ -67,7 +68,19 @@ func TestComposeSingleService(t *testing.T) {
 	if m.Spec.Link != nil {
 		t.Error("a single service is linked, so it cannot run on a worker")
 	}
-	if spec := manifest.Container(&models.Service{Name: "one"}, resolved, "one", "n", false); spec.Healthcheck != nil || spec.Restart != "no" {
+	if spec := built(t, &models.Service{Name: "one"}, resolved, "one", "n", false); spec.Healthcheck != nil || spec.Restart != "no" {
 		t.Errorf("healthcheck = %+v, restart = %q", spec.Healthcheck, spec.Restart)
 	}
+}
+
+// built gives the spec of a container that needs no secrets.
+func built(
+	t *testing.T, svc *models.Service, r *manifest.ResolvedManifest, name, network string, isPodman bool,
+) runtime.ContainerSpec {
+	t.Helper()
+	spec, err := manifest.Container(svc, r, name, network, isPodman)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return spec
 }

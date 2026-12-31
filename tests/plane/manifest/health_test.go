@@ -3,6 +3,7 @@ package manifest_test
 import (
 	"testing"
 
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 )
@@ -26,8 +27,20 @@ func TestHealthchecksAreOnlyAddedOnRequest(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := manifest.Container(&models.Service{Name: "web"}, resolved, "web", "net", false).Healthcheck != nil; got != c.added {
+		if got := built(t, &models.Service{Name: "web"}, resolved, "web", "net", false).Healthcheck != nil; got != c.added {
 			t.Errorf("%s: healthcheck added = %v, want %v", name, got, c.added)
 		}
 	}
+}
+
+// built gives the spec of a container that needs no secrets.
+func built(
+	t *testing.T, svc *models.Service, r *manifest.ResolvedManifest, name, network string, isPodman bool,
+) runtime.ContainerSpec {
+	t.Helper()
+	spec, err := manifest.Container(svc, r, name, network, isPodman)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return spec
 }

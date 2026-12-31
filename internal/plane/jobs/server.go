@@ -22,6 +22,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 	"github.com/codifystudios/tidefly/internal/plane/rollout"
 	"github.com/codifystudios/tidefly/internal/plane/scheduler"
+	"github.com/codifystudios/tidefly/internal/plane/secret"
 )
 
 const (
@@ -55,11 +56,13 @@ func NewServer(
 	locks *rollout.Locks,
 	bus *eventbus.Bus,
 	secrets SecretResolver,
+	env *secret.Store,
 ) (*Server, error) {
 	workers := river.NewWorkers()
 
 	svc := newServiceWorkers(db, n, ingressAdapter, log, notifSvc, notifier, sched, bus)
 	svc.secrets = secrets
+	svc.env = env
 	svc.locks, svc.reconciler = locks, rec
 	sys := newSystemWorkers(db, n, n.Local(), log, cfg, notifSvc, notifier, metricsReg, bus)
 

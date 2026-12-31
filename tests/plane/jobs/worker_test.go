@@ -18,12 +18,12 @@ func TestContainersOnAWorkerPublishTheirPort(t *testing.T) {
 	svc := &models.Service{ID: uuid.New(), Name: "web", WorkerID: "w"}
 	resolved := &manifest.ResolvedManifest{Name: "web", Exposed: true, Labels: map[string]string{}}
 	resolved.Expose.Port = 80
-	spec := manifest.Container(svc, resolved, "web", "tidefly_shop", false)
+	spec := built(t, svc, resolved, "web", "tidefly_shop", false)
 	if spec.Expose != nil || len(spec.Ports) != 1 || spec.Ports[0].ContainerPort != 80 || spec.Ports[0].HostPort != "" {
 		t.Errorf("expose = %v, ports = %v", spec.Expose, spec.Ports)
 	}
 	resolved.Exposed = false
-	if spec := manifest.Container(svc, resolved, "web", "tidefly_shop", false); len(spec.Ports) != 0 {
+	if spec := built(t, svc, resolved, "web", "tidefly_shop", false); len(spec.Ports) != 0 {
 		t.Errorf("an internal service publishes %v", spec.Ports)
 	}
 }
@@ -121,7 +121,7 @@ func TestOnlyTheServingSlotCounts(t *testing.T) {
 	}
 
 	resolved := &manifest.ResolvedManifest{Name: "web", Labels: map[string]string{}}
-	if got := manifest.Container(svc, resolved, "web-2", "n", false).Labels[manifest.LabelSlot]; got != "green" {
+	if got := built(t, svc, resolved, "web-2", "n", false).Labels[manifest.LabelSlot]; got != "green" {
 		t.Errorf("a replica is made for slot %q", got)
 	}
 }
