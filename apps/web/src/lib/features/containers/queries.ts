@@ -24,7 +24,7 @@ export function createActionMutation() {
 				old
 					? {
 							...old,
-							containers: old.containers.map((c) => (c.id === id ? { ...c, status } : c)),
+							containers: (old.containers ?? []).map((c) => (c.id === id ? { ...c, status } : c)),
 						}
 					: old
 			);

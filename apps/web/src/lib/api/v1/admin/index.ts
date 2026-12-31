@@ -1,40 +1,24 @@
-import { api } from "#lib/api/index.ts";
-
-import type {
-	AdminUser,
-	CreateUserRequest,
-	ResetPasswordResponse,
-	SystemSettings,
-	UpdateSettingsRequest,
-	UpdateUserRequest,
-} from "../types";
+import { api, type Schemas } from "#lib/api/typed.ts";
 
 export const adminApi = {
 	// ── Users ──────────────────────────────────────────────────────────────
-
-	listUsers: () => api.get<{ users: AdminUser[] }>("/api/v1/admin/users"),
-
-	createUser: (body: CreateUserRequest) =>
-		api.post<{ user: AdminUser; temp_password: string }>("/api/v1/admin/users", body),
-
-	updateUser: (id: string, body: UpdateUserRequest) =>
-		api.patch<{ user: AdminUser }>(`/api/v1/admin/users/${id}`, body),
-
+	listUsers: () => api.get("/api/v1/admin/users"),
+	createUser: (body: Schemas["CreateUserInputBody"]) => api.post("/api/v1/admin/users", { body }),
+	updateUser: (id: string, body: Schemas["UpdateUserInputBody"]) =>
+		api.patch("/api/v1/admin/users/{id}", { path: { id }, body }),
 	resetUserPassword: (id: string) =>
-		api.post<ResetPasswordResponse>(`/api/v1/admin/users/${id}/reset-password`, {}),
-
-	deleteUser: (id: string) => api.delete<void>(`/api/v1/admin/users/${id}`),
+		api.post("/api/v1/admin/users/{id}/reset-password", { path: { id } }),
+	deleteUser: (id: string) => api.delete("/api/v1/admin/users/{id}", { path: { id } }),
+	setUserProjects: (id: string, projectIds: string[]) =>
+		api.put("/api/v1/admin/users/{id}/projects", {
+			path: { id },
+			body: { project_ids: projectIds },
+		}),
 
 	// ── Settings ───────────────────────────────────────────────────────────
-
-	getSettings: () => api.get<SystemSettings>("/api/v1/admin/settings"),
-
-	updateSettings: (body: UpdateSettingsRequest) =>
-		api.patch<SystemSettings>("/api/v1/admin/settings", body),
-
-	setUserProjects: (id: string, projectIds: string[]) =>
-		api.put<AdminUser>(`/api/v1/admin/users/${id}/projects`, { project_ids: projectIds }),
-
+	getSettings: () => api.get("/api/v1/admin/settings"),
+	updateSettings: (body: Schemas["UpdateSettingsInputBody"]) =>
+		api.patch("/api/v1/admin/settings", { body }),
 	testNotification: (channel: string) =>
-		api.post<void>(`/api/v1/admin/settings/test/${channel}`, {}),
+		api.post("/api/v1/admin/settings/test/{channel}", { path: { channel } }),
 };

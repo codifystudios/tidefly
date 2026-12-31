@@ -1,30 +1,3 @@
-import type {
-	Container,
-	Image,
-	Network,
-	Notification,
-	Project,
-	SystemInfo,
-	SystemSettings,
-	User,
-	VersionInfo,
-	Volume,
-} from "#lib/api/v1/types/index.ts";
+import type { Schemas } from "#lib/api/typed.ts";
 
-export interface SystemInfoSnapshot extends SystemInfo {
-	tidefly_version: string;
-}
-
-export interface DashboardOverview {
-	user: User;
-	projects: Project[];
-	notifications: Notification[];
-	containers: Container[];
-	unreachable_servers?: string[];
-	images: Image[];
-	networks: Network[];
-	volumes: Volume[];
-	settings?: SystemSettings;
-	system_info?: SystemInfoSnapshot;
-	version?: VersionInfo;
-}
+export type DashboardOverview = Schemas["OverviewBody"];

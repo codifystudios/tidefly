@@ -7,7 +7,6 @@ export * from "./git";
 export * from "./images";
 export * from "./logs";
 export * from "./manifest";
-export * from "./metrics";
 export * from "./networks";
 export * from "./notifications";
 export * from "./projects";

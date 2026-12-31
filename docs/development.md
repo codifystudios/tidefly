@@ -49,6 +49,17 @@ TEST_RUNTIME=podman go test ./tests/plane/runtime ./tests/agent ./tests/plane/se
 `scripts/test-podman.sh v5.8` (also `v6.2`, `-rootless`) and `scripts/test-docker-rootless.sh` run
 them against other versions inside a privileged container. CI runs all of them.
 
+## API changes
+
+The dashboard takes its request and response types from the API description.
+After a change to a route or to a type it sends or reads, write both files and
+commit them; CI fails on an old one:
+
+```bash
+go run ./cmd/tidefly-openapi
+pnpm --filter web run generate
+```
+
 ## Database changes
 
 The schema changes only through [goose](https://github.com/pressly/goose) migrations in

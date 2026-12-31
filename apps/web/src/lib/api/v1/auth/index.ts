@@ -1,6 +1,6 @@
 import { tokenStore } from "#lib/api/client.ts";
-import { api } from "#lib/api/index.ts";
-import type { AuthResponse, LoginPayload } from "#lib/api/v1/types/index.ts";
+import { api } from "#lib/api/typed.ts";
+import type { LoginPayload } from "#lib/api/v1/types/index.ts";
 
 export const authApi = {
 	register: async (payload: { name: string; email: string; password: string }): Promise<void> => {
@@ -41,5 +41,5 @@ export const authApi = {
 		tokenStore.clear();
 	},
 
-	me: () => api.get<AuthResponse>("/api/v1/auth/me"),
+	me: () => api.get("/api/v1/auth/me"),
 };

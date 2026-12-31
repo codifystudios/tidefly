@@ -5,7 +5,7 @@ import "github.com/codifystudios/tidefly/internal/plane/models"
 type integrationResponse struct {
 	ID         string   `json:"id"`
 	Name       string   `json:"name"`
-	Provider   string   `json:"provider"`
+	Provider   string   `json:"provider" enum:"github,gitlab,gitea,bitbucket"`
 	BaseURL    string   `json:"base_url,omitempty"`
 	AuthType   string   `json:"auth_type"`
 	IsOwner    bool     `json:"is_owner"`

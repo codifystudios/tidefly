@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
 			sortImports: true,
 			svelte: { indentScriptAndStyle: false },
 			ignorePatterns: [
+				"src/lib/api/schema.d.ts",
 				"src/lib/components/ui",
 				"src/routes/layout.css",
 				"src/lib/assets/**/*.svg",

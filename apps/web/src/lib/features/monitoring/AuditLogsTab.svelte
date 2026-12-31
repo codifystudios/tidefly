@@ -25,7 +25,7 @@ function applyFilter() {
 	auditLogsStore.load({
 		reset: true,
 		action: actionFilter || undefined,
-		success: successFilter === "" ? undefined : successFilter === "true",
+		success: successFilter || undefined,
 	});
 }
 
@@ -151,7 +151,7 @@ function formatDate(iso: string | null) {
 					onclick={() =>
 						auditLogsStore.loadMore({
 							action: actionFilter || undefined,
-							success: successFilter === "" ? undefined : successFilter === "true",
+							success: successFilter || undefined,
 						})
 					}
 					class="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5"

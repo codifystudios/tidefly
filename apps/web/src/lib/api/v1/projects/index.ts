@@ -1,33 +1,20 @@
-import { api } from "#lib/api/index.ts";
-import type { Container } from "#lib/api/v1/types/containers.js";
-import type {
-	CreateProjectRequest,
-	Project,
-	UpdateProjectRequest,
-} from "#lib/api/v1/types/projects.js";
+import { api, type Schemas } from "#lib/api/typed.ts";
 
-export interface Secret {
-	name: string;
-	version: number;
-	updated_at: string;
-	// Outdated services still run with an older value.
-	services: { id: string; name: string; outdated: boolean }[];
-}
+export type Secret = Schemas["SecretInfo"];
 
 export const projectsApi = {
-	listSecrets: (id: string) => api.get<Secret[]>(`/api/v1/projects/${id}/secrets`),
+	listSecrets: (id: string) => api.get("/api/v1/projects/{id}/secrets", { path: { id } }),
 	setSecret: (id: string, name: string, value: string) =>
-		api.put<{ version: number }>(`/api/v1/projects/${id}/secrets/${encodeURIComponent(name)}`, {
-			value,
-		}),
+		api.put("/api/v1/projects/{id}/secrets/{name}", { path: { id, name }, body: { value } }),
 	deleteSecret: (id: string, name: string) =>
-		api.delete<void>(`/api/v1/projects/${id}/secrets/${encodeURIComponent(name)}`),
-	list: (fetchFn?: typeof fetch) => api.get<Project[]>("/api/v1/projects", fetchFn),
-	get: (id: string, fetchFn?: typeof fetch) => api.get<Project>(`/api/v1/projects/${id}`, fetchFn),
-	create: (body: CreateProjectRequest) => api.post<Project>("/api/v1/projects", body),
-	update: (id: string, body: UpdateProjectRequest) =>
-		api.put<Project>(`/api/v1/projects/${id}`, body),
-	delete: (id: string) => api.delete<void>(`/api/v1/projects/${id}`),
+		api.delete("/api/v1/projects/{id}/secrets/{name}", { path: { id, name } }),
+	list: (fetchFn?: typeof fetch) => api.get("/api/v1/projects", { fetch: fetchFn }),
+	get: (id: string, fetchFn?: typeof fetch) =>
+		api.get("/api/v1/projects/{id}", { path: { id }, fetch: fetchFn }),
+	create: (body: Schemas["CreateBody"]) => api.post("/api/v1/projects", { body }),
+	update: (id: string, body: Schemas["UpdateBody"]) =>
+		api.put("/api/v1/projects/{id}", { path: { id }, body }),
+	delete: (id: string) => api.delete("/api/v1/projects/{id}", { path: { id } }),
 	listContainers: (id: string, fetchFn?: typeof fetch) =>
-		api.get<Container[]>(`/api/v1/projects/${id}/containers`, fetchFn),
+		api.get("/api/v1/projects/{id}/containers", { path: { id }, fetch: fetchFn }),
 };

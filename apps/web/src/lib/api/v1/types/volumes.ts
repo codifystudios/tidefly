@@ -1,9 +1,3 @@
-// Mirrors: backend/internal/runtime/runtime.go
+import type { Schemas } from "#lib/api/typed.ts";
 
-export interface Volume {
-	name: string;
-	driver: string;
-	mountpath: string;
-	labels?: Record<string, string>;
-	created_at: string;
-}
+export type Volume = Schemas["Volume"];

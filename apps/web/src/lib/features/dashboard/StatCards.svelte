@@ -10,8 +10,8 @@ import {
 
 import type {
 	Container,
+	DashboardOverview,
 	Image as DockerImage,
-	Network as DockerNetwork,
 	Volume as DockerVolume,
 } from "#lib/api/v1/index.ts";
 import * as Tooltip from "#lib/components/ui/tooltip/index.js";
@@ -20,7 +20,7 @@ interface Props {
 	isPending: boolean;
 	containers: Container[];
 	images: DockerImage[];
-	networks: DockerNetwork[];
+	networks: NonNullable<DashboardOverview["networks"]>;
 	volumes: DockerVolume[];
 }
 

@@ -1,37 +1,15 @@
-import { api } from "#lib/api/index.ts";
-import type {
-	Service,
-	ServiceCreateRequest,
-	ServiceUpdateRequest,
-	ServiceView,
-} from "#lib/api/v1/types/manifest.js";
+import { api, type Schemas } from "#lib/api/typed.ts";
 
 export const servicesApi = {
-	list: (fetchFn?: typeof fetch) => api.get<ServiceView[]>("/api/v1/manifest", fetchFn),
+	list: (fetchFn?: typeof fetch) => api.get("/api/v1/manifest", { fetch: fetchFn }),
 	get: (id: string, fetchFn?: typeof fetch) =>
-		api.get<ServiceView>(`/api/v1/manifest/${id}`, fetchFn),
-	create: (body: ServiceCreateRequest, fetchFn?: typeof fetch) =>
-		api.post<{ service: Service; url?: string }>("/api/v1/manifest", body, fetchFn),
-	createFromTemplate: (
-		body: {
-			slug: string;
-			version: string;
-			fields: Record<string, string>;
-			project_id: string;
-			expose?: boolean;
-			domain?: string;
-		},
-		fetchFn?: typeof fetch
-	) =>
-		api.post<{ service: Service; url?: string; credentials?: Record<string, string> }>(
-			"/api/v1/manifest/from-template",
-			body,
-			fetchFn
-		),
-	update: (id: string, body: ServiceUpdateRequest, fetchFn?: typeof fetch) =>
-		api.patch<Service>(`/api/v1/manifest/${id}`, body, fetchFn),
-	delete: (id: string, fetchFn?: typeof fetch) =>
-		api.delete<void>(`/api/v1/manifest/${id}`, fetchFn),
-	redeploy: (id: string, image?: string, fetchFn?: typeof fetch) =>
-		api.post<{ service: Service }>(`/api/v1/manifest/${id}/redeploy`, { image }, fetchFn),
+		api.get("/api/v1/manifest/{id}", { path: { id }, fetch: fetchFn }),
+	create: (body: Schemas["DeployInput"]) => api.post("/api/v1/manifest", { body }),
+	createFromTemplate: (body: Schemas["CreateFromTemplateInputBody"]) =>
+		api.post("/api/v1/manifest/from-template", { body }),
+	update: (id: string, body: Schemas["ServiceUpdateInputBody"]) =>
+		api.patch("/api/v1/manifest/{id}", { path: { id }, body }),
+	delete: (id: string) => api.delete("/api/v1/manifest/{id}", { path: { id } }),
+	redeploy: (id: string, image?: string) =>
+		api.post("/api/v1/manifest/{id}/redeploy", { path: { id }, body: { image } }),
 };

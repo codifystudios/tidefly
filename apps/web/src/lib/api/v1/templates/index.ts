@@ -1,8 +1,7 @@
-import { api } from "#lib/api/index.ts";
-import type { ServiceTemplate, TemplateSummary } from "#lib/api/v1/types/templates.js";
+import { api } from "#lib/api/typed.ts";
 
 export const templatesApi = {
-	list: (fetchFn?: typeof fetch) => api.get<TemplateSummary[]>("/api/v1/templates", fetchFn),
+	list: (fetchFn?: typeof fetch) => api.get("/api/v1/templates", { fetch: fetchFn }),
 	get: (slug: string, fetchFn?: typeof fetch) =>
-		api.get<ServiceTemplate>(`/api/v1/templates/${slug}`, fetchFn),
+		api.get("/api/v1/templates/{slug}", { path: { slug }, fetch: fetchFn }),
 };

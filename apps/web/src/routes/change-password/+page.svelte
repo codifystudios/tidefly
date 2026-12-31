@@ -25,8 +25,7 @@ async function submit() {
 	loading = true;
 	try {
 		await api.post("/api/v1/auth/change-password", {
-			current_password: currentPassword,
-			new_password: newPassword,
+			body: { current_password: currentPassword, new_password: newPassword },
 		});
 		await auth.refresh();
 		toast.success("Password changed successfully");

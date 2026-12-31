@@ -52,7 +52,7 @@ $effect(() => {
 
 async function fetchContainers(volumeName: string) {
 	try {
-		usedBy[volumeName] = await volumesApi.containers(volumeName);
+		usedBy[volumeName] = (await volumesApi.containers(volumeName)) ?? [];
 	} catch {
 		// Unknown usage keeps the delete button locked.
 	}

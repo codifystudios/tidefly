@@ -1,23 +1,5 @@
-export interface Project {
-	id: string;
-	name: string;
-	description: string;
-	color: string;
-	network_name: string;
-	// The server of its services: not chosen yet, the plane if empty.
-	worker_id?: string | null;
-	created_at: string;
-	updated_at: string;
-}
+import type { Schemas } from "#lib/api/typed.ts";
 
-export interface CreateProjectRequest {
-	name: string;
-	description?: string;
-	color?: string;
-}
-
-export interface UpdateProjectRequest {
-	name?: string;
-	description?: string;
-	color?: string;
-}
+export type Project = Schemas["Project"];
+export type CreateProjectRequest = Schemas["CreateBody"];
+export type UpdateProjectRequest = Schemas["UpdateBody"];

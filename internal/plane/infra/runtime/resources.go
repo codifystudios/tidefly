@@ -7,11 +7,11 @@ type ResourceConfig struct {
 	CPUCores      float64 `json:"cpu_cores"`
 	MemoryMB      int64   `json:"memory_mb"`
 	MemorySwapMB  int64   `json:"memory_swap_mb"`
-	RestartPolicy string  `json:"restart_policy"`
+	RestartPolicy string  `json:"restart_policy" enum:"no,on-failure,always,unless-stopped"`
 	MaxRetries    int     `json:"max_retries,omitempty"`
 	// NEU:
 	Replicas       int                `json:"replicas,omitempty"`
-	DeployStrategy string             `json:"deploy_strategy,omitempty"`
+	DeployStrategy string             `json:"deploy_strategy,omitempty" enum:"rolling,recreate,blue-green"`
 	Autoscaling    *AutoscalingConfig `json:"autoscaling,omitempty"`
 }
 
@@ -19,8 +19,8 @@ type AutoscalingConfig struct {
 	Enabled bool    `json:"enabled"`
 	Min     int     `json:"min"`
 	Max     int     `json:"max"`
-	Metric  string  `json:"metric"` // cpu | memory | requests
-	Target  float64 `json:"target"` // percent
+	Metric  string  `json:"metric" enum:"cpu,memory,requests"` // cpu | memory | requests
+	Target  float64 `json:"target"`                            // percent
 }
 
 // UpdateResult gibt zurück was nach UpdateResources passiert ist

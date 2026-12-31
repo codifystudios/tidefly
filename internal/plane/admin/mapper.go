@@ -10,7 +10,7 @@ type UserResponse struct {
 	ID                  string          `json:"id"`
 	Email               string          `json:"email"`
 	Name                string          `json:"name"`
-	Role                models.UserRole `json:"role"`
+	Role                models.UserRole `json:"role" enum:"admin,member"`
 	Active              bool            `json:"active"`
 	ForcePasswordChange bool            `json:"force_password_change"`
 	CreatedAt           time.Time       `json:"created_at"`

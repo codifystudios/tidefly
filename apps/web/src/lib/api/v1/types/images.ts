@@ -1,8 +1,3 @@
-// Mirrors: backend/internal/runtime/runtime.go
+import type { Schemas } from "#lib/api/typed.ts";
 
-export interface Image {
-	id: string;
-	tags: string[];
-	size: number;
-	created: string;
-}
+export type Image = Schemas["Image"];

@@ -1,15 +1,3 @@
-// Mirrors: backend/internal/runtime/runtime.go
+import type { Schemas } from "#lib/api/typed.ts";
 
-export interface NetworkSubnet {
-	subnet: string;
-	gateway: string;
-}
-
-export interface Network {
-	id: string;
-	name: string;
-	driver: string;
-	scope: string;
-	ipam?: NetworkSubnet[];
-	labels?: Record<string, string>;
-}
+export type Network = Schemas["Network"];

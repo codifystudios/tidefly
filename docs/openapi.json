@@ -102,6 +102,11 @@
             "type": "integer"
           },
           "metric": {
+            "enum": [
+              "cpu",
+              "memory",
+              "requests"
+            ],
             "type": "string"
           },
           "min": {
@@ -379,6 +384,16 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "running",
+              "stopped",
+              "paused",
+              "exited",
+              "dead",
+              "restarting",
+              "created",
+              "unknown"
+            ],
             "type": "string"
           },
           "worker_id": {
@@ -536,6 +551,16 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "running",
+              "stopped",
+              "paused",
+              "exited",
+              "dead",
+              "restarting",
+              "created",
+              "unknown"
+            ],
             "type": "string"
           },
           "worker_id": {
@@ -907,6 +932,10 @@
             ]
           },
           "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
             "type": "string"
           }
         },
@@ -1454,6 +1483,12 @@
             ]
           },
           "provider": {
+            "enum": [
+              "github",
+              "gitlab",
+              "gitea",
+              "bitbucket"
+            ],
             "type": "string"
           },
           "updated_at": {
@@ -1768,6 +1803,12 @@
             "type": "integer"
           },
           "severity": {
+            "enum": [
+              "INFO",
+              "WARN",
+              "ERROR",
+              "FATAL"
+            ],
             "type": "string"
           },
           "updated_at": {
@@ -2295,6 +2336,11 @@
             "type": "number"
           },
           "deploy_strategy": {
+            "enum": [
+              "rolling",
+              "recreate",
+              "blue-green"
+            ],
             "type": "string"
           },
           "max_retries": {
@@ -2314,6 +2360,12 @@
             "type": "integer"
           },
           "restart_policy": {
+            "enum": [
+              "no",
+              "on-failure",
+              "always",
+              "unless-stopped"
+            ],
             "type": "string"
           }
         },
@@ -2634,6 +2686,13 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "deploying",
+              "running",
+              "stopped",
+              "restarting",
+              "failed"
+            ],
             "type": "string"
           },
           "template_slug": {
@@ -3920,6 +3979,10 @@
             ]
           },
           "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
             "type": "string"
           }
         },
@@ -4110,6 +4173,11 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "pending",
+              "success",
+              "failed"
+            ],
             "type": "string"
           },
           "webhook_id": {
@@ -4170,6 +4238,11 @@
             "type": "string"
           },
           "last_status": {
+            "enum": [
+              "pending",
+              "success",
+              "failed"
+            ],
             "type": "string"
           },
           "last_triggered_at": {
@@ -4202,6 +4275,11 @@
             "type": "integer"
           },
           "trigger_type": {
+            "enum": [
+              "redeploy",
+              "deploy",
+              "update_notify"
+            ],
             "type": "string"
           },
           "updated_at": {

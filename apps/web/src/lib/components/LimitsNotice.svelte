@@ -1,7 +1,7 @@
 <script lang="ts">
 import { TriangleAlert } from "@lucide/svelte";
 
-let { missing, subject }: { missing?: string[]; subject: string } = $props();
+let { missing, subject }: { missing?: string[] | null; subject: string } = $props();
 
 const names: Record<string, string> = { cpu: "CPU", memory: "memory" };
 const limits = $derived((missing ?? []).map((m) => names[m] ?? m).join(" and "));

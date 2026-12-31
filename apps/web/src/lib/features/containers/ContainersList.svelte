@@ -34,7 +34,7 @@ const actionMutation = createMutation(() => ({
 		action: Action;
 		serviceId?: string;
 		worker?: string;
-	}): Promise<{ status: ContainerStatus }> => {
+	}): Promise<unknown> => {
 		if (action === "start") {
 			const result = await containersApi.start(id, worker);
 			await new Promise((r) => setTimeout(r, 1500));
@@ -51,7 +51,7 @@ const actionMutation = createMutation(() => ({
 			return result;
 		}
 		if (serviceId) await servicesApi.delete(serviceId);
-		return { status: "exited" };
+		return undefined;
 	},
 	onSuccess: (_result, { id, action }) => {
 		if (action === "delete") {

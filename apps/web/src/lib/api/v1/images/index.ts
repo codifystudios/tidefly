@@ -1,11 +1,8 @@
-import { api } from "#lib/api/index.ts";
-import type { Image } from "#lib/api/v1/types/images.js";
+import { api } from "#lib/api/typed.ts";
 
 export const imagesApi = {
-	list: (fetchFn?: typeof fetch) => api.get<Image[]>("/api/v1/images", fetchFn),
-	get: (id: string, fetchFn?: typeof fetch) => api.get<Image>(`/api/v1/images/${id}`, fetchFn),
-	containers: (id: string) =>
-		api.get<{ id: string; name: string }[]>(`/api/v1/images/${encodeURIComponent(id)}/containers`),
-	delete: (id: string, force = false, fetchFn?: typeof fetch) =>
-		api.delete<void>(`/api/v1/images/${id}?force=${force}`, fetchFn),
+	list: (fetchFn?: typeof fetch) => api.get("/api/v1/images", { fetch: fetchFn }),
+	containers: (id: string) => api.get("/api/v1/images/{id}/containers", { path: { id } }),
+	delete: (id: string, force = false) =>
+		api.delete("/api/v1/images/{id}", { path: { id }, query: { force } }),
 };

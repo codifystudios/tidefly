@@ -26,7 +26,7 @@ let triggerEl = $state<HTMLButtonElement | null>(null);
 let pos = $state({ top: 0, left: 0 });
 
 $effect(() => {
-	selected = new Set(integration.project_ids);
+	selected = new Set(shared);
 });
 
 function openDropdown() {
@@ -67,16 +67,18 @@ function toggle(id: string) {
 	selected = next;
 }
 
+const shared = $derived(integration.project_ids ?? []);
+
 function cancel() {
-	selected = new Set(integration.project_ids);
+	selected = new Set(shared);
 	open = false;
 }
 
 const isDirty = $derived(
-	JSON.stringify([...selected].sort()) !== JSON.stringify([...integration.project_ids].sort())
+	JSON.stringify([...selected].sort()) !== JSON.stringify([...shared].sort())
 );
 
-const sharedCount = $derived(integration.project_ids.length);
+const sharedCount = $derived(shared.length);
 </script>
 
 <div data-git-share>

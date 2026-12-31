@@ -35,7 +35,7 @@ type Container struct {
 	ID       string            `json:"id"`
 	Name     string            `json:"name"`
 	Image    string            `json:"image"`
-	Status   ContainerStatus   `json:"status"`
+	Status   ContainerStatus   `json:"status" enum:"running,stopped,paused,exited,dead,restarting,created,unknown"`
 	State    string            `json:"state"`
 	Created  time.Time         `json:"created"`
 	Ports    []Port            `json:"ports"`
