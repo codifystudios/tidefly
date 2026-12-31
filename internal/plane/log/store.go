@@ -28,6 +28,8 @@ type auditLogQuery struct {
 	Offset int
 	UserID string
 	Action string
+	// Success is "true", "false" or empty for both.
+	Success string
 }
 
 type pagedAppLogs struct {
@@ -41,37 +43,46 @@ type pagedAuditLogs struct {
 }
 
 func (s *Store) listAppLogs(q appLogQuery) (pagedAppLogs, error) {
-	query := s.db.Model(&models.AppLog{}).Order("created_at DESC").Limit(q.Limit).Offset(q.Offset)
+	query := s.db.Model(&models.AppLog{})
 	if q.Level != "" {
 		query = query.Where("level = ?", q.Level)
 	}
 	if q.Component != "" {
 		query = query.Where("component = ?", q.Component)
 	}
-	var logs []models.AppLog
-	if err := query.Find(&logs).Error; err != nil {
+	var out pagedAppLogs
+	if err := page(query, q.Limit, q.Offset, &out.Logs, &out.Total); err != nil {
 		return pagedAppLogs{}, fmt.Errorf("list app logs: %w", err)
 	}
-	var total int64
-	s.db.Model(&models.AppLog{}).Count(&total)
-	return pagedAppLogs{Logs: logs, Total: total}, nil
+	return out, nil
 }
 
 func (s *Store) listAuditLogs(q auditLogQuery) (pagedAuditLogs, error) {
-	query := s.db.Model(&models.AuditLog{}).Order("created_at DESC").Limit(q.Limit).Offset(q.Offset)
+	query := s.db.Model(&models.AuditLog{})
 	if q.UserID != "" {
 		query = query.Where("user_id = ?", q.UserID)
 	}
 	if q.Action != "" {
 		query = query.Where("action = ?", q.Action)
 	}
-	var logs []models.AuditLog
-	if err := query.Find(&logs).Error; err != nil {
+	if q.Success != "" {
+		query = query.Where("success = ?", q.Success == "true")
+	}
+	var out pagedAuditLogs
+	if err := page(query, q.Limit, q.Offset, &out.Logs, &out.Total); err != nil {
 		return pagedAuditLogs{}, fmt.Errorf("list audit logs: %w", err)
 	}
-	var total int64
-	s.db.Model(&models.AuditLog{}).Count(&total)
-	return pagedAuditLogs{Logs: logs, Total: total}, nil
+	return out, nil
+}
+
+// page counts all rows the query matches and reads the newest ones of a page.
+func page(query *gorm.DB, limit, offset int, rows any, total *int64) error {
+	// A new session keeps the count from changing the query it is read with.
+	query = query.Session(&gorm.Session{})
+	if err := query.Count(total).Error; err != nil {
+		return err
+	}
+	return query.Order("created_at DESC").Limit(limit).Offset(offset).Find(rows).Error
 }
 
 func (s *Store) latestAppLogID() uint {
