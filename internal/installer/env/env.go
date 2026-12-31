@@ -6,7 +6,7 @@ import (
 )
 
 // PlaneDir returns the directory where tidefly-plane config lives.
-// Matches TIDEFLY_DIR in install.sh (default: /etc/tidefly-plane)
+// TIDEFLY_DIR overrides it.
 func PlaneDir() string {
 	if p := os.Getenv("TIDEFLY_DIR"); p != "" {
 		return p

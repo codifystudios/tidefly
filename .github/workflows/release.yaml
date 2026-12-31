@@ -40,7 +40,7 @@ jobs:
           - name: plane
             file: deploy/plane.Dockerfile
             images: ghcr.io/codifystudios/tidefly-plane
-            platforms: linux/amd64
+            platforms: linux/amd64,linux/arm64
           - name: agent
             file: deploy/agent.Dockerfile
             images: ghcr.io/codifystudios/tidefly-agent
@@ -105,11 +105,12 @@ jobs:
           TAG: ${{ github.ref_name }}
           CGO_ENABLED: 0
           GOOS: linux
-          GOARCH: amd64
         run: |
           pkg=github.com/codifystudios/tidefly/internal/plane/platform/version
-          go build -trimpath -ldflags="-s -w -X $pkg.Version=$TAG -X $pkg.Commit=$GITHUB_SHA -X $pkg.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o dist/tidefly-plane-linux-amd64 ./cmd/tidefly-plane
-          go build -trimpath -ldflags="-s -w" -o dist/tidefly-tui-linux-amd64 ./cmd/tidefly-installer
+          for arch in amd64 arm64; do
+            GOARCH=$arch go build -trimpath -ldflags="-s -w -X $pkg.Version=$TAG -X $pkg.Commit=$GITHUB_SHA -X $pkg.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o dist/tidefly-plane-linux-$arch ./cmd/tidefly-plane
+            GOARCH=$arch go build -trimpath -ldflags="-s -w" -o dist/tidefly-installer-linux-$arch ./cmd/tidefly-installer
+          done
           cd dist && sha256sum -- * > checksums.txt
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

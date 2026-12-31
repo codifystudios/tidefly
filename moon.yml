@@ -30,7 +30,7 @@ tasks:
       runInCI: false
 
   setup:
-    command: 'go run ./cmd/tidefly-installer'
+    command: 'go run ./cmd/tidefly-installer --dev'
     options:
       cache: false
       interactive: true
@@ -56,7 +56,7 @@ tasks:
       pkg=github.com/codifystudios/tidefly/internal/plane/platform/version
       CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X $pkg.Version=$ver" -o bin/tidefly-plane ./cmd/tidefly-plane
       CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$ver" -o bin/tidefly-agent ./cmd/tidefly-agent
-      CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/tidefly-tui ./cmd/tidefly-installer
+      CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/tidefly-installer ./cmd/tidefly-installer
     inputs:
       - '@group(backend)'
     outputs:

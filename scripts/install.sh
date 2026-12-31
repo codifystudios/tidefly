@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="codifystudios/tidefly"
-BINARY="tidefly-tui"
+BINARY="tidefly-installer"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -28,7 +28,6 @@ detect_arch() {
     case "$arch" in
         x86_64)  echo "amd64" ;;
         aarch64) echo "arm64" ;;
-        armv7l)  echo "arm" ;;
         *)
             log_error "Unsupported architecture: $arch"
             exit 1
@@ -42,7 +41,6 @@ detect_os() {
     os=$(uname -s | tr '[:upper:]' '[:lower:]')
     case "$os" in
         linux)  echo "linux" ;;
-        darwin) echo "darwin" ;;
         *)
             log_error "Unsupported OS: $os"
             exit 1
@@ -110,11 +108,11 @@ main() {
         exit 1
     fi
 
-    local url="https://github.com/${REPO}/releases/download/${version}/tidefly-tui-${os}-${arch}"
+    local url="https://github.com/${REPO}/releases/download/${version}/tidefly-installer-${os}-${arch}"
     local tmp
     tmp=$(mktemp)
 
-    log_info "Installing Tidefly TUI ${version} (${os}/${arch})..."
+    log_info "Installing the Tidefly installer ${version} (${os}/${arch})..."
     log_info "Downloading from ${url}..."
 
     if ! curl -fsSL "$url" -o "$tmp"; then
@@ -133,7 +131,7 @@ main() {
     fi
 
     echo ""
-    echo -e "${GREEN}  → tidefly-tui${RESET}"
+    echo -e "${GREEN}  → tidefly-installer${RESET}"
     echo ""
 }
 
