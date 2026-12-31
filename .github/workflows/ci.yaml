@@ -88,7 +88,7 @@ jobs:
       - name: Workflow security
         run: pipx run zizmor==1.33.1 --offline --min-severity medium .github
       - name: Shell scripts
-        run: shellcheck --severity=warning $(git ls-files '*.sh')
+        run: git ls-files -z "*.sh" | xargs -0 shellcheck --severity=warning
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
         with:
