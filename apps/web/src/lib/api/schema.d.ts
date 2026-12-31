@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/admin/domain-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the base domain */
+        post: operations["admin-domain-check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings": {
         parameters: {
             query?: never;
@@ -1466,6 +1483,26 @@ export interface components {
             readonly $schema?: string;
             message: string;
         };
+        CheckDomainInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CheckDomainInputBody.json
+             */
+            readonly $schema?: string;
+            domain: string;
+        };
+        CheckDomainOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CheckDomainOutputBody.json
+             */
+            readonly $schema?: string;
+            addresses: string[] | null;
+            expected: string[] | null;
+            ok: boolean;
+        };
         ComponentVersion: {
             changelog: string;
             current: string;
@@ -2840,6 +2877,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "admin-domain-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckDomainInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckDomainOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "admin-settings-get": {
         parameters: {
             query?: never;

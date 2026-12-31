@@ -29,6 +29,10 @@ const settings = $derived(settingsQuery.data ?? null);
 
 let instanceName = $state("");
 let traefikBaseDomain = $state("");
+const domainCheck = createMutation(() => ({
+	mutationFn: (domain: string) => adminApi.checkDomain(domain),
+	onError: (e: Error) => toast.error(e.message),
+}));
 let apiDocsEnabled = $state(false);
 let traefikDashboardEnabled = $state(false);
 
@@ -44,7 +48,7 @@ $effect(() => {
 function save() {
 	updateMutation.mutate({
 		instance_name: instanceName,
-		traefik_base_domain: traefikBaseDomain,
+		traefik_base_domain: traefikBaseDomain.trim(),
 	});
 }
 
@@ -95,10 +99,10 @@ function saveTraefikDashboard() {
 		<div class="px-5 py-4 flex items-center gap-3">
 			<GlobeIcon class="size-4 text-muted-foreground" />
 			<div>
-				<h2 class="text-sm font-semibold">Proxy Domain</h2>
+				<h2 class="text-sm font-semibold">Service Domain</h2>
 				<p class="text-xs text-muted-foreground mt-0.5">
-					Base domain for this Control Plane — deployed services get subdomains like
-					<span class="font-mono">myapp.yourdomain.com</span>
+					Services get names under this domain, like
+					<span class="font-mono">myapp.apps.example.com</span>
 				</p>
 			</div>
 		</div>
@@ -109,21 +113,31 @@ function saveTraefikDashboard() {
 					<Label for="base-domain">Base Domain</Label>
 					<Input id="base-domain" bind:value={traefikBaseDomain} placeholder="apps.example.com" />
 					<p class="text-xs text-muted-foreground">
-						Point a wildcard DNS record
-						<span class="font-mono">*.apps.example.com → server IP</span> before changing this. This
-						only affects the Control Plane — Worker nodes manage their own routing.
+						Create one wildcard DNS record
+						<span class="font-mono">*.apps.example.com → server IP</span> at your DNS provider.
+						Empty keeps the domain of the installation. The dashboard stays where it is.
 					</p>
 				</div>
-
-				<div
-					class="rounded-lg bg-muted/50 border px-4 py-3 text-xs text-muted-foreground space-y-1"
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={!traefikBaseDomain || domainCheck.isPending}
+					onclick={() => domainCheck.mutate(traefikBaseDomain)}
 				>
-					<p class="font-medium text-foreground">⚠ This is the Control Plane domain only</p>
-					<p>
-						Services deployed on Worker nodes use the Worker's own domain configuration. Changes
-						here only affect services on this machine.
+					Check DNS
+				</Button>
+				{#if domainCheck.data && domainCheck.variables === traefikBaseDomain}
+					<p class="text-xs {domainCheck.data.ok ? 'text-emerald-400' : 'text-yellow-400'}">
+						{#if domainCheck.data.ok}
+							Names under the domain point to {domainCheck.data.addresses?.join(", ")}.
+						{:else if domainCheck.data.addresses?.length}
+							Names point to {domainCheck.data.addresses.join(", ")}, the dashboard to
+							{domainCheck.data.expected?.join(", ")}.
+						{:else}
+							Names under the domain do not resolve yet.
+						{/if}
 					</p>
-				</div>
+				{/if}
 			</div>
 
 			<div class="px-5 py-3.5 flex justify-end">

@@ -18,5 +18,6 @@ func (h *Handler) RegisterRoutes(api huma.API, adminMw huma.Middlewares) {
 	// ── Settings ──────────────────────────────────────────────────────────────
 	huma.Register(api, httpx.Op("admin-settings-get", "GET", httpx.V1+"/admin/settings", "Get settings", "Admin", adminMw...), h.getSettings)
 	huma.Register(api, httpx.Op("admin-settings-update", "PATCH", httpx.V1+"/admin/settings", "Update settings", "Admin", adminMw...), h.updateSettings)
+	huma.Register(api, httpx.Op("admin-domain-check", "POST", httpx.V1+"/admin/domain-check", "Check the base domain", "Admin", adminMw...), h.checkDomain)
 	huma.Register(api, httpx.Op("admin-settings-test", "POST", httpx.V1+"/admin/settings/test/{channel}", "Test notification channel", "Admin", adminMw...), h.testNotification)
 }

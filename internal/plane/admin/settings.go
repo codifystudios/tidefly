@@ -2,7 +2,13 @@ package admin
 
 import (
 	"context"
+	"net"
+	"slices"
+	"time"
 
+	"github.com/google/uuid"
+
+	"github.com/codifystudios/tidefly/internal/plane/hosts"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/danielgtaylor/huma/v2"
@@ -49,6 +55,9 @@ type updateSettingsOutput struct {
 }
 
 func (h *Handler) updateSettings(ctx context.Context, input *updateSettingsInput) (*updateSettingsOutput, error) {
+	if d := input.Body.TraefikBaseDomain; d != nil && *d != "" && !hosts.Valid(*d) {
+		return nil, huma.Error400BadRequest("the base domain is not a host name")
+	}
 	s, err := h.settings.Update(SettingsUpdateInput{
 		InstanceName:                 input.Body.InstanceName,
 		InstanceURL:                  input.Body.InstanceURL,
@@ -89,4 +98,53 @@ func (h *Handler) testNotification(ctx context.Context, input *testNotificationI
 		return nil, huma.Error400BadRequest(err.Error())
 	}
 	return nil, nil
+}
+
+// ── Domain check ──────────────────────────────────────────────────────────────
+
+type checkDomainInput struct {
+	Body struct {
+		Domain string `json:"domain" minLength:"1" maxLength:"200"`
+	}
+}
+
+type checkDomainOutput struct {
+	Body struct {
+		// Addresses are what a name under the domain resolves to.
+		Addresses []string `json:"addresses"`
+		// Expected are the addresses of the dashboard, if it has a domain.
+		Expected []string `json:"expected"`
+		// Ok says that names under the domain point to this server, as far as
+		// that can be told.
+		Ok bool `json:"ok"`
+	}
+}
+
+// checkDomain resolves a name under the domain that nobody can have entered, so
+// that only a wildcard record answers.
+func (h *Handler) checkDomain(ctx context.Context, input *checkDomainInput) (*checkDomainOutput, error) {
+	if !hosts.Valid(input.Body.Domain) {
+		return nil, huma.Error400BadRequest("not a host name")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	out := &checkDomainOutput{}
+	out.Body.Addresses = resolve(ctx, "tidefly-check-"+uuid.NewString()[:8]+"."+input.Body.Domain)
+	out.Body.Expected = []string{}
+	if h.baseDomain != "" {
+		out.Body.Expected = resolve(ctx, "dashboard."+h.baseDomain)
+	}
+	out.Body.Ok = len(out.Body.Addresses) > 0 && (len(out.Body.Expected) == 0 ||
+		slices.ContainsFunc(out.Body.Addresses, func(a string) bool {
+			return slices.Contains(out.Body.Expected, a)
+		}))
+	return out, nil
+}
+
+func resolve(ctx context.Context, name string) []string {
+	addresses, err := net.DefaultResolver.LookupHost(ctx, name)
+	if err != nil {
+		return []string{}
+	}
+	return addresses
 }
