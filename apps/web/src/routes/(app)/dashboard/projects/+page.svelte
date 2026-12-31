@@ -5,6 +5,7 @@ import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-qu
 import { projectsApi } from "#lib/api/index.ts";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { projectKeys } from "#lib/features/projects/queries.ts";
 import { dashboardQueries } from "#lib/queries/dashboard.js";
 
@@ -47,9 +48,13 @@ function formatDate(iso: string) {
 <div class="space-y-4">
 	<div class="flex items-center justify-between">
 		<h1 class="text-sm">{projects.length} projects</h1>
-		<a href="/dashboard/projects/new">
-			<Button size="sm" variant="outline"><PlusIcon class="size-3.5 mr-1.5" /> New Project</Button>
-		</a>
+		{#if auth.isAdmin}
+			<a href="/dashboard/projects/new">
+				<Button size="sm" variant="outline">
+					<PlusIcon class="size-3.5 mr-1.5" /> New Project
+				</Button>
+			</a>
+		{/if}
 	</div>
 
 	{#if dashboardQuery.isPending}
@@ -77,11 +82,15 @@ function formatDate(iso: string) {
 			</div>
 			<p class="text-sm font-medium mb-1">No projects yet</p>
 			<p class="text-xs text-muted-foreground mb-4">
-				Create a project to group containers with a shared network
+				{auth.isAdmin
+					? "Create a project to group containers with a shared network"
+					: "An administrator can add you to a project."}
 			</p>
-			<a href="/dashboard/projects/new">
-				<Button size="sm"><PlusIcon class="size-3.5 mr-1.5" /> New Project</Button>
-			</a>
+			{#if auth.isAdmin}
+				<a href="/dashboard/projects/new">
+					<Button size="sm"><PlusIcon class="size-3.5 mr-1.5" /> New Project</Button>
+				</a>
+			{/if}
 		</div>
 	{:else}
 		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -94,22 +103,24 @@ function formatDate(iso: string) {
 							<div class="size-3 rounded-full shrink-0" style="background: {p.color}"></div>
 							<h3 class="font-medium text-sm">{p.name}</h3>
 						</div>
-						<div
-							class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
-						>
-							<Button
-								variant="ghost"
-								size="icon"
-								class="size-6 text-destructive hover:text-destructive"
-								disabled={deleteMutation.isPending && deleteMutation.variables === p.id}
-								onclick={(e) => {
-									e.preventDefault();
-									promptDelete(p.id, p.name);
-								}}
+						{#if auth.isAdmin}
+							<div
+								class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
 							>
-								<Trash2Icon class="size-3" />
-							</Button>
-						</div>
+								<Button
+									variant="ghost"
+									size="icon"
+									class="size-6 text-destructive hover:text-destructive"
+									disabled={deleteMutation.isPending && deleteMutation.variables === p.id}
+									onclick={(e) => {
+										e.preventDefault();
+										promptDelete(p.id, p.name);
+									}}
+								>
+									<Trash2Icon class="size-3" />
+								</Button>
+							</div>
+						{/if}
 					</div>
 
 					{#if p.description}

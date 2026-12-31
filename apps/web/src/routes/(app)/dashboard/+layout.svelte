@@ -1,5 +1,6 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
+import { page } from "$app/state";
 import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UserIcon } from "@lucide/svelte";
 import { createQuery, QueryClientProvider } from "@tanstack/svelte-query";
 import type { Snippet } from "svelte";
@@ -12,6 +13,7 @@ import * as Breadcrumb from "#lib/components/ui/breadcrumb/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
 import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
 import * as Sidebar from "#lib/components/ui/sidebar/index.js";
+import { isAdminPage } from "#lib/features/auth/access.ts";
 import { auth } from "#lib/features/auth/auth.svelte.ts";
 import LoadingScreen from "#lib/features/dashboard/LoadingScreen.svelte";
 import { systemStore } from "#lib/features/dashboard/system.svelte.ts";
@@ -41,6 +43,12 @@ const dashboardQuery = createQuery(() => ({
 }));
 
 const showLoading = $derived(!dashboardQuery.data);
+// Taken from the response, auth.user follows it only after an effect.
+const isAdmin = $derived(dashboardQuery.data?.user?.role === "admin");
+const denied = $derived(!showLoading && !isAdmin && isAdminPage(page.url.pathname));
+$effect(() => {
+	if (denied) void goto("/dashboard", { replaceState: true });
+});
 
 setContext("dashboard", {
 	get data() {
@@ -122,7 +130,9 @@ function getUserInitials(user: User | null | undefined) {
 						</Breadcrumb.List>
 					</Breadcrumb.Root>
 					<div class="ml-auto flex items-center gap-2">
-						<NotificationBell />
+						{#if isAdmin}
+							<NotificationBell />
+						{/if}
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
@@ -172,7 +182,9 @@ function getUserInitials(user: User | null | undefined) {
 					</div>
 				</header>
 				<main class="p-6">
-					{@render children()}
+					{#if !denied}
+						{@render children()}
+					{/if}
 				</main>
 			</Sidebar.Inset>
 		</Sidebar.Provider>

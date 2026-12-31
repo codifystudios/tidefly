@@ -245,7 +245,7 @@ function isActive(href: string) {
 
 	<Sidebar.Footer>
 		<div class="px-2 py-2">
-			{#if updateStore.hasUpdate}
+			{#if updateStore.hasUpdate && isAdmin}
 				<button
 					onclick={() => (updateDialogOpen = true)}
 					class="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg bg-primary/10 hover:bg-primary/20 border border-primary/25 transition-all group text-left"

@@ -2,6 +2,7 @@
 import { CheckIcon, Loader, PencilIcon, Trash2Icon, XIcon } from "@lucide/svelte";
 
 import { Button } from "#lib/components/ui/button/index.js";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 
 const COLORS = [
 	"#6366f1",
@@ -113,19 +114,21 @@ let {
 					{/if}
 				</div>
 			</div>
-			<div class="flex items-center gap-2">
-				<Button variant="outline" size="sm" onclick={onStartEdit}>
-					<PencilIcon class="size-3 mr-1.5" /> Edit
-				</Button>
-				<Button variant="destructive" size="sm" disabled={deleting} onclick={onDeleteClick}>
-					{#if deleting}
-						<Loader class="size-3 mr-1.5 animate-spin" />
-					{:else}
-						<Trash2Icon class="size-3 mr-1.5" />
-					{/if}
-					Delete
-				</Button>
-			</div>
+			{#if auth.isAdmin}
+				<div class="flex items-center gap-2">
+					<Button variant="outline" size="sm" onclick={onStartEdit}>
+						<PencilIcon class="size-3 mr-1.5" /> Edit
+					</Button>
+					<Button variant="destructive" size="sm" disabled={deleting} onclick={onDeleteClick}>
+						{#if deleting}
+							<Loader class="size-3 mr-1.5 animate-spin" />
+						{:else}
+							<Trash2Icon class="size-3 mr-1.5" />
+						{/if}
+						Delete
+					</Button>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>

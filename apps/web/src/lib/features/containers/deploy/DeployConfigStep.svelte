@@ -50,7 +50,11 @@ const visibleProjects = $derived(
 		{:else if visibleProjects.length === 0}
 			<p class="text-sm text-muted-foreground">
 				No projects.
-				<a href="/dashboard/projects/new" class="text-primary hover:underline">Create one →</a>
+				{#if isAdmin}
+					<a href="/dashboard/projects/new" class="text-primary hover:underline">Create one →</a>
+				{:else}
+					An administrator can add you to one.
+				{/if}
 			</p>
 		{:else}
 			<div class="space-y-2">
