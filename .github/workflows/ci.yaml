@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # A release runs all of this before it publishes anything.
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,8 +16,46 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A pull request that only changes texts skips the jobs that build and test.
+  changes:
+    name: Changes
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          code=true
+          if [ -n "$PR" ]; then
+            files=$(gh api --paginate "repos/$REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, .previous_filename // empty')
+            grep -qvE '\.md$|^\.github/(ISSUE_TEMPLATE/|assets/)|^LICENSE$' <<<"$files" || code=false
+          fi
+          echo "code=$code" >>"$GITHUB_OUTPUT"
+
+  dependencies:
+    name: New dependencies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
   lint:
     name: Lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -45,6 +85,8 @@ jobs:
         run: go run ./cmd/tidefly-openapi -check
       - name: Workflows
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Workflow security
+        run: pipx run zizmor==1.33.1 --offline --min-severity medium .github
       - name: Shell scripts
         run: shellcheck --severity=warning $(git ls-files '*.sh')
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -57,6 +99,8 @@ jobs:
 
   backend:
     name: Backend
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # Codecov takes the upload from GitHub's identity token, without a stored secret.
     permissions:
       contents: read
@@ -117,6 +161,8 @@ jobs:
   # privileged container, Docker itself is the one of the runner.
   runtimes:
     name: Runtime ${{ matrix.target }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -169,6 +215,8 @@ jobs:
   # A release builds the images, this tells before that they still can.
   images:
     name: Image ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -189,6 +237,8 @@ jobs:
 
   web:
     name: Web
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -203,3 +253,17 @@ jobs:
       - run: pnpm --filter web run lint
       - run: pnpm --filter web run check
       - run: pnpm --filter web run build
+
+  # The one check the main branch has to require: it fails if any job did.
+  result:
+    name: CI
+    if: always()
+    needs: [changes, dependencies, lint, backend, runtimes, images, web]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          ! grep -qE 'failure|cancelled' <<<"$RESULTS"

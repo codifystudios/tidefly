@@ -5,6 +5,9 @@ updates:
     labels: [dependencies]
     schedule:
       interval: weekly
+    # A release that is a few days old has had time to be found out.
+    cooldown:
+      default-days: 7
     groups:
       go-minor-patch:
         update-types: [minor, patch]
@@ -17,6 +20,9 @@ updates:
     labels: [dependencies]
     schedule:
       interval: weekly
+    # A release that is a few days old has had time to be found out.
+    cooldown:
+      default-days: 7
     groups:
       minor-patch:
         update-types: [minor, patch]
@@ -26,6 +32,9 @@ updates:
     labels: [dependencies]
     schedule:
       interval: weekly
+    # A release that is a few days old has had time to be found out.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
@@ -35,3 +44,6 @@ updates:
     labels: [dependencies]
     schedule:
       interval: weekly
+    # A release that is a few days old has had time to be found out.
+    cooldown:
+      default-days: 7
