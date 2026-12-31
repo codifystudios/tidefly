@@ -1,23 +1,5 @@
 <script lang="ts">
-import {
-	ActivityIcon,
-	CalendarIcon,
-	ChevronRightIcon,
-	CircleIcon,
-	DatabaseIcon,
-	FileCodeIcon,
-	FileImageIcon,
-	FolderPenIcon,
-	HardDriveIcon,
-	LayersIcon,
-	LoaderCircle,
-	NetworkIcon,
-	PlayIcon,
-	RotateCcwIcon,
-	SearchIcon,
-	SquareIcon,
-	Trash2Icon,
-} from "@lucide/svelte";
+import { DatabaseIcon, FileCodeIcon, LayersIcon, SearchIcon } from "@lucide/svelte";
 import { createMutation, useQueryClient } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
 
@@ -25,11 +7,13 @@ import { containersApi } from "#lib/api/v1/containers/index.js";
 import { servicesApi } from "#lib/api/v1/manifest/index.ts";
 import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
 import type { Container, ContainerStatus } from "#lib/api/v1/types/index.ts";
-import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
-import { Badge } from "#lib/components/ui/badge/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
 import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { wsStore } from "#lib/stores/ws.svelte.ts";
+
+import ContainerCards from "./list/ContainerCards.svelte";
+import ContainerTable from "./list/ContainerTable.svelte";
+import type { Action } from "./list/types.ts";
 
 const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
 const queryClient = useQueryClient();
@@ -46,7 +30,7 @@ const actionMutation = createMutation(() => ({
 		serviceId,
 	}: {
 		id: string;
-		action: "start" | "stop" | "restart" | "delete";
+		action: Action;
 		serviceId?: string;
 	}): Promise<{ status: ContainerStatus }> => {
 		if (action === "start") {
@@ -84,47 +68,13 @@ type Filter = "all" | "running" | "stopped";
 let filter = $state<Filter>("all");
 let globalFilter = $state("");
 
-const statusDot: Record<ContainerStatus, string> = {
-	running: "#22c55e",
-	stopped: "#6b7280",
-	exited: "#6b7280",
-	dead: "#ef4444",
-	paused: "#f59e0b",
-	restarting: "#3b82f6",
-	created: "#3b82f6",
-	unknown: "#6b7280",
-};
-
-const statusColor: Record<ContainerStatus, string> = {
-	running: "text-green-500",
-	stopped: "text-muted-foreground",
-	exited: "text-muted-foreground",
-	dead: "text-red-500",
-	paused: "text-yellow-500",
-	restarting: "text-blue-400",
-	created: "text-blue-500",
-	unknown: "text-muted-foreground",
-};
-
-function formatDate(iso: string) {
-	return new Date(iso).toLocaleDateString("de-DE", {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-	});
-}
-
-function doAction(id: string, action: "start" | "stop" | "restart" | "delete", serviceId?: string) {
+function doAction(id: string, action: Action, serviceId?: string) {
 	actionMutation.mutate({ id, action, serviceId });
 }
 
-function isPending(id: string) {
-	return actionMutation.isPending && actionMutation.variables?.id === id;
-}
-
 function pendingAction(id: string) {
-	if (!isPending(id)) return null;
-	return actionMutation.variables?.action ?? null;
+	if (!actionMutation.isPending || actionMutation.variables?.id !== id) return null;
+	return actionMutation.variables.action;
 }
 
 const allContainers = $derived(
@@ -264,358 +214,8 @@ const runningCount = $derived(allContainers.filter((c) => c.status === "running"
 					</div>
 				</div>
 			{:else}
-				<!-- Desktop -->
-				<div class="hidden md:block">
-					<div
-						class="grid grid-cols-[2rem_minmax(0,14rem)_10rem_minmax(0,1fr)_minmax(0,1fr)_7rem_9rem] px-4 py-2.5 border-b gap-6 items-center"
-					>
-						<div></div>
-						<div class="text-xs font-medium text-muted-foreground flex items-center gap-1">
-							<FolderPenIcon class="size-3" /> Name
-						</div>
-						<div class="text-xs font-medium text-muted-foreground flex items-center gap-1">
-							<FileImageIcon class="size-3" /> Image
-						</div>
-						<div class="text-xs font-medium text-muted-foreground flex items-center gap-1">
-							<HardDriveIcon class="size-3" /> Volumes
-						</div>
-						<div class="text-xs font-medium text-muted-foreground flex items-center gap-1">
-							<NetworkIcon class="size-3" /> Networks
-						</div>
-						<div class="text-xs font-medium text-muted-foreground flex items-center gap-1">
-							<CalendarIcon class="size-3" /> Created
-						</div>
-						<div class="text-xs font-medium text-muted-foreground flex items-center gap-1">
-							<ActivityIcon class="size-3" /> Actions
-						</div>
-					</div>
-
-					{#each filteredData as c (c.id)}
-						<div
-							class="grid grid-cols-[2rem_minmax(0,14rem)_10rem_minmax(0,1fr)_minmax(0,1fr)_7rem_9rem] px-4 py-3 border-b last:border-0 hover:bg-muted/30 transition-colors gap-6 items-center"
-						>
-							<div class="flex items-center justify-center">
-								{#if isPending(c.id)}
-									<LoaderCircle class="size-3 animate-spin text-muted-foreground" />
-								{:else}
-									<CircleIcon class="size-2 fill-current" style="color: {statusDot[c.status]}" />
-								{/if}
-							</div>
-
-							<div class="min-w-0">
-								<a
-									href="/dashboard/containers/{c.id}"
-									class="text-sm font-medium hover:underline block truncate"
-								>
-									{c.name}
-								</a>
-								{#if isPending(c.id)}
-									<span class="text-xs text-muted-foreground">
-										{#if pendingAction(c.id) === "stop"}
-											Stopping…
-										{:else if pendingAction(c.id) === "restart"}
-											Restarting…
-										{:else if pendingAction(c.id) === "start"}
-											Starting…
-										{:else}
-											Working…
-										{/if}
-									</span>
-								{:else if (c.ports ?? []).length > 0}
-									<div class="flex gap-1 mt-0.5 flex-wrap">
-										{#each (c.ports ?? []).slice(0, 2) as p}
-											{#if p.host_port}
-												<span class="text-xs text-muted-foreground">
-													{p.host_port}:{p.container_port}
-												</span>
-											{/if}
-										{/each}
-									</div>
-								{:else}
-									<span class="text-xs capitalize {statusColor[c.status]}">{c.status}</span>
-								{/if}
-							</div>
-
-							<div>
-								<Badge
-									variant="outline"
-									class="text-xs font-normal rounded-sm border-green-500/30 text-green-500 bg-green-500/10 max-w-full truncate"
-								>
-									{c.image}
-								</Badge>
-							</div>
-
-							<div class="flex flex-wrap gap-1 min-w-0">
-								{#if c.mounts && c.mounts.length > 0}
-									{#each c.mounts.slice(0, 2) as m}
-										<a
-											href="/dashboard/volumes?q={encodeURIComponent(m.source)}"
-											onclick={(e) => e.stopPropagation()}
-											class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 transition-colors border border-amber-500/20 max-w-full truncate"
-										>
-											<HardDriveIcon class="size-2.5 shrink-0" />
-											<span class="truncate">{m.source}</span>
-										</a>
-									{/each}
-								{:else}
-									<span class="text-xs text-muted-foreground/40">—</span>
-								{/if}
-							</div>
-
-							<div class="flex flex-wrap gap-1 min-w-0">
-								{#if c.networks && c.networks.length > 0}
-									{#each
-										c.networks
-											.filter((n: string) => !["bridge", "host", "none"].includes(n))
-											.slice(0, 2) as n
-									}
-										<a
-											href="/dashboard/networks?q={encodeURIComponent(n)}"
-											onclick={(e) => e.stopPropagation()}
-											class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors border border-blue-500/20 max-w-full truncate"
-										>
-											<NetworkIcon class="size-2.5 shrink-0" />
-											<span class="truncate">{n}</span>
-										</a>
-									{/each}
-								{:else}
-									<span class="text-xs text-muted-foreground/40">—</span>
-								{/if}
-							</div>
-
-							<div>
-								<span class="text-xs text-muted-foreground whitespace-nowrap">
-									{formatDate(c.created)}
-								</span>
-							</div>
-
-							<div class="flex items-center gap-0.5">
-								{#if c.status === "running"}
-									<Button
-										variant="ghost"
-										size="icon"
-										class="size-7 cursor-pointer"
-										disabled={isPending(c.id)}
-										onclick={() => doAction(c.id, "stop")}
-									>
-										{#if pendingAction(c.id) === "stop"}
-											<LoaderCircle class="size-3 animate-spin" />
-										{:else}
-											<SquareIcon class="size-3" />
-										{/if}
-									</Button>
-									<Button
-										variant="ghost"
-										size="icon"
-										class="size-7 cursor-pointer"
-										disabled={isPending(c.id)}
-										onclick={() => doAction(c.id, "restart")}
-									>
-										{#if pendingAction(c.id) === "restart"}
-											<LoaderCircle class="size-3 animate-spin" />
-										{:else}
-											<RotateCcwIcon class="size-3" />
-										{/if}
-									</Button>
-								{:else}
-									<Button
-										variant="ghost"
-										size="icon"
-										class="size-7 cursor-pointer"
-										disabled={isPending(c.id)}
-										onclick={() => doAction(c.id, "start")}
-									>
-										{#if pendingAction(c.id) === "start"}
-											<LoaderCircle class="size-3 animate-spin" />
-										{:else}
-											<PlayIcon class="size-3" />
-										{/if}
-									</Button>
-									<span class="inline-block w-7"></span>
-								{/if}
-
-								{#if canDelete(c)}
-									<AlertDialog.Root>
-										<AlertDialog.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon"
-													class="size-7 text-destructive hover:text-destructive cursor-pointer"
-													disabled={isPending(c.id)}
-												>
-													<Trash2Icon class="size-3" />
-												</Button>
-											{/snippet}
-										</AlertDialog.Trigger>
-										<AlertDialog.Content>
-											<AlertDialog.Header>
-												<AlertDialog.Title>Delete "{c.name}"?</AlertDialog.Title>
-												<AlertDialog.Description>
-													This will permanently remove the container. Any data not stored in a
-													volume will be lost.
-												</AlertDialog.Description>
-											</AlertDialog.Header>
-											<AlertDialog.Footer>
-												<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-												<AlertDialog.Action
-													class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-													onclick={() => doAction(c.id, "delete", c.labels?.["tidefly.service-id"])}
-												>
-													Delete
-												</AlertDialog.Action>
-											</AlertDialog.Footer>
-										</AlertDialog.Content>
-									</AlertDialog.Root>
-								{/if}
-
-								<a
-									href="/dashboard/containers/{c.id}"
-									class="inline-flex items-center justify-center size-7"
-								>
-									<ChevronRightIcon class="size-4 text-muted-foreground" />
-								</a>
-							</div>
-						</div>
-					{/each}
-				</div>
-
-				<!-- Mobile -->
-				<div class="md:hidden divide-y">
-					{#each filteredData as c (c.id)}
-						<div class="px-4 py-3 flex items-start gap-3">
-							{#if isPending(c.id)}
-								<LoaderCircle class="size-3 animate-spin text-muted-foreground shrink-0 mt-1.5" />
-							{:else}
-								<CircleIcon
-									class="size-2 fill-current shrink-0 mt-1.5"
-									style="color: {statusDot[c.status]}"
-								/>
-							{/if}
-							<div class="flex-1 min-w-0 space-y-1">
-								<a
-									href="/dashboard/containers/{c.id}"
-									class="text-sm font-medium hover:underline block truncate"
-								>
-									{c.name}
-								</a>
-								<div class="flex items-center gap-1.5 flex-wrap">
-									{#if isPending(c.id)}
-										<span class="text-xs text-muted-foreground">
-											{#if pendingAction(c.id) === "stop"}
-												Stopping…
-											{:else if pendingAction(c.id) === "restart"}
-												Restarting…
-											{:else if pendingAction(c.id) === "start"}
-												Starting…
-											{:else}
-												Working…
-											{/if}
-										</span>
-									{:else}
-										<span class="text-xs text-muted-foreground truncate max-w-32">{c.image}</span>
-										{#if c.mounts && c.mounts.length > 0}
-											<a
-												href="/dashboard/volumes?q={encodeURIComponent(c.mounts[0].source)}"
-												class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-amber-500/10 text-amber-500 border border-amber-500/20"
-											>
-												<HardDriveIcon class="size-2.5" />{c.mounts[0].source}
-											</a>
-										{/if}
-										{#if
-											c.networks &&
-											c.networks.filter((n: string) => !["bridge", "host", "none"].includes(n))
-												.length > 0
-										}
-											{@const net = c.networks.filter(
-												(n: string) => !["bridge", "host", "none"].includes(n)
-											)[0]}
-											<a
-												href="/dashboard/networks?q={encodeURIComponent(net)}"
-												class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20"
-											>
-												<NetworkIcon class="size-2.5" />{net}
-											</a>
-										{/if}
-									{/if}
-								</div>
-							</div>
-							<div class="flex items-center gap-0.5 shrink-0">
-								{#if c.status === "running"}
-									<Button
-										variant="ghost"
-										size="icon"
-										class="size-7"
-										disabled={isPending(c.id)}
-										onclick={() => doAction(c.id, "stop")}
-									>
-										{#if pendingAction(c.id) === "stop"}
-											<LoaderCircle class="size-3 animate-spin" />
-										{:else}
-											<SquareIcon class="size-3" />
-										{/if}
-									</Button>
-								{:else}
-									<Button
-										variant="ghost"
-										size="icon"
-										class="size-7"
-										disabled={isPending(c.id)}
-										onclick={() => doAction(c.id, "start")}
-									>
-										{#if pendingAction(c.id) === "start"}
-											<LoaderCircle class="size-3 animate-spin" />
-										{:else}
-											<PlayIcon class="size-3" />
-										{/if}
-									</Button>
-								{/if}
-								{#if canDelete(c)}
-									<AlertDialog.Root>
-										<AlertDialog.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="ghost"
-													size="icon"
-													class="size-7 text-destructive hover:text-destructive cursor-pointer"
-													disabled={isPending(c.id)}
-												>
-													<Trash2Icon class="size-3" />
-												</Button>
-											{/snippet}
-										</AlertDialog.Trigger>
-										<AlertDialog.Content>
-											<AlertDialog.Header>
-												<AlertDialog.Title>Delete "{c.name}"?</AlertDialog.Title>
-												<AlertDialog.Description>
-													This will permanently remove the container. Any data not stored in a
-													volume will be lost.
-												</AlertDialog.Description>
-											</AlertDialog.Header>
-											<AlertDialog.Footer>
-												<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-												<AlertDialog.Action
-													class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-													onclick={() => doAction(c.id, "delete", c.labels?.["tidefly.service-id"])}
-												>
-													Delete
-												</AlertDialog.Action>
-											</AlertDialog.Footer>
-										</AlertDialog.Content>
-									</AlertDialog.Root>
-								{/if}
-								<a
-									href="/dashboard/containers/{c.id}"
-									class="inline-flex items-center justify-center size-7"
-								>
-									<ChevronRightIcon class="size-4 text-muted-foreground" />
-								</a>
-							</div>
-						</div>
-					{/each}
-				</div>
+				<ContainerTable containers={filteredData} {pendingAction} {canDelete} {doAction} />
+				<ContainerCards containers={filteredData} {pendingAction} {canDelete} {doAction} />
 			{/if}
 		</div>
 	{/if}
