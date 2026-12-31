@@ -187,7 +187,7 @@ func (w *UpdateWorker) expose(
 	raw.OpenExpose(change)
 	// Joining the proxy network takes a new container, and so does another
 	// published port of a worker.
-	recreate := !exposed || (svc.WorkerID != "" && oldPort != raw.Spec.Expose.Port)
+	recreate := !exposed && raw.Spec.Expose.Protocol != manifest.ProtocolMySQL || (svc.WorkerID != "" && oldPort != raw.Spec.Expose.Port)
 	if recreate {
 		if err := w.apply(ctx, svc, raw); err != nil {
 			w.h.releaseDomain(ctx, svc.ID, "")

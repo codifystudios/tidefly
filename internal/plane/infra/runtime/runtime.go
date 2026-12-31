@@ -121,6 +121,9 @@ type PortBinding struct {
 	// Loopback publishes on 127.0.0.1 only, so that nothing outside the host
 	// reaches the port.
 	Loopback bool
+	// IPv6 publishes on the IPv6 addresses of the host too, where Docker binds
+	// IPv4 only. Podman does both anyway.
+	IPv6 bool
 }
 
 type VolumeMount struct {

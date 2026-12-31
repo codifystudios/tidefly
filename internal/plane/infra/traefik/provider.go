@@ -211,6 +211,20 @@ func (p *Provider) Generate(ctx context.Context) (*TraefikConfig, error) {
 		// Tidefly or of another service.
 		routerID := "app-" + sanitize(svc.Name) + "-" + svc.ID.String()
 		serviceID := routerID + "-svc"
+		if expose.Protocol == manifest.ProtocolMySQL {
+			// The gateway serves the database. This route only makes Traefik get
+			// the certificate and leads nowhere.
+			if tls := p.tls(); tls != nil && svc.WorkerID == "" {
+				cfg.HTTP.Routers[routerID] = Router{
+					Rule:        fmt.Sprintf("Host(`%s`)", domain),
+					Service:     "noop@internal",
+					EntryPoints: p.entryPoints(),
+					TLS:         tls,
+				}
+			}
+			continue
+		}
+
 		var allow string
 		if len(expose.Allow) > 0 {
 			if p.hidden != nil && p.hidden(ctx) {

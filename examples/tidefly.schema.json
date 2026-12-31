@@ -137,7 +137,8 @@
         "protocol": {
           "enum": [
             "http",
-            "tcp"
+            "tcp",
+            "mysql"
           ],
           "type": "string"
         },

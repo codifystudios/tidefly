@@ -22,9 +22,10 @@ type Template struct {
 	// Exposable says that the service can get a public HTTPS route: the
 	// manifest has spec.expose.
 	Exposable bool `json:"exposable" yaml:"-"`
-	// TCP says that the route is for TLS connections, not for HTTPS.
-	TCP  bool           `json:"tcp" yaml:"-"`
-	Spec map[string]any `json:"-" yaml:"manifest"`
+	// Protocol is how an exposed service is reached: http by a public URL, tcp
+	// by TLS on port 443, mysql on a port of its own.
+	Protocol string         `json:"protocol" yaml:"-" enum:"http,tcp,mysql"`
+	Spec     map[string]any `json:"-" yaml:"manifest"`
 }
 
 type TemplateField struct {

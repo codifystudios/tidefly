@@ -116,7 +116,9 @@ async function deploy() {
 		});
 		credentials = result.credentials ?? {};
 		const host = fields.domain?.trim() || suggested;
-		if (expose && host) deployedUrl = selected.tcp ? `${host}:443` : `https://${host}`;
+		// A database gets its port only after this.
+		if (expose && host && selected.protocol !== "mysql")
+			deployedUrl = selected.protocol === "tcp" ? `${host}:443` : `https://${host}`;
 		deployedName = selected.name;
 		step = "done";
 	} catch (e) {
@@ -193,7 +195,7 @@ function reset() {
 		{#if deployedUrl}
 			<div class="bg-card border rounded-xl overflow-hidden">
 				<div class="px-4 py-3 border-b text-sm font-medium">
-					{selected?.tcp ? "Address (connect with TLS)" : "Public URL"}
+					{selected?.protocol === "tcp" ? "Address (connect with TLS)" : "Public URL"}
 				</div>
 				<div class="p-4 flex items-center gap-3">
 					<span class="font-mono text-sm flex-1 truncate">{deployedUrl}</span>

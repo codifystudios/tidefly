@@ -10,7 +10,7 @@ func All() []any {
 		&AppLog{}, &AuditLog{}, &Notification{},
 		&Webhook{}, &WebhookDelivery{},
 		&WorkerNode{}, &CertificateAuthority{}, &IssuedCertificate{}, &WorkerRegistrationToken{},
-		&BackupConfig{}, &BackupRecord{},
+		&BackupConfig{}, &BackupRecord{}, &DatabasePort{},
 		&VolumeOwner{}, &DomainOwner{}, &LoadedImage{},
 	}
 }

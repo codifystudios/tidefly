@@ -1013,6 +1013,31 @@
         ],
         "type": "object"
       },
+      "DatabaseAccess": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "closed",
+              "closing",
+              "waiting_certificate",
+              "starting",
+              "open",
+              "database_down",
+              "database_without_tls",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
       "DeployInput": {
         "additionalProperties": false,
         "properties": {
@@ -1080,7 +1105,8 @@
             "description": "Of an exposed service from image, git_url or dockerfile.",
             "enum": [
               "http",
-              "tcp"
+              "tcp",
+              "mysql"
             ],
             "type": "string"
           },
@@ -1274,7 +1300,8 @@
           "protocol": {
             "enum": [
               "http",
-              "tcp"
+              "tcp",
+              "mysql"
             ],
             "type": "string"
           }
@@ -2951,6 +2978,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseAccess"
+          },
           "drift": {
             "$ref": "#/components/schemas/DriftView"
           },
@@ -3451,6 +3481,14 @@
           "official": {
             "type": "boolean"
           },
+          "protocol": {
+            "enum": [
+              "http",
+              "tcp",
+              "mysql"
+            ],
+            "type": "string"
+          },
           "slug": {
             "type": "string"
           },
@@ -3462,9 +3500,6 @@
               "array",
               "null"
             ]
-          },
-          "tcp": {
-            "type": "boolean"
           },
           "versions": {
             "items": {
@@ -3487,7 +3522,7 @@
           "official",
           "fields",
           "exposable",
-          "tcp"
+          "protocol"
         ],
         "type": "object"
       },

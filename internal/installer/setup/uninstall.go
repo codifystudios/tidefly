@@ -82,9 +82,12 @@ func uninstall(ctx context.Context, p *prompter) error {
 	}
 
 	p.printf("Removing containers, networks and images ...\n")
-	for _, id := range cfg.list(ctx, "ps", "-a", "--filter", "label=tidefly.service", "--format", "{{.ID}}") {
-		if err := cfg.exec(ctx, "rm", "-f", id); err != nil {
-			p.printf("Warning: %v\n", err)
+	// The deployed services and the gateways of their databases.
+	for _, label := range []string{"tidefly.service", "tidefly.gateway"} {
+		for _, id := range cfg.list(ctx, "ps", "-a", "--filter", "label="+label, "--format", "{{.ID}}") {
+			if err := cfg.exec(ctx, "rm", "-f", id); err != nil {
+				p.printf("Warning: %v\n", err)
+			}
 		}
 	}
 	for _, name := range cfg.list(ctx, "network", "ls", "--format", "{{.Name}}") {

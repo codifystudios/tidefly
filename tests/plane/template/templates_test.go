@@ -105,8 +105,19 @@ func TestExpose(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if _, err := exposed("mysql", domain, true); !errors.Is(err, template.ErrExpose) {
-		t.Errorf("a database: %v", err)
+	closed, err := template.Load(fstest.MapFS{"tools/app.yaml": {Data: []byte(minimal)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := closed.Get("app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plain.Resolve(domain, "", true); !errors.Is(err, template.ErrExpose) {
+		t.Errorf("a template without expose: %v", err)
+	}
+	if e, err := exposed("mysql", domain, true); err != nil || e == nil || e.Protocol != "mysql" {
+		t.Errorf("a database: %+v, %v", e, err)
 	}
 }
 

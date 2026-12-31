@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/template"
 )
 
@@ -14,7 +15,7 @@ import (
 // leaves out is taken from how the service was exposed before.
 type ExposeChange struct {
 	Enabled  bool   `json:"enabled"`
-	Protocol string `json:"protocol,omitempty" enum:"http,tcp"`
+	Protocol string `json:"protocol,omitempty" enum:"http,tcp,mysql"`
 	Port     int    `json:"port,omitempty" minimum:"1" maximum:"65535"`
 	Domain   string `json:"domain,omitempty" maxLength:"253"`
 	// Allow replaces the allowed addresses; an empty list opens to all. Left
@@ -123,6 +124,10 @@ func (e *ExposeSpec) URL() string {
 	if e == nil || e.Domain == "" {
 		return ""
 	}
+	// The port of a database is added by whoever opens it.
+	if e.Protocol == ProtocolMySQL {
+		return e.Domain
+	}
 	if e.Protocol == ProtocolTCP {
 		return e.Domain + ":443"
 	}
@@ -145,4 +150,29 @@ func (d BaseDomain) name(ctx context.Context, service string) string {
 		return ""
 	}
 	return strings.ToLower(service) + "." + base
+}
+
+// How far the opening of a database got.
+const (
+	AccessClosed   = "closed"
+	AccessClosing  = "closing"
+	AccessWaiting  = "waiting_certificate"
+	AccessStarting = "starting"
+	AccessOpen     = "open"
+	AccessDown     = "database_down"
+	AccessNoTLS    = "database_without_tls"
+	AccessFailed   = "failed"
+)
+
+// DatabaseAccess is the state of an opened database and where clients reach it.
+type DatabaseAccess struct {
+	State   string `json:"state" enum:"closed,closing,waiting_certificate,starting,open,database_down,database_without_tls,failed"`
+	Address string `json:"address,omitempty"`
+}
+
+// Databases opens databases to the outside.
+type Databases interface {
+	Access(serviceID string) DatabaseAccess
+	// Refusal says why the service cannot be opened, empty if it can.
+	Refusal(svc *models.Service) string
 }

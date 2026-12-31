@@ -12,6 +12,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/backup"
 	"github.com/codifystudios/tidefly/internal/plane/container"
 	"github.com/codifystudios/tidefly/internal/plane/dashboard"
+	"github.com/codifystudios/tidefly/internal/plane/dbaccess"
 	"github.com/codifystudios/tidefly/internal/plane/events"
 	"github.com/codifystudios/tidefly/internal/plane/git"
 	"github.com/codifystudios/tidefly/internal/plane/image"
@@ -52,7 +53,7 @@ func Features() fx.Option {
 		admin.Module(), agent.Module(), auth.Module(), backup.Module(), container.Module(),
 		dashboard.Module(), events.Module(), git.Module(), image.Module(), applog.Module(),
 		manifest.Module(), network.Module(), notification.Module(), project.Module(),
-		setup.Module(), system.Module(), template.Module(), volume.Module(), webhook.Module(), ws.Module(),
+		setup.Module(), system.Module(), dbaccess.Module(), template.Module(), volume.Module(), webhook.Module(), ws.Module(),
 	)
 }
 

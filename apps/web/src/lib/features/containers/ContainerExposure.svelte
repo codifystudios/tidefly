@@ -30,7 +30,7 @@ const labels = $derived(manifest?.metadata?.labels ?? {});
 const base = $derived(systemQuery.data?.base_domain);
 const suggested = $derived(base && service ? `${service.name}.${base}` : "");
 
-let protocol = $state<"http" | "tcp" | null>(null);
+let protocol = $state<"http" | "tcp" | "mysql" | null>(null);
 let port = $state("");
 let domain = $state("");
 let error = $state<string | null>(null);
@@ -40,8 +40,19 @@ let allowText = $state<string | null>(null);
 let asked = $state<boolean | null>(null);
 
 const chosenProtocol = $derived(
-	protocol ?? (labels["tidefly.expose.protocol"] === "tcp" ? "tcp" : "http")
+	protocol ?? (labels["tidefly.expose.protocol"] as "tcp" | "mysql" | undefined) ?? "http"
 );
+// A database has a gateway of its own, which takes a moment to open and close.
+const database = $derived(serviceQuery.data?.database);
+const databaseStates: Record<string, string> = {
+	closing: "Closing…",
+	waiting_certificate:
+		"Waiting for the certificate. The domain has to point to this server; nothing listens until then.",
+	starting: "Starting the gateway…",
+	database_down: "The database does not answer yet.",
+	database_without_tls: "This database offers no TLS, so nobody can connect. Use a newer version.",
+	failed: "The gateway could not be started. It is tried again.",
+};
 const rememberedPort = $derived(Number(labels["tidefly.expose.port"] ?? 0));
 // A closed service remembers its list too.
 const savedAllow = $derived(
@@ -93,10 +104,24 @@ const mutation = createMutation(() => ({
 				{serviceQuery.isError ? "The service could not be loaded" : "Loading…"}
 			</p>
 		{:else if exposed}
-			<p class="text-sm">
-				Reachable at <span class="font-mono">{service.public_url}</span>
-				{#if exposed.protocol === "tcp"}(connect with TLS){/if}
-			</p>
+			{#if exposed.protocol === "mysql"}
+				{#if database?.address}
+					<p class="text-sm">
+						{database.state === "open" ? "Reachable at" : "Address"}
+						<span class="font-mono">{database.address}</span> (connect with TLS)
+					</p>
+				{/if}
+				{#if database?.state !== "open"}
+					<p class="text-sm text-muted-foreground">
+						{database ? databaseStates[database.state] : "Opening…"}
+					</p>
+				{/if}
+			{:else}
+				<p class="text-sm">
+					Reachable at <span class="font-mono">{service.public_url}</span>
+					{#if exposed.protocol === "tcp"}(connect with TLS){/if}
+				</p>
+			{/if}
 			<form
 				class="flex items-end gap-2"
 				onsubmit={(e) => {
@@ -132,19 +157,22 @@ const mutation = createMutation(() => ({
 					mutation.mutate(true);
 				}}
 			>
-				<p class="text-sm text-muted-foreground">Not reachable from outside.</p>
+				<p class="text-sm text-muted-foreground">
+					{database?.state === "closing" ? "Closing…" : "Not reachable from outside."}
+				</p>
 				<div class="flex gap-2">
 					{#each
 						[
 							["http", "Web (HTTPS)"],
 							["tcp", "Other (TCP over TLS)"],
+							["mysql", "MySQL / MariaDB"],
 						] as [value, label] (value)
 					}
 						<Button
 							type="button"
 							size="sm"
 							variant={chosenProtocol === value ? "default" : "outline"}
-							onclick={() => (protocol = value as "http" | "tcp")}
+							onclick={() => (protocol = value as "http" | "tcp" | "mysql")}
 						>
 							{label}
 						</Button>
@@ -175,7 +203,7 @@ const mutation = createMutation(() => ({
 						placeholder="Everyone, or for example 203.0.113.7, 2001:db8::/32"
 					/>
 				</div>
-				{#if chosenProtocol === "tcp"}
+				{#if chosenProtocol !== "http"}
 					<p class="text-xs text-amber-400">
 						Anyone who knows the name can connect: make sure the service asks for a password.
 					</p>

@@ -41,6 +41,12 @@ fields:
     generated: true
     store_hash: true
     show_plaintext_once: true
+  - key: domain
+    label: Domain
+    type: string
+    placeholder: db.example.com
+    required: true
+    generated: false
 manifest:
   apiVersion: tidefly/v1
   kind: service
@@ -64,6 +70,11 @@ manifest:
       volumes:
         - name: '{service_name}_data'
           mountPath: /var/lib/mysql
+    expose:
+      port: 3306
+      domain: '{domain}'
+      tls: true
+      protocol: mysql
     health:
       test: [CMD, mysqladmin, ping, -h, localhost]
       interval: 5s

@@ -133,3 +133,11 @@ type Stack struct {
 	ProjectID  *string   `gorm:"type:uuid;index"                                json:"project_id,omitempty"`
 	CreatedAt  time.Time `                                                      json:"created_at"`
 }
+
+// DatabasePort is the public port of a database and the hash of the token its
+// gateway has. The port stays the same when the database is opened again.
+type DatabasePort struct {
+	ServiceID uuid.UUID `gorm:"type:uuid;primaryKey"`
+	Port      int       `gorm:"type:integer;not null;uniqueIndex"`
+	TokenHash string    `gorm:"type:text;not null;default:''"`
+}

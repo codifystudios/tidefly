@@ -80,7 +80,8 @@ again on it. The server keeps its ID and its services.
 
 ## Exposing services
 
-Traefik reaches every exposed service on port 443, with a certificate per name.
+Traefik reaches every exposed service on port 443, with a certificate per name;
+MySQL and MariaDB have ports of their own.
 Create one wildcard DNS record, `*.apps.example.com`, to your server and enter
 `apps.example.com` under Settings: services then get their names without further
 records. "Check DNS" says whether the record works.
@@ -91,8 +92,16 @@ records. "Check DNS" says whether the record works.
   send that name (SNI), for example `redis-cli --tls --sni <name> -h <name> -p 443`
   or `psql "host=<name> port=443 sslmode=verify-full sslrootcert=system"`
   (libpq 16 or newer), which also checks the certificate.
-- **MySQL and MariaDB** cannot be exposed yet: their TLS starts in a way Traefik
-  does not route.
+- **MySQL and MariaDB** start TLS in a way Traefik does not route. Each opened
+  database gets a small gateway with one port of its own, from 13300 to 13399,
+  and connections only over TLS with a certificate for its name, for example
+  `mysql -h <name> -P <port> --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/ssl/certs/ca-certificates.crt`
+  or `mariadb -h <name> -P <port> --ssl-verify-server-cert`. The page of the database
+  shows the address. Closing it removes the gateway, and nothing listens on the
+  port any more; opening it again takes the same port, unless something else has
+  it by then. Allow the port in a firewall in front of the server; ports published
+  by a rootful runtime pass the firewall of the host itself. The server needs
+  TLS, which MariaDB has from 11.4. Databases on workers cannot be opened yet.
 
 A running service is opened and closed under **Access** on the page of one of its
 containers. Closing takes the route away and frees the name; on a worker it

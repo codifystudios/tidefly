@@ -157,9 +157,11 @@ const selectedProject = $derived(projects.find((p) => p.id === projectId));
 				<span class="flex-1">
 					<span class="text-sm font-medium block">Expose via Traefik</span>
 					<span class="text-xs text-muted-foreground">
-						{selected.tcp
-							? "Reach it from outside over TLS, on port 443"
-							: "Create a public HTTPS route for this service"}
+						{selected.protocol === "mysql"
+							? "Reach it from outside over TLS, on a port of its own, shown on its page"
+							: selected.protocol === "tcp"
+								? "Reach it from outside over TLS, on port 443"
+								: "Create a public HTTPS route for this service"}
 					</span>
 				</span>
 				{#if expose}<CheckIcon class="size-4 text-primary shrink-0" />{/if}

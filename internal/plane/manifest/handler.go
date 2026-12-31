@@ -18,10 +18,14 @@ type Handler struct {
 	templateLd   *template.Loader
 	baseDomain   BaseDomain
 	hidden       ClientsHidden
+	databases    Databases
 }
 
 // HideClients tells the handler when the proxy cannot see client addresses.
 func (h *Handler) HideClients(hidden ClientsHidden) { h.hidden = hidden }
+
+// ReachDatabases lets the handler open databases.
+func (h *Handler) ReachDatabases(d Databases) { h.databases = d }
 
 func NewHandler(
 	db *gorm.DB,
