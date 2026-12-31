@@ -93,6 +93,10 @@ records. "Check DNS" says whether the record works.
 - Services on a worker can only be exposed as web services, until the way from
   the plane to a worker is encrypted.
 
+A running service is opened and closed under **Access** on the page of one of its
+containers. Closing takes the route away and frees the name; on a worker it
+replaces the containers.
+
 Anyone who knows a name can connect, and names with certificates are public.
 Expose only what asks for a password. The CrowdSec bouncer and the rate limit
 apply to web services, not to the others.

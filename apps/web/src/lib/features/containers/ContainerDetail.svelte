@@ -19,6 +19,7 @@ import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
 import { auth } from "#lib/features/auth/auth.svelte.ts";
 
+import ContainerExposure from "./ContainerExposure.svelte";
 import ContainerLogs from "./ContainerLogs.svelte";
 import ContainerResourceLimits from "./ContainerResourceLimits.svelte";
 import ContainerStats from "./ContainerStats.svelte";
@@ -70,8 +71,16 @@ const actionMutation = createMutation(() => ({
 	},
 }));
 
-type Tab = "overview" | "logs" | "stats" | "resources" | "variables" | "terminal";
-const validTabs: Tab[] = ["overview", "logs", "stats", "resources", "variables", "terminal"];
+type Tab = "overview" | "logs" | "stats" | "resources" | "variables" | "access" | "terminal";
+const validTabs: Tab[] = [
+	"overview",
+	"logs",
+	"stats",
+	"resources",
+	"variables",
+	"access",
+	"terminal",
+];
 
 function getInitialTab(): Tab {
 	const t = page.url.searchParams.get("tab") as Tab;
@@ -209,7 +218,12 @@ function formatDate(iso: string) {
 					["logs", "Logs"],
 					["stats", "Stats"],
 					["resources", "Resources"],
-					...(serviceId ? [["variables", "Variables"]] : []),
+					...(serviceId
+						? [
+								["variables", "Variables"],
+								["access", "Access"],
+							]
+						: []),
 					["terminal", "Terminal"],
 				] as [t, label] (t)
 			}
@@ -360,6 +374,8 @@ function formatDate(iso: string) {
 			</div>
 		{:else if tab === "variables" && serviceId}
 			<ContainerVariables {serviceId} />
+		{:else if tab === "access" && serviceId}
+			<ContainerExposure {serviceId} />
 		{:else if tab === "terminal"}
 			<ContainerTerminalPanel
 				containerId={container.id}

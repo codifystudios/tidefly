@@ -28,6 +28,8 @@ var (
 // gleiche Kind() Strings → River Worker in jobs package pickt sie auf.
 // Kein Import von jobs nötig → kein Zyklus.
 
+const queueCritical = "critical"
+
 type deployArgs struct {
 	ServiceID    string   `json:"service_id"`
 	ManifestJSON string   `json:"manifest_json,omitempty"`
@@ -58,11 +60,12 @@ type redeployArgs struct {
 func (redeployArgs) Kind() string { return "service:redeploy" }
 
 type updateArgs struct {
-	ServiceID string   `json:"service_id"`
-	Image     string   `json:"image,omitempty"`
-	Domain    string   `json:"domain,omitempty"`
-	Replicas  int      `json:"replicas,omitempty"`
-	Env       []EnvVar `json:"env"`
+	ServiceID string        `json:"service_id"`
+	Image     string        `json:"image,omitempty"`
+	Domain    string        `json:"domain,omitempty"`
+	Replicas  int           `json:"replicas,omitempty"`
+	Env       []EnvVar      `json:"env"`
+	Expose    *ExposeChange `json:"expose,omitempty"`
 }
 
 func (updateArgs) Kind() string { return "service:update" }
@@ -257,7 +260,7 @@ func (m *Manager) Create(ctx context.Context, input DeployInput) (*CreateResult,
 		Domain: input.Domain, Port: input.Port, Expose: input.Expose, Protocol: input.Protocol,
 		Branch:   input.Branch,
 		Replicas: input.Replicas, Strategy: input.Strategy, Env: input.Env,
-	}, &river.InsertOpts{Queue: "critical"}); err != nil {
+	}, &river.InsertOpts{Queue: queueCritical}); err != nil {
 		m.db.Delete(svc)
 		return nil, fmt.Errorf("enqueue deploy: %w", err)
 	}
@@ -271,10 +274,23 @@ func (m *Manager) Update(ctx context.Context, id string, req UpdateRequest) (*mo
 	}
 	if _, err := m.queue.Insert(ctx, updateArgs{ServiceID: id, Image: req.Image, Domain: req.Domain, Replicas: req.Replicas, Env: req.Env},
 		// Never repeated: a later update may have run by then.
-		&river.InsertOpts{Queue: "critical", MaxAttempts: 1}); err != nil {
+		&river.InsertOpts{Queue: queueCritical, MaxAttempts: 1}); err != nil {
 		return nil, fmt.Errorf("enqueue update: %w", err)
 	}
 	svc.Status = models.ServiceStatusDeploying
+	return svc, nil
+}
+
+// SetExpose queues the opening or closing of a service.
+func (m *Manager) SetExpose(ctx context.Context, id string, change ExposeChange) (*models.Service, error) {
+	svc, err := m.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := m.queue.Insert(ctx, updateArgs{ServiceID: id, Expose: &change},
+		&river.InsertOpts{Queue: queueCritical, MaxAttempts: 1}); err != nil {
+		return nil, fmt.Errorf("enqueue expose: %w", err)
+	}
 	return svc, nil
 }
 
@@ -284,7 +300,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 		return err
 	}
 	m.db.Model(svc).Update("status", models.ServiceStatusStopped)
-	_, err = m.queue.Insert(ctx, deleteArgs{ServiceID: id}, &river.InsertOpts{Queue: "critical"})
+	_, err = m.queue.Insert(ctx, deleteArgs{ServiceID: id}, &river.InsertOpts{Queue: queueCritical})
 	return err
 }
 
@@ -303,7 +319,7 @@ func (m *Manager) Redeploy(ctx context.Context, id, imageOverride string) (*mode
 
 // redeployOpts tries a redeploy with a given image once, as an update.
 func redeployOpts(imageOverride string) *river.InsertOpts {
-	opts := &river.InsertOpts{Queue: "critical"}
+	opts := &river.InsertOpts{Queue: queueCritical}
 	if imageOverride != "" {
 		opts.MaxAttempts = 1
 	}

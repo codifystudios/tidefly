@@ -41,6 +41,12 @@ func Supersede(ctx context.Context, db *gorm.DB, jobID int64, p *UpdateArgs) err
 		if later.Domain != "" {
 			p.Domain = ""
 		}
+		if later.Expose != nil {
+			p.Domain, p.Expose = "", nil
+		}
+		if later.Domain != "" {
+			p.Expose = nil
+		}
 		if later.Replicas > 0 {
 			p.Replicas = 0
 		}

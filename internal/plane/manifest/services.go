@@ -386,3 +386,65 @@ func (h *Handler) checkSecrets(ctx context.Context, projectID string, env []EnvV
 	}
 	return err
 }
+
+type exposeInput struct {
+	ID   string `path:"id" format:"uuid"`
+	Body ExposeChange
+}
+
+// setExpose opens or closes a deployed service. What can be refused is refused
+// here, so that nobody has to look for it in the state of the service.
+func (h *Handler) setExpose(ctx context.Context, input *exposeInput) (*updateOutput, error) {
+	svc, err := h.load(ctx, input.ID)
+	if err != nil {
+		return nil, err
+	}
+	change := input.Body
+	if change.Enabled {
+		if change, err = h.completeExpose(ctx, svc, change); err != nil {
+			return nil, err
+		}
+	}
+	updated, err := h.mgr.SetExpose(ctx, input.ID, change)
+	h.log.Audit(ctx, applogger.AuditEntry{
+		Action:     applogger.AuditContainerDeploy,
+		ResourceID: svc.Name,
+		Success:    err == nil,
+		Details:    fmt.Sprintf("service=%s expose=%t domain=%s", svc.Name, change.Enabled, change.Domain),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &updateOutput{Body: updated}, nil
+}
+
+// completeExpose fills the domain of an opening and claims it.
+func (h *Handler) completeExpose(
+	ctx context.Context, svc *models.Service, change ExposeChange,
+) (ExposeChange, error) {
+	if svc.Status == models.ServiceStatusStopped {
+		return change, huma409("start the service before exposing it")
+	}
+	var m ServiceManifest
+	if err := json.Unmarshal([]byte(svc.ManifestJSON), &m); err != nil {
+		return change, huma409("the service has no manifest to change")
+	}
+	m.OpenExpose(change)
+	if m.Spec.Expose.Domain == "" {
+		m.Spec.Expose.Domain = h.baseDomain.name(ctx, svc.Name)
+	}
+	change.Domain = m.Spec.Expose.Host()
+	if change.Domain == "" {
+		return change, huma400("a domain is required: give one or set the base domain in the settings")
+	}
+	if m.Spec.Expose.Protocol == ProtocolTCP && svc.WorkerID != "" {
+		return change, huma400(TCPOnWorker)
+	}
+	if err := ClaimDomain(ctx, h.db, svc.ID, change.Domain); err != nil {
+		if errors.Is(err, ErrDomainRefused) {
+			return change, huma409(err.Error())
+		}
+		return change, err
+	}
+	return change, nil
+}
