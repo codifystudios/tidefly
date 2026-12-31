@@ -57,6 +57,8 @@ jobs:
           fail_ci_if_error: false
       - name: Build
         run: CGO_ENABLED=0 go build ./...
+      - name: OpenAPI document
+        run: go run ./cmd/tidefly-openapi -check
 
   # The runtime tests need a real one. Podman and rootless Docker run in a
   # privileged container, Docker itself is the one of the runner.
