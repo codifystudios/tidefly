@@ -154,8 +154,8 @@ func podmanEnv(cmd *exec.Cmd, rt, socketPath, environment string) *exec.Cmd {
 
 func stepPullImages(rt string) error {
 	images := []string{
-		"tidefly/tidefly-plane:latest",
-		"tidefly/tidefly-ui:latest",
+		"ghcr.io/codifystudios/tidefly-plane:latest",
+		"ghcr.io/codifystudios/tidefly-ui:latest",
 		"traefik:v3.7",
 		"postgres:18-alpine",
 	}

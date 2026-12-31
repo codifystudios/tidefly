@@ -11,8 +11,9 @@ It publishes:
 
 | What | Where |
 | --- | --- |
-| `tidefly-plane`, `tidefly-agent`, `tidefly-ui` images | Docker Hub (`tidefly/*`), the dashboard also on ghcr.io |
+| `tidefly-plane`, `tidefly-agent`, `tidefly-ui` images | `ghcr.io/codifystudios/*` |
 | `tidefly-plane` and `tidefly-tui` binaries with checksums | a draft GitHub release |
 
-The workflow needs the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Check the draft, then
+The workflow needs no secrets. GitHub creates a package as private: after the first release, make
+the three of them public in their settings, else no server can pull them. Check the draft, then
 publish it.

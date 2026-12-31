@@ -32,8 +32,8 @@ type UpdateOutput struct {
 }
 
 var componentImages = map[string]string{
-	componentPlane: "tidefly/tidefly-plane",
-	componentUI:    "tidefly/tidefly-ui",
+	componentPlane: "ghcr.io/codifystudios/tidefly-plane",
+	componentUI:    "ghcr.io/codifystudios/tidefly-ui",
 }
 
 func containerName(component string) string {

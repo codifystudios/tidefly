@@ -9,7 +9,7 @@
 # =============================================================================
 set -eu
 
-IMAGE="tidefly/tidefly-agent"
+IMAGE="ghcr.io/codifystudios/tidefly-agent"
 TAG="${TIDEFLY_VERSION:-latest}"
 CONTAINER_NAME="tidefly-agent"
 CONFIG_DIR="/etc/tidefly-agent"

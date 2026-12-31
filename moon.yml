@@ -79,19 +79,19 @@ tasks:
       cache: false
 
   docker-plane:
-    command: 'docker build -f deploy/plane.Dockerfile -t tidefly/tidefly-plane:dev .'
+    command: 'docker build -f deploy/plane.Dockerfile -t ghcr.io/codifystudios/tidefly-plane:dev .'
     options:
       cache: false
       runInCI: false
 
   docker-agent:
-    command: 'docker build -f deploy/agent.Dockerfile -t tidefly/tidefly-agent:dev .'
+    command: 'docker build -f deploy/agent.Dockerfile -t ghcr.io/codifystudios/tidefly-agent:dev .'
     options:
       cache: false
       runInCI: false
 
   docker-web:
-    command: 'docker build -f apps/web/Dockerfile -t tidefly/tidefly-ui:dev .'
+    command: 'docker build -f apps/web/Dockerfile -t ghcr.io/codifystudios/tidefly-ui:dev .'
     options:
       cache: false
       runInCI: false

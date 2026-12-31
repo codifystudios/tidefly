@@ -39,17 +39,15 @@ jobs:
         include:
           - name: plane
             file: deploy/plane.Dockerfile
-            images: tidefly/tidefly-plane
+            images: ghcr.io/codifystudios/tidefly-plane
             platforms: linux/amd64
           - name: agent
             file: deploy/agent.Dockerfile
-            images: tidefly/tidefly-agent
+            images: ghcr.io/codifystudios/tidefly-agent
             platforms: linux/amd64,linux/arm64,linux/arm/v7
           - name: ui
             file: apps/web/Dockerfile
-            images: |
-              ghcr.io/codifystudios/tidefly-ui
-              tidefly/tidefly-ui
+            images: ghcr.io/codifystudios/tidefly-ui
             platforms: linux/amd64,linux/arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,10 +60,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:

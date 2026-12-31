@@ -176,8 +176,8 @@ func runUninstall() {
 
 	logInfo("Removing Tidefly images...")
 	for _, img := range []string{
-		"tidefly/tidefly-plane:latest",
-		"tidefly/tidefly-ui:latest",
+		"ghcr.io/codifystudios/tidefly-plane:latest",
+		"ghcr.io/codifystudios/tidefly-ui:latest",
 		"traefik:v3.3",
 	} {
 		_ = exec.CommandContext(ctx, rt, "rmi", "-f", img).Run()
