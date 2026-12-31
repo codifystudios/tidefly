@@ -4,7 +4,8 @@
 CREATE TABLE database_ports (
     service_id uuid PRIMARY KEY,
     port integer NOT NULL,
-    token_hash text NOT NULL DEFAULT ''
+    token_hash text NOT NULL DEFAULT '',
+    cert text NOT NULL DEFAULT ''
 );
 CREATE UNIQUE INDEX idx_database_ports_port ON database_ports (port);
 

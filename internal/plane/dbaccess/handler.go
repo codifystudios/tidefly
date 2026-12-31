@@ -42,7 +42,7 @@ func (m *Manager) Handler() http.HandlerFunc {
 			m.report(svc.ID, r.URL.Query().Get("state"))
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(gateway.Config{
-				Cert: cert, Key: key, Allow: want.expose.Allow,
+				Cert: cert, Key: key, Allow: want.expose.Allow, BackendCert: row.Cert,
 				Backend: net.JoinHostPort(svc.Name, strconv.Itoa(want.expose.Port)),
 			})
 			return

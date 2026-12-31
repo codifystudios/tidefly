@@ -161,7 +161,11 @@ const (
 	AccessOpen     = "open"
 	AccessDown     = "database_down"
 	AccessNoTLS    = "database_without_tls"
-	AccessFailed   = "failed"
+	// The certificate of the database could not be read in its container, or
+	// the database shows another one than was read.
+	AccessUnverified = "database_unverified"
+	AccessUntrusted  = "database_untrusted"
+	AccessFailed     = "failed"
 )
 
 // DatabaseAccess is the state of an opened database and where clients reach it.

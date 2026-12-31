@@ -220,6 +220,14 @@ func (m *Manager) open(
 		}
 	}
 
+	// Without the certificate the gateway could not tell the database from
+	// another container, so nothing listens. It may still be starting.
+	if err := m.refreshCert(ctx, w, &row, containers); err != nil && row.Cert == "" {
+		slog.Debug("database certificate", "service", w.svc.Name, "error", err)
+		state.State = manifest.AccessUnverified
+		return state, nil
+	}
+
 	existing, found := gateways[id]
 	current := found && runtime.MapStatus(existing.State) == runtime.StatusRunning &&
 		existing.Labels[labelPort] == strconv.Itoa(row.Port) && existing.Labels[labelBuild] == m.opts.Build
@@ -350,6 +358,8 @@ func (m *Manager) reported(id string) string {
 		return manifest.AccessOpen
 	case gateway.StateNoTLS:
 		return manifest.AccessNoTLS
+	case gateway.StateUntrusted:
+		return manifest.AccessUntrusted
 	case gateway.StateDown:
 		return manifest.AccessDown
 	}

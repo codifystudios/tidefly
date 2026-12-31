@@ -51,6 +51,10 @@ const databaseStates: Record<string, string> = {
 	starting: "Starting the gateway…",
 	database_down: "The database does not answer yet.",
 	database_without_tls: "This database offers no TLS, so nobody can connect. Use a newer version.",
+	database_unverified:
+		"Closed until the certificate of the database is read in its container. The database has to run, offer TLS and have openssl.",
+	database_untrusted:
+		"The database shows another certificate than before, so nobody can connect. It is read again.",
 	failed: "The gateway could not be started. It is tried again.",
 };
 const rememberedPort = $derived(Number(labels["tidefly.expose.port"] ?? 0));

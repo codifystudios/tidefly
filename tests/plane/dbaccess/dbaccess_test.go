@@ -35,7 +35,16 @@ type server struct {
 	stuck      bool
 	busy       string
 	rootless   bool
-	created    int
+	// dbCert is what the database shows, nil while it shows nothing.
+	dbCert  []byte
+	created int
+}
+
+func (s *server) Output(context.Context, string, []string) ([]byte, error) {
+	if s.dbCert == nil {
+		return nil, errors.New("sh exited with 1")
+	}
+	return append([]byte("CONNECTED\n"), s.dbCert...), nil
 }
 
 // ListContainers leaves out internal containers, as the runtimes do.
@@ -116,9 +125,10 @@ func setup(t *testing.T) *fixture {
 	tx.Unscoped().Where("1 = 1").Delete(&models.Service{})
 	tx.Exec("DELETE FROM database_ports")
 
+	dbCert, _ := pair(t)
 	f := &fixture{
 		t: t, db: tx, acme: filepath.Join(t.TempDir(), "acme.json"),
-		rt: &server{containers: map[string]runtime.Container{}, specs: map[string]runtime.ContainerSpec{}},
+		rt: &server{dbCert: dbCert, containers: map[string]runtime.Container{}, specs: map[string]runtime.ContainerSpec{}},
 	}
 	f.m = dbaccess.New(tx, f.rt, dbaccess.Options{
 		ACMEFile: f.acme, Plane: "http://plane:8181", Build: "1",
@@ -338,5 +348,52 @@ func TestHandlerGivesOnlyItsOwn(t *testing.T) {
 	f.set(svc, "manifest_json", `{"spec":{}}`)
 	if rec := ask(token); rec.Code != http.StatusNotFound {
 		t.Errorf("closed: %d", rec.Code)
+	}
+}
+
+func TestOnlyTheCertificateReadInTheContainer(t *testing.T) {
+	f := setup(t)
+	svc := f.add("db", "")
+	f.certify()
+	first := f.rt.dbCert
+	f.rt.dbCert = nil
+	f.reconcile()
+	if _, ok := f.gateway(svc); ok || f.m.Access(svc.ID.String()).State != manifest.AccessUnverified {
+		t.Fatal("open without the certificate of the database")
+	}
+	f.rt.dbCert = first
+	f.reconcile()
+	spec, ok := f.gateway(svc)
+	if !ok {
+		t.Fatal("no gateway")
+	}
+	ask := func(state string) gateway.Config {
+		t.Helper()
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, gateway.Path+"?state="+state, http.NoBody)
+		for _, e := range spec.Env {
+			if v, ok := strings.CutPrefix(e, gateway.EnvToken+"="); ok {
+				req.Header.Set(gateway.TokenHeader, v)
+			}
+		}
+		rec := httptest.NewRecorder()
+		f.m.Handler()(rec, req)
+		var c gateway.Config
+		if err := json.NewDecoder(rec.Body).Decode(&c); err != nil {
+			t.Fatalf("%d: %v", rec.Code, err)
+		}
+		return c
+	}
+	if c := ask(gateway.StateOK); c.BackendCert != string(first) {
+		t.Fatalf("certificate = %q", c.BackendCert)
+	}
+	// A new certificate is read once the gateway saw it, not before.
+	f.rt.dbCert, _ = pair(t)
+	f.reconcile()
+	if c := ask(gateway.StateUntrusted); c.BackendCert != string(first) {
+		t.Error("read again unasked")
+	}
+	f.reconcile()
+	if c := ask(gateway.StateOK); c.BackendCert != string(f.rt.dbCert) {
+		t.Error("not read again")
 	}
 }

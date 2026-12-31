@@ -140,4 +140,6 @@ type DatabasePort struct {
 	ServiceID uuid.UUID `gorm:"type:uuid;primaryKey"`
 	Port      int       `gorm:"type:integer;not null;uniqueIndex"`
 	TokenHash string    `gorm:"type:text;not null;default:''"`
+	// Cert is the certificate the database itself shows, read in its container.
+	Cert string `gorm:"type:text;not null;default:''"`
 }

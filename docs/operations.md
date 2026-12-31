@@ -99,7 +99,11 @@ records. "Check DNS" says whether the record works.
   or `mariadb -h <name> -P <port> --ssl-verify-server-cert`. The page of the database
   shows the address. Closing it removes the gateway, and nothing listens on the
   port any more; opening it again takes the same port, unless something else has
-  it by then. Allow the port in a firewall in front of the server; ports published
+  it by then. The gateway accepts only the certificate the database shows inside
+  its own container, so another container cannot pose as the database; its image
+  needs `openssl`, as the official ones have. After a restart of MariaDB, which
+  makes a new certificate, new logins fail for a few seconds, and until the plane
+  is back if it is down. Allow the port in a firewall in front of the server; ports published
   by a rootful runtime pass the firewall of the host itself. The server needs
   TLS, which MariaDB has from 11.4. Databases on workers cannot be opened yet.
 
