@@ -61,17 +61,43 @@ func (t *Template) Resolve(vars map[string]string, version string, expose bool) 
 	// fill copies, so the template itself stays as it is.
 	spec := fill(t.Spec, strings.NewReplacer(pairs...)).(map[string]any)
 	if !expose {
-		if s, ok := spec["spec"].(map[string]any); ok {
-			delete(s, "expose")
-		}
+		closeExpose(spec)
 	} else if domain, _ := exposeOf(spec)["domain"].(string); domain == "" || strings.Contains(domain, "{") {
 		return nil, fmt.Errorf("%w: a domain is required", ErrExpose)
 	}
-	manifest, err := marshal(spec)
+	data, err := marshal(spec)
 	if err != nil {
 		return nil, err
 	}
-	return &ResolveResult{ManifestJSON: string(manifest), Credentials: credentials}, nil
+	return &ResolveResult{ManifestJSON: string(data), Credentials: credentials}, nil
+}
+
+// A closed service keeps in these labels how it is exposed, so that opening it
+// again does not guess.
+const (
+	LabelExposePort     = "tidefly.expose.port"
+	LabelExposeProtocol = "tidefly.expose.protocol"
+)
+
+// closeExpose removes spec.expose and keeps in the labels what the service
+// needs to be opened later.
+func closeExpose(spec map[string]any) {
+	expose := exposeOf(spec)
+	if expose == nil {
+		return
+	}
+	metadata, _ := spec["metadata"].(map[string]any)
+	labels, _ := metadata["labels"].(map[string]any)
+	if labels == nil {
+		labels = map[string]any{}
+		metadata["labels"] = labels
+	}
+	for label, key := range map[string]string{LabelExposePort: "port", LabelExposeProtocol: "protocol"} {
+		if v, ok := expose[key]; ok {
+			labels[label] = fmt.Sprint(v)
+		}
+	}
+	delete(spec["spec"].(map[string]any), "expose")
 }
 
 // exposeOf returns spec.expose of a manifest, or nil.

@@ -41,6 +41,8 @@ type UpdateArgs struct {
 	// nil leaves the variables, an empty list removes them.
 	Env      []manifest.EnvVar `json:"env"`
 	Replicas int               `json:"replicas,omitempty"`
+	// Expose opens or closes the service, and then nothing else changes.
+	Expose *manifest.ExposeChange `json:"expose,omitempty"`
 }
 
 func (UpdateArgs) Kind() string { return "service:update" }

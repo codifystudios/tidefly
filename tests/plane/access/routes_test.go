@@ -294,6 +294,7 @@ var memberRoutes = []string{
 	"GET /api/v1/images/{id}/containers",
 	"GET /api/v1/manifest",
 	"POST /api/v1/manifest/from-template",
+	"PUT /api/v1/manifest/{id}/expose", // rejected body
 	"GET /api/v1/networks",
 	"GET /api/v1/networks/{id}",
 	"GET /api/v1/networks/{id}/containers",

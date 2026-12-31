@@ -9,6 +9,8 @@ export const servicesApi = {
 		api.post("/api/v1/manifest/from-template", { body }),
 	update: (id: string, body: Schemas["ServiceUpdateInputBody"]) =>
 		api.patch("/api/v1/manifest/{id}", { path: { id }, body }),
+	setExpose: (id: string, body: Schemas["ExposeChange"]) =>
+		api.put("/api/v1/manifest/{id}/expose", { path: { id }, body }),
 	delete: (id: string) => api.delete("/api/v1/manifest/{id}", { path: { id } }),
 	redeploy: (id: string, image?: string) =>
 		api.post("/api/v1/manifest/{id}/redeploy", { path: { id }, body: { image } }),

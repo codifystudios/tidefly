@@ -184,6 +184,9 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 		expose.Protocol = m.Spec.Expose.Protocol
 	}
 	if expose.Port == 0 {
+		expose.Port = m.closedPort()
+	}
+	if expose.Port == 0 {
 		expose.Port = detectPort(image)
 	}
 	r.Expose = expose

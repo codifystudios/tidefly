@@ -9,11 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/riverqueue/river"
-
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
+	"github.com/riverqueue/river"
 )
 
 // errStale cancels a second attempt: a later change may have run by now.
@@ -47,6 +46,9 @@ func (w *UpdateWorker) Work(ctx context.Context, job *river.Job[UpdateArgs]) err
 	var raw manifest.ServiceManifest
 	if err := json.Unmarshal([]byte(svc.ManifestJSON), &raw); err != nil {
 		return fmt.Errorf("unmarshal manifest: %w", err)
+	}
+	if p.Expose != nil {
+		return w.expose(ctx, &svc, &raw, *p.Expose)
 	}
 	oldDomain := raw.Spec.Expose.Host()
 
@@ -118,13 +120,7 @@ func (w *UpdateWorker) claimDomain(
 	if err := manifest.ClaimDomain(ctx, w.h.db, svc.ID, domain); err != nil {
 		return err
 	}
-	if raw.Spec.Expose == nil {
-		raw.Spec.Expose = &manifest.ExposeSpec{TLS: true}
-		if resolved, err := manifest.Resolve(raw); err == nil {
-			raw.Spec.Expose.Port = resolved.Expose.Port
-		}
-	}
-	raw.Spec.Expose.Domain = domain
+	raw.OpenExpose(manifest.ExposeChange{Domain: domain})
 	return nil
 }
 
@@ -164,6 +160,88 @@ func (w *UpdateWorker) save(
 			Topic:   eventbus.TopicServices,
 			Payload: eventbus.ServicePayload{ID: svc.ID.String(), Name: svc.Name},
 		})
+	}
+	return nil
+}
+
+// expose opens or closes a service.
+func (w *UpdateWorker) expose(
+	ctx context.Context, svc *models.Service, raw *manifest.ServiceManifest, change manifest.ExposeChange,
+) error {
+	if !change.Enabled {
+		return w.closeExpose(ctx, svc, raw)
+	}
+	if svc.Status == models.ServiceStatusStopped {
+		return river.JobCancel(errors.New("a stopped service is not exposed"))
+	}
+	var oldPort int
+	exposed := raw.Spec.Expose != nil
+	if exposed {
+		oldPort = raw.Spec.Expose.Port
+	}
+	// An exposed service joins the proxy network, where some names are reserved.
+	if err := w.claimDomain(ctx, svc, raw, change.Domain); err != nil {
+		w.h.markFailed(svc, err)
+		return cancelRefusal(err)
+	}
+	raw.OpenExpose(change)
+	if raw.Spec.Expose.Protocol == manifest.ProtocolTCP && svc.WorkerID != "" {
+		return river.JobCancel(fmt.Errorf("%w: %s", manifest.ErrDomainRefused, manifest.TCPOnWorker))
+	}
+	// Joining the proxy network takes a new container, and so does another
+	// published port of a worker.
+	recreate := !exposed || (svc.WorkerID != "" && oldPort != raw.Spec.Expose.Port)
+	if recreate {
+		if err := w.apply(ctx, svc, raw); err != nil {
+			w.h.releaseDomain(ctx, svc.ID, "")
+			w.h.markFailed(svc, err)
+			return cancelRefusal(err)
+		}
+	}
+	return w.save(ctx, svc, raw, recreate)
+}
+
+// closeExpose takes the route away before anything else, so that the service
+// stays closed even if what follows fails.
+func (w *UpdateWorker) closeExpose(ctx context.Context, svc *models.Service, raw *manifest.ServiceManifest) error {
+	if raw.Spec.Expose == nil {
+		return nil
+	}
+	raw.CloseExpose()
+	if err := w.save(ctx, svc, raw, false); err != nil {
+		return err
+	}
+	// A worker publishes a port, which only a new container gives up.
+	if svc.WorkerID != "" {
+		if svc.Status == models.ServiceStatusStopped {
+			return nil
+		}
+		if err := w.apply(ctx, svc, raw); err != nil {
+			w.h.markFailed(svc, err)
+			return cancelRefusal(err)
+		}
+		return w.save(ctx, svc, raw, true)
+	}
+	// On the plane the running containers leave the proxy network.
+	rt, err := w.h.runtimeOf(ctx, svc)
+	if err != nil {
+		return err
+	}
+	containers, err := rt.ListContainers(ctx, true)
+	if err != nil {
+		return fmt.Errorf("list containers: %w", err)
+	}
+	for _, c := range manifest.Others(containers, svc.ID.String()) {
+		full, err := rt.GetContainer(ctx, c.ID)
+		if err != nil {
+			return fmt.Errorf("inspect %q: %w", c.Name, err)
+		}
+		// Outside a project the proxy network is the only one of a service.
+		if len(full.Networks) > 1 && slices.Contains(full.Networks, manifest.ProxyNetwork) {
+			if err := rt.DisconnectNetwork(ctx, c.ID, manifest.ProxyNetwork); err != nil {
+				return fmt.Errorf("leave the proxy network: %w", err)
+			}
+		}
 	}
 	return nil
 }

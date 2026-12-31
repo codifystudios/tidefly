@@ -849,6 +849,23 @@ export interface paths {
         patch: operations["manifest-update"];
         trace?: never;
     };
+    "/api/v1/manifest/{id}/expose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Expose or close a service */
+        put: operations["manifest-expose"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/manifest/{id}/redeploy": {
         parameters: {
             query?: never;
@@ -1804,6 +1821,20 @@ export interface components {
              * @example https://example.com/errors/example
              */
             type: string;
+        };
+        ExposeChange: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ExposeChange.json
+             */
+            readonly $schema?: string;
+            domain?: string;
+            enabled: boolean;
+            /** Format: int64 */
+            port?: number;
+            /** @enum {string} */
+            protocol?: "http" | "tcp";
         };
         GetConfigOutputBody: {
             /**
@@ -4793,6 +4824,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ServiceUpdateInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "manifest-expose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExposeChange"];
             };
         };
         responses: {

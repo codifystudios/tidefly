@@ -81,6 +81,8 @@ func TestServicesOfOtherProjects(t *testing.T) {
 		"update":   a.Patch(path, auth, map[string]any{}).Code,
 		"delete":   a.Delete(path, auth).Code,
 		"redeploy": a.Post(path+"/redeploy", auth, map[string]any{}).Code,
+		"expose":   a.Put(path+"/expose", auth, map[string]any{"enabled": true}).Code,
+		"close":    a.Put(path+"/expose", auth, map[string]any{"enabled": false}).Code,
 	} {
 		if code != http.StatusNotFound {
 			t.Errorf("%s: status = %d, want 404", name, code)
