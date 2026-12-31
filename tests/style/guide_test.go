@@ -60,7 +60,6 @@ func collectGoFiles(t *testing.T) []goFile {
 		if err != nil {
 			return err
 		}
-		defer f.Close()
 		gen := false
 		lines := 0
 		sc := bufio.NewScanner(f)
@@ -72,8 +71,13 @@ func collectGoFiles(t *testing.T) []goFile {
 				gen = true
 			}
 		}
-		if err := sc.Err(); err != nil {
-			return err
+		scanErr := sc.Err()
+		closeErr := f.Close()
+		if scanErr != nil {
+			return scanErr
+		}
+		if closeErr != nil {
+			return closeErr
 		}
 		files = append(files, goFile{rel: filepath.ToSlash(rel), lines: lines, generated: gen})
 		return nil
