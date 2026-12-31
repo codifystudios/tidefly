@@ -108,16 +108,14 @@ const configValid = $derived(
 		(!expose || (port !== "" && port !== "0" && parseInt(port, 10) > 0))
 );
 
-// ── Auto-fill name ────────────────────────────────────────────────────────────
-$effect(() => {
-	if (sourceType === "git" && gitRepo && !serviceName) {
-		serviceName = gitRepo.name.toLowerCase().replace(/[^a-z0-9-]/g, "-");
-	}
-	if (sourceType === "image" && image && !serviceName) {
-		const base = image.split(":")[0].split("/").pop() ?? "";
+// The name is filled in once the image is complete, not while it is typed.
+function configureImage() {
+	if (!serviceName) {
+		const base = image.trim().split("/").pop()?.split(/[:@]/)[0] ?? "";
 		serviceName = base.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 	}
-});
+	step = 3;
+}
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 function selectSource(type: SourceType) {
@@ -251,7 +249,7 @@ function backToStep1() {
 				<Button variant="outline" onclick={backToStep1}>
 					<ChevronLeftIcon class="size-3.5 mr-1.5" /> Back
 				</Button>
-				<Button onclick={() => (step = 3)} disabled={!image.trim()}>
+				<Button onclick={configureImage} disabled={!image.trim()}>
 					Continue <ChevronRightIcon class="size-3.5 ml-1.5" />
 				</Button>
 			</div>

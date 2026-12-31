@@ -28,7 +28,8 @@ const query = createQuery(() => ({
 }));
 
 const deleteMutation = createMutation(() => ({
-	mutationFn: ({ id, force }: { id: string; force: boolean }) => imagesApi.delete(id, force),
+	// Never forced: the runtime then refuses images that a container uses.
+	mutationFn: (id: string) => imagesApi.delete(id),
 	onSuccess: () => queryClient.invalidateQueries({ queryKey: ["images"] }),
 }));
 
@@ -269,7 +270,7 @@ const table = createSvelteTable({
 			<AlertDialog.Action
 				class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
 				onclick={() => {
-					if (deleteTarget) deleteMutation.mutate({ id: deleteTarget.id, force: true });
+					if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
 					deleteTarget = null;
 				}}
 			>
