@@ -1,0 +1,121 @@
+package template_test
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/codifystudios/tidefly/internal/plane/manifest"
+	"github.com/codifystudios/tidefly/internal/plane/template"
+)
+
+// values fills every field a user types in.
+func values(t *template.Template) map[string]string {
+	vars := map[string]string{}
+	for _, f := range t.Fields {
+		if f.Type != "credential" {
+			vars[f.Key] = "value"
+		}
+	}
+	return vars
+}
+
+func TestBuiltInTemplates(t *testing.T) {
+	loader, err := template.NewLoader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := loader.List(nil)
+	if len(all) == 0 {
+		t.Fatal("no templates")
+	}
+	for _, s := range all {
+		t.Run(s.Slug, func(t *testing.T) {
+			tmpl, err := loader.Get(s.Slug)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tmpl.Name == "" || tmpl.Description == "" || tmpl.DefaultVersion == "" {
+				t.Error("name, description and default_version are required")
+			}
+			for _, version := range tmpl.Versions {
+				res, err := tmpl.Resolve(values(tmpl), version)
+				if err != nil {
+					t.Fatal(err)
+				}
+				// Refuses unknown fields, like a manifest a user writes.
+				normalized, err := manifest.Normalize([]byte(res.ManifestJSON))
+				if err != nil {
+					t.Fatal(err)
+				}
+				var m manifest.ServiceManifest
+				if err := json.Unmarshal([]byte(normalized), &m); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := manifest.Resolve(&m); err != nil {
+					t.Fatal(err)
+				}
+				for _, f := range tmpl.Fields {
+					if strings.Contains(res.ManifestJSON, "{"+f.Key+"}") {
+						t.Errorf("placeholder {%s} is left", f.Key)
+					}
+				}
+				// Blue-green would run two containers on the same data.
+				sc := m.Spec.Scaling
+				if len(m.Spec.Container.Volumes) > 0 && (sc == nil || sc.Strategy != "recreate") {
+					t.Error("a template with volumes needs the strategy recreate")
+				}
+			}
+		})
+	}
+}
+
+const minimal = `slug: app
+name: App
+fields: []
+manifest:
+  metadata:
+    name: "{name}"
+`
+
+func TestValuesCannotChangeTheStructure(t *testing.T) {
+	loader, err := template.Load(fstest.MapFS{"tools/app.yaml": {Data: []byte(minimal)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl, err := loader.Get("app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const value = `a", "labels": {"x": "y`
+	res, err := tmpl.Resolve(map[string]string{"name": value}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m manifest.ServiceManifest
+	if err := json.Unmarshal([]byte(res.ManifestJSON), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.Metadata.Name != value || len(m.Metadata.Labels) != 0 {
+		t.Errorf("metadata = %+v", m.Metadata)
+	}
+	if tmpl.Category != "tools" {
+		t.Errorf("category = %q", tmpl.Category)
+	}
+}
+
+func TestLoadRefuses(t *testing.T) {
+	for name, files := range map[string]fstest.MapFS{
+		"an unknown field": {"a/app.yaml": {Data: []byte(minimal + "extra: 1\n")}},
+		"another slug":     {"a/other.yaml": {Data: []byte(minimal)}},
+		"a slug twice": {
+			"a/app.yaml": {Data: []byte(minimal)},
+			"b/app.yaml": {Data: []byte(minimal)},
+		},
+	} {
+		if _, err := template.Load(files); err == nil {
+			t.Errorf("%s is accepted", name)
+		}
+	}
+}

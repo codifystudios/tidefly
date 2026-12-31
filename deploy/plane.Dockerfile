@@ -3,10 +3,7 @@
 # =============================================================================
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 WORKDIR /app
-RUN apk add --no-cache git ca-certificates tzdata
-
-# Templates clonen
-RUN git clone --depth=1 https://github.com/tidefly-oss/tidefly-templates /templates
+RUN apk add --no-cache ca-certificates tzdata
 
 # Dependencies cachen
 COPY go.mod go.sum ./
@@ -49,7 +46,6 @@ RUN --mount=type=cache,id=gomod,target=/go/pkg/mod \
 FROM scratch
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
-COPY --from=builder /templates /home/tidefly/templates
 WORKDIR /app
 COPY --from=builder /out/tidefly-plane .
 COPY --from=builder /out/healthcheck .

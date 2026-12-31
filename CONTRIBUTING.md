@@ -12,6 +12,9 @@ Thank you for helping. Small pull requests are as welcome as large ones.
   not build the same.
 - For anything without an issue that is more than a small fix, open one first.
 
+A new service template is one YAML file and needs no Go: see
+[templates/README.md](templates/README.md).
+
 ## Set up
 
 [docs/development.md](docs/development.md) has the tools and the first run.

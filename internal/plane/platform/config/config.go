@@ -81,10 +81,6 @@ func parse() *Config {
 				viper.GetString("DOCKER_SOCK"),
 			),
 		},
-		Templates: TemplatesConfig{
-			Dir:     viper.GetString("TEMPLATES_DIR"),
-			RepoURL: viper.GetString("TEMPLATES_REPO"),
-		},
 		Logger: LoggerConfig{
 			Level:       viper.GetString("LOG_LEVEL"),
 			DBLevel:     viper.GetString("LOG_DB_LEVEL"),

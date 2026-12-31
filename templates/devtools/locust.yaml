@@ -1,0 +1,57 @@
+slug: locust
+name: Locust
+icon: locust
+description: Open-source load testing tool with a web UI. Define user behavior in Python and simulate millions of users.
+tags: [devtools, testing, load-testing, self-hosted]
+versions: ["2.32", "2.31", latest]
+default_version: "2.32"
+docs_url: https://docs.locust.io/
+min_tidefly: 0.1.0
+official: true
+fields:
+  - key: service_name
+    label: Service Name
+    type: string
+    placeholder: locust
+    required: true
+    generated: false
+  - key: target_host
+    label: Target Host
+    type: string
+    placeholder: http://my-service
+    required: true
+    generated: false
+  - key: domain
+    label: Domain (optional)
+    type: string
+    placeholder: locust.example.com
+    required: false
+    generated: false
+manifest:
+  apiVersion: tidefly/v1
+  kind: service
+  metadata:
+    name: '{service_name}'
+    labels:
+      tidefly.template: locust
+      tidefly.source: template
+  spec:
+    container:
+      image: locustio/locust:{version}
+      env:
+        - name: LOCUST_HOST
+          value: '{target_host}'
+    expose:
+      port: 8089
+      domain: '{domain}'
+      tls: true
+    health:
+      test: [CMD, python3, -c, 'import urllib.request; urllib.request.urlopen(''http://localhost:8089/'')']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      startPeriod: 15s
+    scaling:
+      replicas: 1
+      restart: always
+      strategy: blue-green
