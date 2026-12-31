@@ -82,6 +82,7 @@ let serviceName = $state("");
 let expose = $state(false);
 let port = $state("");
 let domain = $state("");
+let protocol = $state<"http" | "tcp">("http");
 let env = $state<Row[]>([]);
 
 // Deploy
@@ -116,6 +117,11 @@ const configValid = $derived(
 	projectId.length > 0 &&
 		serviceName.trim().length > 0 &&
 		(!expose || (port !== "" && port !== "0" && parseInt(port, 10) > 0)) &&
+		(!expose ||
+			protocol !== "tcp" ||
+			sourceType === "compose" ||
+			!!domain.trim() ||
+			!!systemQuery.data?.base_domain) &&
 		(sourceType === "compose" || envComplete(env))
 );
 
@@ -155,6 +161,7 @@ async function handleDeploy() {
 			expose,
 			port: expose && port ? parseInt(port, 10) : undefined,
 			domain: domain.trim() || undefined,
+			protocol: expose && sourceType !== "compose" ? protocol : undefined,
 		};
 
 		if (sourceType === "image") payload.image = image.trim();
@@ -193,6 +200,7 @@ function reset() {
 	expose = false;
 	port = "";
 	domain = "";
+	protocol = "http";
 	env = [];
 	deploying = false;
 	deployError = null;
@@ -341,7 +349,15 @@ function backToStep1() {
 
 			<!-- ── STEP 3: Config ── -->
 		{:else if step === 3}
-			<DeployConfigStep bind:projectId bind:serviceName bind:expose bind:port bind:domain />
+			<DeployConfigStep
+				bind:projectId
+				bind:serviceName
+				bind:expose
+				bind:port
+				bind:domain
+				bind:protocol
+				ownRoute={sourceType !== "compose"}
+			/>
 			{#if sourceType !== "compose"}
 				<div class="bg-card border rounded-xl p-6 space-y-2">
 					<div>

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	applogger "github.com/codifystudios/tidefly/internal/plane/platform/logger"
@@ -111,6 +112,9 @@ func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*creat
 	if err := h.checkSecrets(ctx, input.Body.ProjectID, input.Body.Env); err != nil {
 		return nil, err
 	}
+	if err := h.expose(ctx, &input.Body); err != nil {
+		return nil, err
+	}
 	result, err := h.mgr.Create(ctx, input.Body)
 	if err != nil {
 		h.log.Audit(ctx, applogger.AuditEntry{
@@ -137,6 +141,30 @@ func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*creat
 	out.Body.Service = result.Service
 	out.Body.URL = result.URL
 	return out, nil
+}
+
+// expose completes an exposed service from image, git_url or dockerfile: it gets
+// a name under the base domain if it has none. A manifest and a Compose file
+// name their own.
+func (h *Handler) expose(ctx context.Context, in *DeployInput) error {
+	if !in.Expose || in.ManifestJSON != "" || in.ComposeYAML != "" {
+		return nil
+	}
+	if in.Domain == "" {
+		if name, err := createName(*in); err == nil {
+			in.Domain = h.baseDomain.name(ctx, name)
+		}
+	}
+	if in.Protocol != ProtocolTCP {
+		return nil
+	}
+	if in.Domain == "" {
+		return huma400("a domain is required: give one or set the base domain in the settings")
+	}
+	if onWorker(ctx, h.db, in.ProjectID) {
+		return huma400(TCPOnWorker)
+	}
+	return nil
 }
 
 // ── Create From Template ──────────────────────────────────────────────────────
@@ -175,16 +203,36 @@ func (h *Handler) createFromTemplate(ctx context.Context, input *createFromTempl
 	if version == "" {
 		version = tmpl.DefaultVersion
 	}
-	resolved, err := tmpl.Resolve(input.Body.Fields, version)
+	fields := maps.Clone(input.Body.Fields)
+	if input.Body.Domain != "" {
+		if fields == nil {
+			fields = map[string]string{}
+		}
+		fields["domain"] = input.Body.Domain
+	}
+	if input.Body.Expose && fields["domain"] == "" {
+		if name := h.baseDomain.name(ctx, fields["service_name"]); name != "" {
+			if fields == nil {
+				fields = map[string]string{}
+			}
+			fields["domain"] = name
+		}
+	}
+	resolved, err := tmpl.Resolve(fields, version, input.Body.Expose)
 	if err != nil {
 		return nil, huma400(fmt.Sprintf("resolve template: %s", err.Error()))
+	}
+
+	var made ServiceManifest
+	if err := json.Unmarshal([]byte(resolved.ManifestJSON), &made); err == nil {
+		if e := made.Spec.Expose; e != nil && e.Protocol == ProtocolTCP && onWorker(ctx, h.db, input.Body.ProjectID) {
+			return nil, huma400(TCPOnWorker)
+		}
 	}
 
 	deployArgs := DeployInput{
 		ManifestJSON: resolved.ManifestJSON,
 		ProjectID:    input.Body.ProjectID,
-		Expose:       input.Body.Expose,
-		Domain:       input.Body.Domain,
 	}
 	result, err := h.mgr.Create(ctx, deployArgs)
 	if err != nil {

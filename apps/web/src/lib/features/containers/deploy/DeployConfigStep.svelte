@@ -3,6 +3,7 @@ import { CheckIcon, CircleIcon, GlobeIcon } from "@lucide/svelte";
 import { createQuery } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
 
+import { systemApi } from "#lib/api/v1/system/index.ts";
 import type { DashboardOverview } from "#lib/api/v1/types/dashboard.ts";
 import { Input } from "#lib/components/ui/input/index.ts";
 import { Label } from "#lib/components/ui/label/index.ts";
@@ -15,13 +16,28 @@ let {
 	expose = $bindable(),
 	port = $bindable(),
 	domain = $bindable(),
+	protocol = $bindable(),
+	ownRoute,
 }: {
 	projectId: string;
 	serviceName: string;
 	expose: boolean;
 	port: string;
 	domain: string;
+	protocol: "http" | "tcp";
+	// A Compose file names its own routes.
+	ownRoute: boolean;
 } = $props();
+
+const systemQuery = createQuery(() => ({
+	queryKey: ["system-info"],
+	queryFn: () => systemApi.info(),
+}));
+const suggested = $derived(
+	systemQuery.data?.base_domain && serviceName
+		? `${serviceName.trim().toLowerCase()}.${systemQuery.data.base_domain}`
+		: ""
+);
 
 const ctx = getContext<{ data: DashboardOverview | undefined }>("dashboard");
 const dashboardQuery = createQuery(() => ({ ...dashboardQueries.get(), enabled: !!auth.user }));
@@ -92,6 +108,7 @@ const visibleProjects = $derived(
 			if (!expose) {
 				port = "";
 				domain = "";
+				protocol = "http";
 			}
 		}}
 		class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all {expose
@@ -108,12 +125,37 @@ const visibleProjects = $derived(
 		<span class="flex-1">
 			<span class="text-sm font-medium block">Expose via Traefik</span>
 			<span class="text-xs text-muted-foreground">
-				Create a public HTTPS route for this service
+				Reach this service from outside, always with a certificate
 			</span>
 		</span>
 		{#if expose}<CheckIcon class="size-4 text-primary shrink-0" />{/if}
 	</button>
 	{#if expose}
+		{#if ownRoute}
+			<div class="grid grid-cols-2 gap-2">
+				{#each
+					[
+						{ value: "http", label: "Web (HTTPS)", desc: "Websites and APIs" },
+						{
+							value: "tcp",
+							label: "Other (TCP over TLS)",
+							desc: "Databases, caches, own protocols",
+						},
+					] as const as kind (kind.value)
+				}
+					<button
+						onclick={() => (protocol = kind.value)}
+						class="flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-lg border text-left transition-colors {protocol ===
+						kind.value
+							? 'border-primary bg-primary/5'
+							: 'border-border hover:border-primary/40'}"
+					>
+						<span class="text-xs font-medium">{kind.label}</span>
+						<span class="text-[10px] text-muted-foreground">{kind.desc}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 		<div class="grid grid-cols-2 gap-4">
 			<div class="space-y-1.5">
 				<Label for="svc-port">Container Port <span class="text-destructive">*</span></Label>
@@ -122,10 +164,22 @@ const visibleProjects = $derived(
 			</div>
 			<div class="space-y-1.5">
 				<Label for="svc-domain">
-					Custom Domain <span class="text-muted-foreground text-xs">(optional)</span>
+					Domain
+					{#if suggested}
+						<span class="text-muted-foreground text-xs">(optional)</span>
+					{/if}
 				</Label>
-				<Input id="svc-domain" bind:value={domain} placeholder="myapp.example.com" />
+				<Input id="svc-domain" bind:value={domain} placeholder={suggested || "myapp.example.com"} />
+				{#if suggested && ownRoute && !domain}
+					<p class="text-xs text-muted-foreground">Left empty: {suggested}</p>
+				{/if}
 			</div>
 		</div>
+		{#if ownRoute && protocol === "tcp"}
+			<p class="text-xs text-yellow-400">
+				Clients connect to port 443 with TLS. Anyone who knows the name can connect: make sure the
+				service asks for a password.
+			</p>
+		{/if}
 	{/if}
 </div>

@@ -162,7 +162,7 @@ func (a *App) startBackgroundServices(eg *errgroup.Group, ctx context.Context) {
 	a.bus.StartMetricsTicker(ctx, a.metrics)
 	a.log.Info("app", "WebSocket event bus started")
 
-	system.NewHandler(a.rt, a.log, a.metrics, a.bus).StartVersionRefresh(ctx)
+	system.NewHandler(a.rt, a.log, a.metrics, a.bus, nil).StartVersionRefresh(ctx)
 	a.log.Info("app", "version refresh started (interval: 20m)")
 }
 

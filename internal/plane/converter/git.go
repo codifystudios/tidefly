@@ -94,9 +94,10 @@ func convertGit(_ context.Context, input ConvertInput) (*Result, error) {
 
 		if input.Expose || input.Domain != "" {
 			m.Spec.Expose = &manifest.ExposeSpec{
-				Port:   input.Port,
-				Domain: input.Domain,
-				TLS:    true,
+				Port:     input.Port,
+				Domain:   input.Domain,
+				TLS:      true,
+				Protocol: input.Protocol,
 			}
 		}
 

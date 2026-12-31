@@ -28,16 +28,12 @@ fields:
     generated: true
     store_hash: true
     show_plaintext_once: true
-  - key: expose
-    label: Expose externally via TLS
-    type: boolean
-    default: false
-    required: false
-  - key: external_port
-    label: External Port
-    type: port
-    required: false
-    depends_on: expose
+  - key: domain
+    label: Domain
+    type: string
+    placeholder: db.example.com
+    required: true
+    generated: false
 manifest:
   apiVersion: tidefly/v1
   kind: service
@@ -59,6 +55,11 @@ manifest:
       volumes:
         - name: '{service_name}_data'
           mountPath: /var/lib/postgresql/data
+    expose:
+      port: 5432
+      domain: '{domain}'
+      tls: true
+      protocol: tcp
     health:
       test: [CMD-SHELL, 'pg_isready -U postgres -d {db_name}']
       interval: 5s

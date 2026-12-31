@@ -42,7 +42,7 @@ func api(t *testing.T) (humatest.TestAPI, *gorm.DB) {
 	auth := middleware.RequireAuthHuma(a, func(token string) (*middleware.SessionUser, error) {
 		return &middleware.SessionUser{UserID: token, Role: string(models.RoleMember)}, nil
 	})
-	manifest.NewHandler(db, nil, nil, nil, nil, nil, nil).RegisterRoutes(a, huma.Middlewares{auth})
+	manifest.NewHandler(db, nil, nil, nil, nil, nil, nil, nil).RegisterRoutes(a, huma.Middlewares{auth})
 	return a, db
 }
 

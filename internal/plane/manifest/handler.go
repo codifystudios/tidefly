@@ -16,6 +16,7 @@ type Handler struct {
 	integrations *git.Store
 	log          *applogger.Logger
 	templateLd   *template.Loader
+	baseDomain   BaseDomain
 }
 
 func NewHandler(
@@ -26,6 +27,7 @@ func NewHandler(
 	templateLd *template.Loader,
 	n Nodes,
 	ingressAdapter ingress.Adapter,
+	baseDomain BaseDomain,
 ) *Handler {
 	return &Handler{
 		mgr:          NewManager(db, queue, log, gitSvc, n, ingressAdapter),
@@ -33,5 +35,6 @@ func NewHandler(
 		integrations: git.NewStore(db),
 		log:          log,
 		templateLd:   templateLd,
+		baseDomain:   baseDomain,
 	}
 }

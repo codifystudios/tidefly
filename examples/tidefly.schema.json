@@ -124,6 +124,13 @@
           "format": "int64",
           "type": "integer"
         },
+        "protocol": {
+          "enum": [
+            "http",
+            "tcp"
+          ],
+          "type": "string"
+        },
         "tls": {
           "type": "boolean"
         },

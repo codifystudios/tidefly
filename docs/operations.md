@@ -75,6 +75,28 @@ Upgrading from a release with an RSA CA replaces the CA at the first start and r
 certificate. Upgrade the agents too, create a new token for each server and run the install command
 again on it. The server keeps its ID and its services.
 
+## Exposing services
+
+Traefik reaches every exposed service on port 443, with a certificate per name.
+Create one wildcard DNS record, `*.apps.example.com`, to your server and enter
+`apps.example.com` under Settings: services then get their names without further
+records. "Check DNS" says whether the record works.
+
+- **Web services** are served over HTTPS.
+- **Everything else** (PostgreSQL, Redis, MongoDB, own protocols) is reached over
+  TLS on port 443, told apart by the name the client asks for. The client has to
+  send that name (SNI), for example `redis-cli --tls --sni <name> -h <name> -p 443`
+  or `psql "host=<name> port=443 sslmode=verify-full sslrootcert=system"`
+  (libpq 16 or newer), which also checks the certificate.
+- **MySQL and MariaDB** cannot be exposed yet: their TLS starts in a way Traefik
+  does not route.
+- Services on a worker can only be exposed as web services, until the way from
+  the plane to a worker is encrypted.
+
+Anyone who knows a name can connect, and names with certificates are public.
+Expose only what asks for a password. The CrowdSec bouncer and the rate limit
+apply to web services, not to the others.
+
 ## Cleanup
 
 The cleanup job is off by default. `JOBS_CLEANUP_STOPPED_CONTAINERS` and

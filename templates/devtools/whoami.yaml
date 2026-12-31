@@ -19,7 +19,7 @@ fields:
     label: Domain
     type: string
     placeholder: whoami.example.com
-    required: false
+    required: true
     generated: false
 manifest:
   apiVersion: tidefly/v1

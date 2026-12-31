@@ -109,7 +109,13 @@ type ExposeSpec struct {
 	Domain string `json:"domain,omitempty" yaml:"domain,omitempty"`
 	TLS    bool   `json:"tls,omitempty" yaml:"tls,omitempty"`
 	WWW    bool   `json:"www,omitempty" yaml:"www,omitempty"`
+	// Protocol is http, the default, or tcp for anything else. A tcp service is
+	// reached over TLS by its domain only.
+	Protocol string `json:"protocol,omitempty" yaml:"protocol,omitempty" enum:"http,tcp"`
 }
+
+// ProtocolTCP marks a service that does not speak HTTP.
+const ProtocolTCP = "tcp"
 
 // HealthSpec defines how a service's health is checked.
 // Without Test, HTTP or TCP the healthcheck of the image applies, if it has one.
