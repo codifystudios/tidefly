@@ -75,7 +75,7 @@ const pendingId = $derived(actionMutation.isPending ? actionMutation.variables?.
 					{isPending}
 					{containers}
 					{pendingId}
-					onAction={(id, action) => actionMutation.mutate({ id, action })}
+					onAction={(id, action, worker) => actionMutation.mutate({ id, action, worker })}
 				/>
 				<RecentActivity {notifications} />
 			</div>

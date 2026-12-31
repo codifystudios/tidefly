@@ -6,11 +6,12 @@ import { containersApi } from "#lib/api/v1/containers/index.ts";
 
 type Props = {
 	containerId: string;
+	worker?: string;
 	containerName: string;
 	containerStatus: string;
 };
 
-let { containerId, containerName, containerStatus } = $props();
+let { containerId, containerName, containerStatus, worker } = $props();
 
 type LogEntry = { stream: "stdout" | "stderr"; line: string; ts?: string };
 
@@ -27,7 +28,7 @@ function scrollToBottom() {
 function start() {
 	stop();
 	logs = [];
-	logsEs = new EventSource(containersApi.logsUrl(containerId));
+	logsEs = new EventSource(containersApi.logsUrl(containerId, worker));
 	streaming = true;
 	logsEs.addEventListener("log", async (e) => {
 		try {

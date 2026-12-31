@@ -28,23 +28,25 @@ const actionMutation = createMutation(() => ({
 		id,
 		action,
 		serviceId,
+		worker,
 	}: {
 		id: string;
 		action: Action;
 		serviceId?: string;
+		worker?: string;
 	}): Promise<{ status: ContainerStatus }> => {
 		if (action === "start") {
-			const result = await containersApi.start(id);
+			const result = await containersApi.start(id, worker);
 			await new Promise((r) => setTimeout(r, 1500));
 			return result;
 		}
 		if (action === "stop") {
-			const result = await containersApi.stop(id);
+			const result = await containersApi.stop(id, worker);
 			await new Promise((r) => setTimeout(r, 1500));
 			return result;
 		}
 		if (action === "restart") {
-			const result = await containersApi.restart(id);
+			const result = await containersApi.restart(id, worker);
 			await new Promise((r) => setTimeout(r, 2000));
 			return result;
 		}
@@ -68,8 +70,8 @@ type Filter = "all" | "running" | "stopped";
 let filter = $state<Filter>("all");
 let globalFilter = $state("");
 
-function doAction(id: string, action: Action, serviceId?: string) {
-	actionMutation.mutate({ id, action, serviceId });
+function doAction(id: string, action: Action, serviceId?: string, worker?: string) {
+	actionMutation.mutate({ id, action, serviceId, worker });
 }
 
 function pendingAction(id: string) {
@@ -106,6 +108,12 @@ const runningCount = $derived(allContainers.filter((c) => c.status === "running"
 </script>
 
 <div class="space-y-4">
+	{#if ctx.data?.unreachable_servers?.length}
+		<p class="text-sm text-amber-500">
+			Not reachable, their containers are missing: {ctx.data.unreachable_servers.join(", ")}
+		</p>
+	{/if}
+
 	{#if isLoading}
 		<div class="bg-card border rounded-xl overflow-hidden">
 			{#each Array(4) as _, i (i)}

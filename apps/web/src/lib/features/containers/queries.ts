@@ -7,8 +7,15 @@ import type { ContainerStatus } from "#lib/api/v1/types/index.ts";
 export function createActionMutation() {
 	const qc = useQueryClient();
 	return createMutation(() => ({
-		mutationFn: ({ id, action }: { id: string; action: "start" | "stop" }) =>
-			action === "start" ? containersApi.start(id) : containersApi.stop(id),
+		mutationFn: ({
+			id,
+			action,
+			worker,
+		}: {
+			id: string;
+			action: "start" | "stop";
+			worker?: string;
+		}) => (action === "start" ? containersApi.start(id, worker) : containersApi.stop(id, worker)),
 		onMutate: async ({ id, action }) => {
 			await qc.cancelQueries({ queryKey: ["dashboard"] });
 			const previous = qc.getQueryData<DashboardOverview>(["dashboard"]);

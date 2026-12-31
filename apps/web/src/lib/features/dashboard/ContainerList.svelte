@@ -1,6 +1,7 @@
 <script lang="ts">
 import { ChevronRightIcon, CircleIcon, PlayIcon, SquareIcon } from "@lucide/svelte";
 
+import { containerHref } from "#lib/api/v1/containers/index.ts";
 import type { Container, ContainerStatus } from "#lib/api/v1/types/index.ts";
 import { Button } from "#lib/components/ui/button/index.js";
 import * as Tooltip from "#lib/components/ui/tooltip/index.js";
@@ -8,7 +9,7 @@ import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 interface Props {
 	isPending: boolean;
 	containers: Container[];
-	onAction: (id: string, action: "start" | "stop") => void;
+	onAction: (id: string, action: "start" | "stop", worker?: string) => void;
 	pendingId?: string;
 }
 
@@ -76,6 +77,9 @@ function statusColor(status: ContainerStatus) {
 					<div class="flex-1 min-w-0">
 						<div class="flex items-center gap-2 min-w-0">
 							<span class="text-sm font-medium truncate">{c.name}</span>
+							{#if c.worker_name}
+								<span class="text-xs text-muted-foreground shrink-0">on {c.worker_name}</span>
+							{/if}
 							<span
 								class="text-xs text-muted-foreground font-mono truncate hidden sm:block max-w-48"
 							>
@@ -92,7 +96,7 @@ function statusColor(status: ContainerStatus) {
 								size="icon"
 								class="size-7"
 								disabled={pendingId === c.id}
-								onclick={() => onAction(c.id, "stop")}
+								onclick={() => onAction(c.id, "stop", c.worker_id)}
 							>
 								<SquareIcon class="size-3" />
 							</Button>
@@ -102,12 +106,12 @@ function statusColor(status: ContainerStatus) {
 								size="icon"
 								class="size-7"
 								disabled={pendingId === c.id}
-								onclick={() => onAction(c.id, "start")}
+								onclick={() => onAction(c.id, "start", c.worker_id)}
 							>
 								<PlayIcon class="size-3" />
 							</Button>
 						{/if}
-						<a href="/dashboard/containers/{c.id}">
+						<a href={containerHref(c)}>
 							<ChevronRightIcon class="size-4 text-muted-foreground" />
 						</a>
 					</div>

@@ -26,6 +26,9 @@ export interface Mount {
 
 export interface Container {
 	id: string;
+	// Both unset for a container of the plane.
+	worker_id?: string;
+	worker_name?: string;
 	name: string;
 	image: string;
 	status: ContainerStatus;

@@ -14,6 +14,7 @@ import {
 	SquareIcon,
 } from "@lucide/svelte";
 
+import { containerHref } from "#lib/api/v1/containers/index.ts";
 import type { Container } from "#lib/api/v1/types/index.ts";
 import { Badge } from "#lib/components/ui/badge/index.ts";
 import { Button } from "#lib/components/ui/button/index.ts";
@@ -31,7 +32,7 @@ let {
 	containers: Container[];
 	pendingAction: (id: string) => Action | null;
 	canDelete: (c: Container) => boolean;
-	doAction: (id: string, action: Action, serviceId?: string) => void;
+	doAction: (id: string, action: Action, serviceId?: string, worker?: string) => void;
 } = $props();
 
 const isPending = (id: string) => pendingAction(id) !== null;
@@ -83,12 +84,12 @@ function formatDate(iso: string) {
 			</div>
 
 			<div class="min-w-0">
-				<a
-					href="/dashboard/containers/{c.id}"
-					class="text-sm font-medium hover:underline block truncate"
-				>
+				<a href={containerHref(c)} class="text-sm font-medium hover:underline block truncate">
 					{c.name}
 				</a>
+				{#if c.worker_name}
+					<span class="text-xs text-muted-foreground">on {c.worker_name}</span>
+				{/if}
 				{#if isPending(c.id)}
 					<span class="text-xs text-muted-foreground">
 						{#if pendingAction(c.id) === "stop"}
@@ -170,7 +171,7 @@ function formatDate(iso: string) {
 						size="icon"
 						class="size-7 cursor-pointer"
 						disabled={isPending(c.id)}
-						onclick={() => doAction(c.id, "stop")}
+						onclick={() => doAction(c.id, "stop", undefined, c.worker_id)}
 					>
 						{#if pendingAction(c.id) === "stop"}
 							<LoaderCircle class="size-3 animate-spin" />
@@ -183,7 +184,7 @@ function formatDate(iso: string) {
 						size="icon"
 						class="size-7 cursor-pointer"
 						disabled={isPending(c.id)}
-						onclick={() => doAction(c.id, "restart")}
+						onclick={() => doAction(c.id, "restart", undefined, c.worker_id)}
 					>
 						{#if pendingAction(c.id) === "restart"}
 							<LoaderCircle class="size-3 animate-spin" />
@@ -197,7 +198,7 @@ function formatDate(iso: string) {
 						size="icon"
 						class="size-7 cursor-pointer"
 						disabled={isPending(c.id)}
-						onclick={() => doAction(c.id, "start")}
+						onclick={() => doAction(c.id, "start", undefined, c.worker_id)}
 					>
 						{#if pendingAction(c.id) === "start"}
 							<LoaderCircle class="size-3 animate-spin" />
@@ -212,14 +213,11 @@ function formatDate(iso: string) {
 					<DeleteContainer
 						name={c.name}
 						disabled={isPending(c.id)}
-						ondelete={() => doAction(c.id, "delete", c.labels?.["tidefly.service-id"])}
+						ondelete={() => doAction(c.id, "delete", c.labels?.["tidefly.service-id"], c.worker_id)}
 					/>
 				{/if}
 
-				<a
-					href="/dashboard/containers/{c.id}"
-					class="inline-flex items-center justify-center size-7"
-				>
+				<a href={containerHref(c)} class="inline-flex items-center justify-center size-7">
 					<ChevronRightIcon class="size-4 text-muted-foreground" />
 				</a>
 			</div>

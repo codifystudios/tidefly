@@ -1,17 +1,19 @@
 <script lang="ts">
-import "@xterm/xterm/css/xterm.css";
 import type { FitAddon as FitAddonType } from "@xterm/addon-fit";
+
+import "@xterm/xterm/css/xterm.css";
 import type { Terminal as TerminalType } from "@xterm/xterm";
 import { onDestroy } from "svelte";
 
-import { tokenStore } from "#lib/api/client.js";
+import { containersApi } from "#lib/api/v1/containers/index.ts";
 
 type Props = {
 	containerId: string;
+	worker?: string;
 	containerStatus: string;
 };
 
-let { containerId, containerStatus } = $props();
+let { containerId, containerStatus, worker } = $props();
 
 let terminalEl = $state<HTMLElement | null>(null);
 let term: TerminalType | null = null;
@@ -104,9 +106,8 @@ function connectWebSocket() {
 	connecting = true;
 	exited = false;
 
-	const token = tokenStore.get();
 	const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-	const url = `${proto}//${window.location.host}/api/v1/containers/${containerId}/exec${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+	const url = `${proto}//${window.location.host}${containersApi.execUrl(containerId, worker)}`;
 	ws = new WebSocket(url);
 
 	ws.onopen = () => {

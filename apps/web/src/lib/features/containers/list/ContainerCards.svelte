@@ -9,6 +9,7 @@ import {
 	SquareIcon,
 } from "@lucide/svelte";
 
+import { containerHref } from "#lib/api/v1/containers/index.ts";
 import type { Container } from "#lib/api/v1/types/index.ts";
 import { Button } from "#lib/components/ui/button/index.ts";
 
@@ -25,7 +26,7 @@ let {
 	containers: Container[];
 	pendingAction: (id: string) => Action | null;
 	canDelete: (c: Container) => boolean;
-	doAction: (id: string, action: Action, serviceId?: string) => void;
+	doAction: (id: string, action: Action, serviceId?: string, worker?: string) => void;
 } = $props();
 
 const isPending = (id: string) => pendingAction(id) !== null;
@@ -43,12 +44,12 @@ const isPending = (id: string) => pendingAction(id) !== null;
 				/>
 			{/if}
 			<div class="flex-1 min-w-0 space-y-1">
-				<a
-					href="/dashboard/containers/{c.id}"
-					class="text-sm font-medium hover:underline block truncate"
-				>
+				<a href={containerHref(c)} class="text-sm font-medium hover:underline block truncate">
 					{c.name}
 				</a>
+				{#if c.worker_name}
+					<span class="text-xs text-muted-foreground">on {c.worker_name}</span>
+				{/if}
 				<div class="flex items-center gap-1.5 flex-wrap">
 					{#if isPending(c.id)}
 						<span class="text-xs text-muted-foreground">
@@ -91,7 +92,7 @@ const isPending = (id: string) => pendingAction(id) !== null;
 						size="icon"
 						class="size-7"
 						disabled={isPending(c.id)}
-						onclick={() => doAction(c.id, "stop")}
+						onclick={() => doAction(c.id, "stop", undefined, c.worker_id)}
 					>
 						{#if pendingAction(c.id) === "stop"}
 							<LoaderCircle class="size-3 animate-spin" />
@@ -105,7 +106,7 @@ const isPending = (id: string) => pendingAction(id) !== null;
 						size="icon"
 						class="size-7"
 						disabled={isPending(c.id)}
-						onclick={() => doAction(c.id, "start")}
+						onclick={() => doAction(c.id, "start", undefined, c.worker_id)}
 					>
 						{#if pendingAction(c.id) === "start"}
 							<LoaderCircle class="size-3 animate-spin" />
@@ -118,13 +119,10 @@ const isPending = (id: string) => pendingAction(id) !== null;
 					<DeleteContainer
 						name={c.name}
 						disabled={isPending(c.id)}
-						ondelete={() => doAction(c.id, "delete", c.labels?.["tidefly.service-id"])}
+						ondelete={() => doAction(c.id, "delete", c.labels?.["tidefly.service-id"], c.worker_id)}
 					/>
 				{/if}
-				<a
-					href="/dashboard/containers/{c.id}"
-					class="inline-flex items-center justify-center size-7"
-				>
+				<a href={containerHref(c)} class="inline-flex items-center justify-center size-7">
 					<ChevronRightIcon class="size-4 text-muted-foreground" />
 				</a>
 			</div>

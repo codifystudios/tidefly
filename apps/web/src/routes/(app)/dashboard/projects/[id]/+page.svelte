@@ -149,7 +149,11 @@ function formatDate(iso: string) {
 				</div>
 			</div>
 
-			<ProjectContainers {containers} networkName={project.network_name} />
+			<ProjectContainers
+				{containers}
+				networkName={project.network_name}
+				error={containersQuery.error?.message}
+			/>
 		</div>
 
 		<ProjectSecrets projectId={id} />

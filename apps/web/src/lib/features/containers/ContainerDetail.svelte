@@ -31,17 +31,19 @@ const queryClient = useQueryClient();
 
 const isAdmin = $derived(auth.user?.role === "admin");
 
+const worker = $derived(initialData.worker_id);
+
 const query = createQuery(() => ({
 	queryKey: ["container", initialData.id],
-	queryFn: () => containersApi.get(initialData.id),
+	queryFn: () => containersApi.get(initialData.id, worker),
 	initialData,
 }));
 
 const actionMutation = createMutation(() => ({
 	mutationFn: async (action: "start" | "stop" | "restart" | "delete") => {
-		if (action === "start") return containersApi.start(initialData.id);
-		if (action === "stop") return containersApi.stop(initialData.id);
-		if (action === "restart") return containersApi.restart(initialData.id);
+		if (action === "start") return containersApi.start(initialData.id, worker);
+		if (action === "stop") return containersApi.stop(initialData.id, worker);
+		if (action === "restart") return containersApi.restart(initialData.id, worker);
 		const serviceId = initialData.labels?.["tidefly.service-id"];
 		if (serviceId) {
 			await servicesApi.delete(serviceId);
@@ -129,6 +131,7 @@ function formatDate(iso: string) {
 					<h1 class="font-semibold">{container.name}</h1>
 					<p class="text-xs text-muted-foreground mt-0.5 font-mono">
 						{container.id} · {container.image}
+						{#if container.worker_name}· on {container.worker_name}{/if}
 					</p>
 				</div>
 			</div>
@@ -333,9 +336,10 @@ function formatDate(iso: string) {
 				containerId={container.id}
 				containerName={container.name}
 				containerStatus={container.status}
+				{worker}
 			/>
 		{:else if tab === "stats"}
-			<ContainerStats containerId={container.id} containerStatus={container.status} />
+			<ContainerStats containerId={container.id} containerStatus={container.status} {worker} />
 		{:else if tab === "resources"}
 			<div class="max-w-2xl mx-auto">
 				<div class="bg-card border rounded-xl overflow-hidden">
@@ -350,14 +354,18 @@ function formatDate(iso: string) {
 						{/if}
 					</div>
 					<div class="p-4">
-						<ContainerResourceLimits containerId={container.id} />
+						<ContainerResourceLimits containerId={container.id} {worker} />
 					</div>
 				</div>
 			</div>
 		{:else if tab === "variables" && serviceId}
 			<ContainerVariables {serviceId} />
 		{:else if tab === "terminal"}
-			<ContainerTerminalPanel containerId={container.id} containerStatus={container.status} />
+			<ContainerTerminalPanel
+				containerId={container.id}
+				containerStatus={container.status}
+				{worker}
+			/>
 		{/if}
 	{/if}
 </div>

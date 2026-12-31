@@ -4,8 +4,8 @@ import { onDestroy } from "svelte";
 
 import { containersApi } from "#lib/api/v1/containers/index.ts";
 
-type Props = { containerId: string; containerStatus: string };
-let { containerId, containerStatus } = $props();
+type Props = { containerId: string; containerStatus: string; worker?: string };
+let { containerId, containerStatus, worker } = $props();
 
 type StatEntry = {
 	cpu_percent: number;
@@ -53,7 +53,7 @@ function sparkPath(values: number[], width = 200, height = 40): string {
 function start() {
 	stop();
 	stats = [];
-	statsEs = new EventSource(containersApi.statsUrl(containerId));
+	statsEs = new EventSource(containersApi.statsUrl(containerId, worker));
 	streaming = true;
 	statsEs.addEventListener("stats", (e) => {
 		try {

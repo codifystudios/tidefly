@@ -20,6 +20,7 @@ export interface DashboardOverview {
 	projects: Project[];
 	notifications: Notification[];
 	containers: Container[];
+	unreachable_servers?: string[];
 	images: Image[];
 	networks: Network[];
 	volumes: Volume[];

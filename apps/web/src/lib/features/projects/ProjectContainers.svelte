@@ -1,6 +1,7 @@
 <script lang="ts">
 import { CircleIcon, ContainerIcon } from "@lucide/svelte";
 
+import { containerHref } from "#lib/api/v1/containers/index.ts";
 import type { ContainerStatus } from "#lib/api/v1/types/index.ts";
 import { Badge } from "#lib/components/ui/badge/index.js";
 
@@ -9,14 +10,17 @@ type Container = {
 	name: string;
 	image: string;
 	status: ContainerStatus;
+	worker_id?: string;
+	worker_name?: string;
 };
 
 type Props = {
 	containers: Container[];
 	networkName: string;
+	error?: string;
 };
 
-let { containers, networkName }: Props = $props();
+let { containers, networkName, error }: Props = $props();
 
 const statusDot: Record<ContainerStatus, string> = {
 	running: "#22c55e",
@@ -37,7 +41,9 @@ const statusDot: Record<ContainerStatus, string> = {
 		<Badge variant="secondary" class="text-xs px-1.5 py-0 h-4">{containers.length}</Badge>
 	</div>
 	<div class="divide-y">
-		{#if containers.length === 0}
+		{#if error}
+			<p class="px-4 py-8 text-center text-sm text-muted-foreground">{error}</p>
+		{:else if containers.length === 0}
 			<div class="px-4 py-8 text-center">
 				<p class="text-sm text-muted-foreground">No containers in this project's network</p>
 				<p class="text-xs text-muted-foreground mt-1">
@@ -50,12 +56,12 @@ const statusDot: Record<ContainerStatus, string> = {
 					<CircleIcon class="size-2 fill-current shrink-0" style="color: {statusDot[c.status]}" />
 					<div class="flex-1 min-w-0">
 						<span class="text-sm font-medium">{c.name}</span>
-						<div class="text-xs text-muted-foreground mt-0.5">{c.image}</div>
+						<div class="text-xs text-muted-foreground mt-0.5">
+							{c.image}
+							{#if c.worker_name}· on {c.worker_name}{/if}
+						</div>
 					</div>
-					<a
-						href="/dashboard/containers/{c.id}"
-						class="text-xs text-muted-foreground hover:text-foreground"
-					>
+					<a href={containerHref(c)} class="text-xs text-muted-foreground hover:text-foreground">
 						View →
 					</a>
 				</div>

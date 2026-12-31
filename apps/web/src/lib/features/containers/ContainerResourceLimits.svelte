@@ -35,6 +35,7 @@ import {
 
 type Props = {
 	containerId?: string;
+	worker?: string;
 	value?: ResourceLimits;
 	onchange?: (v: ResourceLimits) => void;
 	readonly?: boolean;
@@ -43,6 +44,7 @@ type Props = {
 
 let {
 	containerId,
+	worker,
 	value = $bindable<ResourceLimits>({
 		cpu_cores: 0,
 		memory_mb: 0,
@@ -76,7 +78,7 @@ $effect(() => {
 async function loadCurrent() {
 	if (!containerId) return;
 	try {
-		const cfg = await containersApi.getResources(containerId);
+		const cfg = await containersApi.getResources(containerId, worker);
 		localValue = {
 			cpu_cores: cfg.cpu_cores ?? 0,
 			memory_mb: cfg.memory_mb ?? 0,
@@ -122,7 +124,7 @@ async function save() {
 	saving = true;
 	saveResult = null;
 	try {
-		const data = await containersApi.updateResources(containerId, localValue);
+		const data = await containersApi.updateResources(containerId, localValue, worker);
 		saveResult = { ok: true, message: data.message, restarted: data.restart_required };
 		originalMemoryMB = localValue.memory_mb;
 		setTimeout(() => (saveResult = null), 4000);
