@@ -185,9 +185,6 @@ func (w *UpdateWorker) expose(
 		return cancelRefusal(err)
 	}
 	raw.OpenExpose(change)
-	if raw.Spec.Expose.Protocol == manifest.ProtocolTCP && svc.WorkerID != "" {
-		return river.JobCancel(fmt.Errorf("%w: %s", manifest.ErrDomainRefused, manifest.TCPOnWorker))
-	}
 	// Joining the proxy network takes a new container, and so does another
 	// published port of a worker.
 	recreate := !exposed || (svc.WorkerID != "" && oldPort != raw.Spec.Expose.Port)

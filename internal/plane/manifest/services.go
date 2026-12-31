@@ -161,9 +161,6 @@ func (h *Handler) expose(ctx context.Context, in *DeployInput) error {
 	if in.Domain == "" {
 		return huma400("a domain is required: give one or set the base domain in the settings")
 	}
-	if onWorker(ctx, h.db, in.ProjectID) {
-		return huma400(TCPOnWorker)
-	}
 	return nil
 }
 
@@ -221,13 +218,6 @@ func (h *Handler) createFromTemplate(ctx context.Context, input *createFromTempl
 	resolved, err := tmpl.Resolve(fields, version, input.Body.Expose)
 	if err != nil {
 		return nil, huma400(fmt.Sprintf("resolve template: %s", err.Error()))
-	}
-
-	var made ServiceManifest
-	if err := json.Unmarshal([]byte(resolved.ManifestJSON), &made); err == nil {
-		if e := made.Spec.Expose; e != nil && e.Protocol == ProtocolTCP && onWorker(ctx, h.db, input.Body.ProjectID) {
-			return nil, huma400(TCPOnWorker)
-		}
 	}
 
 	deployArgs := DeployInput{
@@ -436,9 +426,6 @@ func (h *Handler) completeExpose(
 	change.Domain = m.Spec.Expose.Host()
 	if change.Domain == "" {
 		return change, huma400("a domain is required: give one or set the base domain in the settings")
-	}
-	if m.Spec.Expose.Protocol == ProtocolTCP && svc.WorkerID != "" {
-		return change, huma400(TCPOnWorker)
 	}
 	if err := ClaimDomain(ctx, h.db, svc.ID, change.Domain); err != nil {
 		if errors.Is(err, ErrDomainRefused) {

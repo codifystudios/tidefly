@@ -657,7 +657,7 @@ func checkPortTaken(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	t.Helper()
 	held := runtime.ContainerSpec{
 		Name: "vt-contract-held", Image: image, Network: network, Args: []string{"sleep", "60"},
-		Ports: []runtime.PortBinding{{ContainerPort: 80, HostPort: "29998", DualStack: true}},
+		Ports: []runtime.PortBinding{{ContainerPort: 80, HostPort: "29998", Loopback: true}},
 	}
 	if err := rt.CreateContainer(ctx, held); err != nil {
 		t.Fatal(err)

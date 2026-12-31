@@ -5,14 +5,13 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/platform/ca"
 	"github.com/codifystudios/tidefly/internal/plane/platform/config"
 	"gorm.io/gorm"
 )
@@ -23,11 +22,17 @@ type Provider struct {
 	db  *gorm.DB
 	cfg config.TraefikConfig
 	dev bool
+	// link is nil where workers cannot be reached.
+	link func() (ca.Link, error)
 }
 
 func NewProvider(db *gorm.DB, cfg config.TraefikConfig, dev bool) *Provider {
 	return &Provider{db: db, cfg: cfg, dev: dev}
 }
+
+// ReachWorkers makes the provider route to services on workers. The routes
+// carry the key Traefik shows them, so they need a provider token.
+func (p *Provider) ReachWorkers(link func() (ca.Link, error)) { p.link = link }
 
 // TraefikConfig is the full dynamic configuration returned to Traefik.
 type TraefikConfig struct {
@@ -41,6 +46,8 @@ type HTTPConfig struct {
 	Routers     map[string]Router     `json:"routers"`
 	Services    map[string]Service    `json:"services"`
 	Middlewares map[string]Middleware `json:"middlewares"`
+
+	ServersTransports map[string]ServersTransport `json:"serversTransports,omitempty"`
 }
 
 type Router struct {
@@ -58,11 +65,13 @@ type TLS struct {
 }
 
 type Service struct {
-	LoadBalancer LoadBalancer `json:"loadBalancer"`
+	LoadBalancer LoadBalancer `json:"loadBalancer,omitzero"`
+	Weighted     *Weighted    `json:"weighted,omitempty"`
 }
 
 type LoadBalancer struct {
-	Servers []Server `json:"servers"`
+	Servers          []Server `json:"servers"`
+	ServersTransport string   `json:"serversTransport,omitempty"`
 }
 
 type Server struct {
@@ -190,33 +199,26 @@ func (p *Provider) Generate(ctx context.Context) (*TraefikConfig, error) {
 		serviceID := routerID + "-svc"
 
 		if expose.Protocol == manifest.ProtocolTCP {
-			p.addTCPRoute(cfg, routerID, domain, svc, expose.Port)
+			if err := p.addTCPRoute(ctx, cfg, routerID, domain, svc, expose.Port); err != nil {
+				return nil, err
+			}
 			continue
 		}
 
-		var servers []Server
 		if svc.WorkerID != "" {
-			// Traefik cannot resolve a container on another host.
-			var worker models.WorkerNode
-			if err := p.db.WithContext(ctx).First(&worker, "id = ?", svc.WorkerID).Error; err != nil {
-				continue // the worker was deleted
+			ok, err := p.addWorkerService(ctx, cfg, serviceID, svc)
+			if err != nil {
+				return nil, err
 			}
-			if worker.LastSeenIP == "" {
+			if !ok {
 				continue
-			}
-			for _, port := range svc.WorkerPorts {
-				addr := net.JoinHostPort(worker.LastSeenIP, strconv.Itoa(int(port)))
-				servers = append(servers, Server{URL: "http://" + addr})
-			}
-			if len(servers) == 0 {
-				continue // nothing runs there
 			}
 		} else {
 			upstream := fmt.Sprintf("http://%s:%d", svc.Name, expose.Port)
 			if expose.Port == 0 {
 				upstream = fmt.Sprintf("http://%s", svc.Name)
 			}
-			servers = []Server{{URL: upstream}}
+			cfg.HTTP.Services[serviceID] = Service{LoadBalancer: LoadBalancer{Servers: []Server{{URL: upstream}}}}
 		}
 
 		cfg.HTTP.Routers[routerID] = Router{
@@ -225,12 +227,6 @@ func (p *Provider) Generate(ctx context.Context) (*TraefikConfig, error) {
 			EntryPoints: p.entryPoints(),
 			Middlewares: p.baseMiddlewares(),
 			TLS:         p.tls(),
-		}
-
-		cfg.HTTP.Services[serviceID] = Service{
-			LoadBalancer: LoadBalancer{
-				Servers: servers,
-			},
 		}
 	}
 

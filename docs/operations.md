@@ -30,41 +30,25 @@ rootful Docker or Podman; for a rootless runtime, install the agent by hand.
 docker logs -f tidefly-agent
 ```
 
-### Worker ports
+### Traffic to a worker
 
-The plane reaches the services of a worker on ports 20000-29999. The install script lets only the
-plane connect to them, with the nftables table `tidefly_agent` in
-`/etc/tidefly-agent/firewall.nft`, loaded at boot by `tidefly-agent-firewall.service`. It takes the
-addresses of the host in `PLANE_ENDPOINT`, and says at the end if it could not protect the ports.
-Workers installed earlier stay open until you run the install command on them again; a registered
-worker needs no `PLANE_TOKEN` for that.
+Everything between the plane and a worker is encrypted; there is no plain way to switch on. Traefik
+connects to the agent on port 7444 with TLS in both directions: the agent lets in only the
+certificate of Traefik, and Traefik accepts only the certificate of that worker. The containers of a
+worker listen on 127.0.0.1 only. Open port 7444 of a worker for the plane.
 
-If the plane connects from other addresses, behind NAT or over a private network, or if its address
-changes, run the install command again with `PLANE_ADDRESSES=203.0.113.10` (comma separated, ranges
-like `10.0.0.0/24` work). Where the plane and a worker share a host, the plane connects from its
-container network, so allow that range.
+This needs `TRAEFIK_PROVIDER_TOKEN`, since the routes carry the key of Traefik; without it no service
+on a worker is routed. Restarting an agent interrupts the connections to its services. A worker
+registered before this needs a new certificate: create a new token and run the install command again.
 
-Without the script, restrict the ports with the firewall of your provider, or load this with
-`nft -f` and keep it across reboots. Replace the address with the one of your plane. Rules of ufw and
-the `INPUT` chain do not apply to ports that rootful Docker publishes.
+As a second layer the install script lets only the plane connect to port 7444 and the container ports
+20000-29999, with the nftables table
+`tidefly_agent` in `/etc/tidefly-agent/firewall.nft`, loaded at boot by
+`tidefly-agent-firewall.service`. It takes the addresses of the host in `PLANE_ENDPOINT`. If the plane
+connects from other addresses, run the install command again with `PLANE_ADDRESSES=203.0.113.10`
+(comma separated, ranges like `10.0.0.0/24` work).
 
-```nft
-table inet tidefly_agent {
-  chain workers {
-    type filter hook prerouting priority mangle; policy accept;
-    iif "lo" accept
-    ct state established,related accept
-    fib daddr type != local accept
-    meta l4proto != { tcp, udp } accept
-    th dport != 20000-29999 accept
-    ip saddr { 203.0.113.10 } accept
-    drop
-  }
-}
-```
-
-Traffic from the plane to a worker is plain HTTP. Where others can read it, connect the two over a
-private network or a VPN such as WireGuard, and set `PLANE_ADDRESSES` to match.
+The agent talks to the plane over HTTPS only, apart from a plane on the same host.
 
 ### Certificates
 
@@ -90,8 +74,6 @@ records. "Check DNS" says whether the record works.
   (libpq 16 or newer), which also checks the certificate.
 - **MySQL and MariaDB** cannot be exposed yet: their TLS starts in a way Traefik
   does not route.
-- Services on a worker can only be exposed as web services, until the way from
-  the plane to a worker is encrypted.
 
 A running service is opened and closed under **Access** on the page of one of its
 containers. Closing takes the route away and frees the name; on a worker it
@@ -144,7 +126,8 @@ Traefik and bans addresses that probe or attack; the plane puts the bouncer in f
 ## Traefik provider token
 
 Traefik reads its routes from the plane and sends `TRAEFIK_PROVIDER_TOKEN` along. Without the token
-the plane answers any caller from a private network, and says so in its log.
+the plane answers any caller from a private network, and says so in its log; it then routes no
+service on a worker.
 
 To add it to an installation from before 2026-12:
 

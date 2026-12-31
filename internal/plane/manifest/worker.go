@@ -22,7 +22,7 @@ func publishOnWorker(spec *runtime.ContainerSpec, r *ResolvedManifest) {
 	if r.Exposed && r.Expose.Port > 0 {
 		spec.Ports = []runtime.PortBinding{
 			// Without a host port the runtime picks a free one.
-			{ContainerPort: r.Expose.Port, Protocol: "tcp", DualStack: true},
+			{ContainerPort: r.Expose.Port, Protocol: "tcp", Loopback: true},
 		}
 	}
 }

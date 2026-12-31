@@ -1,6 +1,7 @@
 package traefik
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"strconv"
@@ -13,6 +14,8 @@ import (
 type TCPConfig struct {
 	Routers  map[string]TCPRouter  `json:"routers"`
 	Services map[string]TCPService `json:"services"`
+
+	ServersTransports map[string]TCPServersTransport `json:"serversTransports,omitempty"`
 }
 
 type TCPRouter struct {
@@ -23,15 +26,18 @@ type TCPRouter struct {
 }
 
 type TCPService struct {
-	LoadBalancer TCPLoadBalancer `json:"loadBalancer"`
+	LoadBalancer TCPLoadBalancer `json:"loadBalancer,omitzero"`
+	Weighted     *Weighted       `json:"weighted,omitempty"`
 }
 
 type TCPLoadBalancer struct {
-	Servers []TCPServer `json:"servers"`
+	Servers          []TCPServer `json:"servers"`
+	ServersTransport string      `json:"serversTransport,omitempty"`
 }
 
 type TCPServer struct {
 	Address string `json:"address"`
+	TLS     bool   `json:"tls,omitempty"`
 }
 
 // TLSConfig holds named TLS settings.
@@ -49,12 +55,21 @@ type TLSOptions struct {
 const tcpOptions = "tidefly-tcp"
 
 // addTCPRoute routes TLS connections for the domain to the service. Without a
-// certificate there is no route: not in development, which has no TLS, and not
-// to a worker, the way to which is not encrypted.
-func (p *Provider) addTCPRoute(cfg *TraefikConfig, id, domain string, svc models.Service, port int) {
+// certificate there is no route: not in development, which has no TLS.
+func (p *Provider) addTCPRoute(
+	ctx context.Context, cfg *TraefikConfig, id, domain string, svc models.Service, port int,
+) error {
 	tls := p.tls()
-	if tls == nil || svc.WorkerID != "" || port == 0 {
-		return
+	if tls == nil || port == 0 {
+		return nil
+	}
+	// Found first, so that no empty map stays behind: Traefik refuses one.
+	var replicas []replica
+	if svc.WorkerID != "" {
+		var err error
+		if replicas, err = p.replicas(ctx, svc); err != nil || len(replicas) == 0 {
+			return err
+		}
 	}
 	if cfg.TCP == nil {
 		cfg.TCP = &TCPConfig{Routers: map[string]TCPRouter{}, Services: map[string]TCPService{}}
@@ -62,13 +77,18 @@ func (p *Provider) addTCPRoute(cfg *TraefikConfig, id, domain string, svc models
 			ALPNProtocols: []string{"postgresql", "h2", "http/1.1", "acme-tls/1"},
 		}}}
 	}
+	if svc.WorkerID != "" {
+		addWorkerTCPService(cfg.TCP, id+"-svc", replicas)
+	} else {
+		cfg.TCP.Services[id+"-svc"] = TCPService{LoadBalancer: TCPLoadBalancer{
+			Servers: []TCPServer{{Address: net.JoinHostPort(svc.Name, strconv.Itoa(port))}},
+		}}
+	}
 	cfg.TCP.Routers[id] = TCPRouter{
 		Rule:        fmt.Sprintf("HostSNI(`%s`)", domain),
 		Service:     id + "-svc",
 		EntryPoints: p.entryPoints(),
 		TLS:         &TLS{CertResolver: tls.CertResolver, Options: tcpOptions},
 	}
-	cfg.TCP.Services[id+"-svc"] = TCPService{LoadBalancer: TCPLoadBalancer{
-		Servers: []TCPServer{{Address: net.JoinHostPort(svc.Name, strconv.Itoa(port))}},
-	}}
+	return nil
 }

@@ -5,9 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/template"
-	"gorm.io/gorm"
 )
 
 // ExposeChange opens a service to the outside or closes it. What an opening
@@ -79,9 +77,6 @@ func (e *ExposeSpec) URL() string {
 	return "http://" + e.Domain
 }
 
-// TCPOnWorker says why a tcp service cannot be exposed from a worker.
-const TCPOnWorker = "a tcp service cannot be exposed from a worker: the way there is not encrypted yet"
-
 // BaseDomain gives the domain under which services get names, or "".
 type BaseDomain func(context.Context) string
 
@@ -95,11 +90,4 @@ func (d BaseDomain) name(ctx context.Context, service string) string {
 		return ""
 	}
 	return strings.ToLower(service) + "." + base
-}
-
-// onWorker says whether the project is pinned to a worker.
-func onWorker(ctx context.Context, db *gorm.DB, projectID string) bool {
-	var p models.Project
-	return projectID != "" && db.WithContext(ctx).First(&p, "id = ?", projectID).Error == nil &&
-		p.WorkerID != nil && *p.WorkerID != ""
 }

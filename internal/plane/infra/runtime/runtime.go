@@ -117,8 +117,9 @@ type PortBinding struct {
 	HostPort      string // e.g. "5432"
 	ContainerPort int
 	Protocol      string // "tcp" | "udp"
-	// DualStack publishes on IPv6 as well, which Podman does in any case.
-	DualStack bool
+	// Loopback publishes on 127.0.0.1 only, so that nothing outside the host
+	// reaches the port.
+	Loopback bool
 }
 
 type VolumeMount struct {

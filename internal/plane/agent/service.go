@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/codifystudios/tidefly/internal/workerlink"
+
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/platform/ca"
 	"github.com/codifystudios/tidefly/internal/renewal"
@@ -149,7 +151,7 @@ func (s *Service) Delete(workerID string) (*models.WorkerNode, error) {
 // ── internal ──────────────────────────────────────────────────────────────────
 
 func (s *Service) issueCert(workerID string) (*CertBundle, error) {
-	issued, certPEM, keyPEM, err := s.caService.IssueWorkerCert(workerID)
+	issued, certPEM, keyPEM, err := s.caService.IssueWorkerCert(workerID, workerlink.CertName(workerID))
 	if err != nil {
 		return nil, ErrCertIssueFailed
 	}

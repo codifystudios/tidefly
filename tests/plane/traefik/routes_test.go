@@ -12,6 +12,7 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/traefik"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/platform/ca"
 	"github.com/codifystudios/tidefly/internal/plane/platform/config"
 )
 
@@ -154,19 +155,46 @@ func TestWorkerRoutesLeadToEveryPort(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cfg, err := traefik.NewProvider(db, config.TraefikConfig{}, false).Generate(context.Background())
-	if err != nil {
-		t.Fatal(err)
+	generate := func(token string) *traefik.TraefikConfig {
+		p := traefik.NewProvider(db, config.TraefikConfig{ProviderToken: token}, false)
+		p.ReachWorkers(link)
+		cfg, err := p.Generate(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
 	}
-	var got []string
-	for id, s := range cfg.HTTP.Services {
+	// The routes carry the key of Traefik: without a token there are none.
+	for id := range generate("").HTTP.Services {
 		if strings.Contains(id, svc.ID.String()) {
-			for _, server := range s.LoadBalancer.Servers {
-				got = append(got, server.URL)
-			}
+			t.Errorf("service %s without a provider token", id)
 		}
 	}
-	if want := []string{"http://[2001:db8::7]:32001", "http://[2001:db8::7]:32002"}; !slices.Equal(got, want) {
+
+	cfg := generate("secret")
+	var got []string
+	for id, s := range cfg.HTTP.Services {
+		if !strings.Contains(id, svc.ID.String()) || s.Weighted == nil {
+			continue
+		}
+		for _, w := range s.Weighted.Services {
+			replica := cfg.HTTP.Services[w.Name].LoadBalancer
+			transport := cfg.HTTP.ServersTransports[replica.ServersTransport]
+			if len(transport.Certificates) != 1 || len(transport.RootCAs) != 1 {
+				t.Errorf("transport = %+v", transport)
+			}
+			got = append(got, replica.Servers[0].URL+" "+transport.ServerName)
+		}
+	}
+	name := "." + worker.ID + ".worker.tidefly"
+	want := []string{
+		"https://[2001:db8::7]:7444 p32001" + name, "https://[2001:db8::7]:7444 p32002" + name,
+	}
+	if !slices.Equal(got, want) {
 		t.Errorf("servers = %v", got)
 	}
+}
+
+func link() (ca.Link, error) {
+	return ca.Link{CertPEM: "cert", KeyPEM: "key", CAPEM: "ca"}, nil
 }
