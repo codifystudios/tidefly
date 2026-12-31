@@ -45,6 +45,8 @@ func New(cfg *config.Config, version string) (*Agent, error) {
 }
 
 func (a *Agent) Run(ctx context.Context) error {
+	a.rt.warnAboutLimits(ctx)
+
 	// A new PLANE_TOKEN is an explicit instruction to (re-)register —
 	// most commonly used to recover a worker after the Plane's CA was
 	// rotated or the DB was reset, where stale local certs would otherwise

@@ -201,6 +201,8 @@ type SystemInfo struct {
 	DiskTotalMB    int64       `json:"disk_total_mb"`
 	DiskPercent    float64     `json:"disk_percent"`
 	UptimeSeconds  uint64      `json:"uptime_seconds"`
+	// Limits the runtime accepts and does not enforce.
+	MissingLimits []string `json:"missing_limits,omitempty"`
 }
 
 type StopOptions struct {

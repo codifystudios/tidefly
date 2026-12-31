@@ -14,7 +14,9 @@ import type { Component } from "svelte";
 
 import { agentApi } from "#lib/api/v1/agent/index.ts";
 import { servicesApi } from "#lib/api/v1/manifest/index.ts";
+import { systemApi } from "#lib/api/v1/system/index.ts";
 import type { ServiceCreateRequest } from "#lib/api/v1/types/manifest.ts";
+import LimitsNotice from "#lib/components/LimitsNotice.svelte";
 import { Button } from "#lib/components/ui/button/index.ts";
 import { Input } from "#lib/components/ui/input/index.ts";
 import { Label } from "#lib/components/ui/label/index.ts";
@@ -101,6 +103,13 @@ const connectedWorkers = $derived(
 	(workersQuery.data ?? []).filter((w) => w.status === "connected")
 );
 const hasWorkers = $derived(connectedWorkers.length > 0);
+
+const systemQuery = createQuery(() => ({
+	queryKey: ["system-info"],
+	queryFn: () => systemApi.info(),
+}));
+const target = $derived(connectedWorkers.find((w) => w.id === workerId));
+const missingLimits = $derived(target ? target.missing_limits : systemQuery.data?.missing_limits);
 
 const configValid = $derived(
 	projectId.length > 0 &&
@@ -321,6 +330,9 @@ function backToStep1() {
 			<!-- ── STEP 3: Config ── -->
 		{:else if step === 3}
 			<DeployConfigStep bind:projectId bind:serviceName bind:expose bind:port bind:domain />
+			{#if !hasWorkers}
+				<LimitsNotice missing={missingLimits} subject="The Plane" />
+			{/if}
 			<div class="flex justify-between">
 				<Button variant="outline" onclick={backToStep2}>
 					<ChevronLeftIcon class="size-3.5 mr-1.5" /> Back
@@ -350,6 +362,7 @@ function backToStep1() {
 			<!-- ── STEP 4: Server ── -->
 		{:else if step === 4}
 			<DeployServerStep bind:workerId workers={connectedWorkers} />
+			<LimitsNotice missing={missingLimits} subject={target?.name ?? "The Plane"} />
 			<div class="flex justify-between">
 				<Button variant="outline" onclick={() => (step = 3)}>
 					<ChevronLeftIcon class="size-3.5 mr-1.5" /> Back

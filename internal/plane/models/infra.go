@@ -48,6 +48,9 @@ type WorkerNode struct {
 	ContainerCount int32   `gorm:"default:0"                   json:"container_count"`
 
 	RegisteredByUserID string `gorm:"type:varchar(64);not null" json:"registered_by_user_id"`
+
+	// Asked of a connected worker, not stored.
+	MissingLimits []string `gorm:"-" json:"missing_limits,omitempty"`
 }
 
 func (*WorkerNode) TableName() string { return "worker_nodes" }

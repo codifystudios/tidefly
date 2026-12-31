@@ -5,6 +5,8 @@ import { onDestroy } from "svelte";
 
 import type { WorkerNode } from "#lib/api/v1/agent/index.js";
 import { agentApi } from "#lib/api/v1/agent/index.js";
+import { systemApi } from "#lib/api/v1/system/index.ts";
+import LimitsNotice from "#lib/components/LimitsNotice.svelte";
 import * as Alert from "#lib/components/ui/alert/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
 import TokenDialog from "#lib/features/servers/TokenDialog.svelte";
@@ -23,6 +25,11 @@ const workersQuery = createQuery(() => ({
 const tokensQuery = createQuery(() => ({
 	queryKey: ["agent-tokens"],
 	queryFn: () => agentApi.listTokens(),
+}));
+
+const systemQuery = createQuery(() => ({
+	queryKey: ["system-info"],
+	queryFn: () => systemApi.info(),
 }));
 
 const workers = $derived(workersQuery.data ?? []);
@@ -76,6 +83,11 @@ onDestroy(() => unsubscribe());
 			Add Server
 		</Button>
 	</div>
+
+	<LimitsNotice missing={systemQuery.data?.missing_limits} subject="The Plane" />
+	{#each workers as worker (worker.id)}
+		<LimitsNotice missing={worker.missing_limits} subject={worker.name} />
+	{/each}
 
 	{#if pendingTokens.length > 0}
 		<Alert.Root class="border-amber-500/30 bg-amber-500/5">

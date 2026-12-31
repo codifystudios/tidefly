@@ -1323,6 +1323,15 @@
             "format": "int64",
             "type": "integer"
           },
+          "missing_limits": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "os": {
             "type": "string"
           },
@@ -4209,6 +4218,15 @@
           "mem_total_mb": {
             "format": "int64",
             "type": "integer"
+          },
+          "missing_limits": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "name": {
             "type": "string"

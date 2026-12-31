@@ -112,6 +112,9 @@ func (h *Handler) updateResources(ctx context.Context, input *updateResourcesInp
 			Target: input.Body.Autoscaling.Target,
 		}
 	}
+	if err := h.enforceable(ctx, input.ID, &cfg); err != nil {
+		return nil, err
+	}
 	result, err := h.runtime.UpdateResources(ctx, input.ID, cfg)
 	h.log.Audit(ctx, logger.AuditEntry{
 		Action:     logger.AuditContainerUpdate,
@@ -137,6 +140,26 @@ func (h *Handler) updateResources(ctx context.Context, input *updateResourcesInp
 		out.Body.Message = "Resource limits updated live"
 	}
 	return out, nil
+}
+
+// enforceable refuses a new limit the runtime would ignore and drops unchanged ones.
+func (h *Handler) enforceable(ctx context.Context, id string, want *runtime.ResourceConfig) error {
+	info, err := h.runtime.SystemInfo(ctx)
+	if err != nil {
+		return fmt.Errorf("system info: %w", err)
+	}
+	if len(info.MissingLimits) == 0 {
+		return nil
+	}
+	have, err := h.runtime.GetResources(ctx, id)
+	if err != nil {
+		return fmt.Errorf("get resources: %w", err)
+	}
+	if asked := runtime.Unenforceable(info.MissingLimits, *want, *have); len(asked) > 0 {
+		return huma422(runtime.LimitsWarning(asked))
+	}
+	runtime.KeepUnenforced(info.MissingLimits, want, *have)
+	return nil
 }
 
 // syncManifest keeps what was changed for the next container of the service.

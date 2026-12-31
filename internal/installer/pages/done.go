@@ -8,20 +8,25 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/codifystudios/tidefly/internal/installer/styles"
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 )
 
 type DoneModel struct {
-	cfg SetupConfig
+	cfg     SetupConfig
+	missing []string
 }
 
 func NewDone(cfg SetupConfig) *DoneModel {
 	return &DoneModel{cfg: cfg}
 }
 
-func (m *DoneModel) Init() tea.Cmd { return nil }
+func (m *DoneModel) Init() tea.Cmd { return checkLimits(m.cfg) }
 
 func (m *DoneModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if msg, ok := msg.(tea.KeyMsg); ok {
+	switch msg := msg.(type) {
+	case missingLimits:
+		m.missing = msg
+	case tea.KeyMsg:
 		if key.Matches(msg, keys.Quit) {
 			return m, tea.Quit
 		}
@@ -96,6 +101,9 @@ func (m *DoneModel) View() string {
 	}
 
 	help := "\n" + styles.Help.Render("press q to exit")
+	if len(m.missing) > 0 {
+		help = "\n" + styles.StatusErr.Render("! "+runtime.LimitsWarning(m.missing)) + "\n" + help
+	}
 
 	return styles.Frame(
 		termWidth, termHeight, lipgloss.JoinVertical(

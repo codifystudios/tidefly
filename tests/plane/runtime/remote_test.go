@@ -3,6 +3,7 @@ package runtime_test
 import (
 	"context"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,5 +30,19 @@ func TestRemoteLogsFitAMessage(t *testing.T) {
 	}
 	if !strings.HasPrefix(string(data), "old line\n") || !strings.HasSuffix(string(data), "last line\n") {
 		t.Fatalf("want whole lines up to the newest, got %d bytes", len(data))
+	}
+}
+
+type unlimitedRuntime struct{ runtime.Runtime }
+
+func (unlimitedRuntime) SystemInfo(context.Context) (runtime.SystemInfo, error) {
+	return runtime.SystemInfo{MissingLimits: []string{runtime.LimitCPU}}, nil
+}
+
+func TestRemoteReportsMissingLimits(t *testing.T) {
+	rt := remote.New(newLoopback(unlimitedRuntime{}), runtime.RuntimeDocker)
+	info, err := rt.SystemInfo(t.Context())
+	if err != nil || !slices.Equal(info.MissingLimits, []string{runtime.LimitCPU}) {
+		t.Fatalf("%v, %v", info.MissingLimits, err)
 	}
 }

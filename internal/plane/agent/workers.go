@@ -167,11 +167,12 @@ type listWorkersOutput struct {
 	Body []models.WorkerNode
 }
 
-func (h *Handler) listWorkers(_ context.Context, _ *struct{}) (*listWorkersOutput, error) {
+func (h *Handler) listWorkers(ctx context.Context, _ *struct{}) (*listWorkersOutput, error) {
 	workers, err := h.svc.List()
 	if err != nil {
 		return nil, huma.Error500InternalServerError("failed to list workers")
 	}
+	h.agentClient.addMissingLimits(ctx, workers)
 	return &listWorkersOutput{Body: workers}, nil
 }
 

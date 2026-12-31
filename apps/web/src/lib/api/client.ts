@@ -108,7 +108,10 @@ async function request<T>(
 	const body = await res.json().catch(() => ({}));
 
 	if (!res.ok) {
-		throw new ApiError(body.message ?? body.error ?? `HTTP ${res.status}`, res.status);
+		throw new ApiError(
+			body.detail ?? body.message ?? body.error ?? `HTTP ${res.status}`,
+			res.status
+		);
 	}
 
 	return body as T;

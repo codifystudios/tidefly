@@ -4,6 +4,7 @@ package podman
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/codifystudios/podkit/client"
 	"github.com/shirou/gopsutil/v4/cpu"
@@ -49,6 +50,11 @@ func (p *Runtime) SystemInfo(ctx context.Context) (runtime.SystemInfo, error) {
 	si := runtime.SystemInfo{RuntimeType: runtime.RuntimePodman}
 	if ver, err := p.c.ServerVersion(ctx); err == nil {
 		si.Version, si.APIVersion, si.OS, si.Architecture = ver.Version, ver.APIVersion, ver.Os, ver.Arch
+	}
+	// Root can always delegate; the list only holds what is in use by now.
+	if info.Host.Security.Rootless {
+		has := func(controller string) bool { return slices.Contains(info.Host.CgroupControllers, controller) }
+		si.MissingLimits = runtime.MissingLimits(has("memory"), has("cpu"))
 	}
 	cs := info.Store.Containers
 	si.ContainerCount, si.RunningCount = cs.Number, cs.Running

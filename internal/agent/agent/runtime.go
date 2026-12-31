@@ -5,8 +5,10 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"log/slog"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/docker"
@@ -41,6 +43,14 @@ func NewRuntimeClient(runtimeType, socketPath string) (*RuntimeClient, error) {
 		return nil, err
 	}
 	return &RuntimeClient{rt: rt}, nil
+}
+
+func (r *RuntimeClient) warnAboutLimits(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if info, err := r.rt.SystemInfo(ctx); err == nil && len(info.MissingLimits) > 0 {
+		slog.Warn("agent: " + runtime.LimitsWarning(info.MissingLimits))
+	}
 }
 
 // StreamLogs returns the lines of a container. The channel closes after the last

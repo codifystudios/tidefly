@@ -121,6 +121,31 @@ Podman installations from before this change mount the wrong socket: run the ins
 Back up the database first. Installer builds from before 2026-12-28 delete the volumes, database
 included, when any step fails.
 
+## Resource limits
+
+Memory and CPU limits need cgroups. Rootless Docker and Podman only get the controllers systemd
+delegates to the user, often memory and pids alone. The plane, the agent and the installer warn
+about limits that are not enforced. The dashboard shows a notice, and the Plane refuses new limits
+on its containers. Deploys still go through.
+
+On a host with cgroup v2 and systemd, delegate the controllers as root:
+
+```sh
+mkdir -p /etc/systemd/system/user@.service.d
+printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > /etc/systemd/system/user@.service.d/delegate.conf
+systemctl daemon-reload
+```
+
+Log the user out and in again. This prints the delegated controllers, `cpu` and `memory` among them:
+
+```sh
+cat "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers"
+```
+
+With `Cgroup Driver: none` in `docker info`, rootless Docker runs without systemd and enforces no limit
+at all. See the [Docker](https://docs.docker.com/engine/security/rootless/tips/#limiting-resources)
+and [Podman](https://github.com/containers/podman/blob/main/troubleshooting.md) documentation.
+
 ## Projects and servers
 
 All services of a project run on one server, so that they reach each other and nothing else does.

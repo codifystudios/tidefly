@@ -40,6 +40,7 @@ func (d *Runtime) SystemInfo(ctx context.Context) (runtime.SystemInfo, error) {
 		RunningCount:   info.ContainersRunning,
 		PausedCount:    info.ContainersPaused,
 		StoppedCount:   info.ContainersStopped,
+		MissingLimits:  runtime.MissingLimits(info.MemoryLimit, info.CPUCfsQuota),
 	}
 	if cpuPcts, err := cpu.PercentWithContext(ctx, 0, false); err == nil && len(cpuPcts) > 0 {
 		si.CPUPercent = cpuPcts[0]

@@ -136,6 +136,8 @@ func (a *App) startBackgroundServices(eg *errgroup.Group, ctx context.Context) {
 		a.log.Info("app", "container log watcher enabled")
 	}
 
+	go a.warnAboutLimits(ctx)
+
 	eg.Go(func() error { return a.jobServer.Run(ctx) })
 	a.log.Info("app", fmt.Sprintf(
 		"background jobs enabled (cleanup: %s, healthcheck: %s)",
@@ -156,6 +158,14 @@ func (a *App) startBackgroundServices(eg *errgroup.Group, ctx context.Context) {
 
 	system.NewHandler(a.rt, a.log, a.metrics, a.bus).StartVersionRefresh(ctx)
 	a.log.Info("app", "version refresh started (interval: 20m)")
+}
+
+func (a *App) warnAboutLimits(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if info, err := a.rt.SystemInfo(ctx); err == nil && len(info.MissingLimits) > 0 {
+		a.log.Warn("runtime", runtime.LimitsWarning(info.MissingLimits))
+	}
 }
 
 func (a *App) serveHTTP(ctx context.Context, r http.Handler) error {

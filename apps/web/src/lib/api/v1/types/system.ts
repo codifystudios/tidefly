@@ -53,6 +53,7 @@ export interface SystemInfo {
 	disk_percent: number;
 	uptime_seconds: number;
 	tidefly_version: string;
+	missing_limits?: string[];
 }
 
 export interface HealthResponse {

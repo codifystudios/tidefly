@@ -131,6 +131,13 @@ func TestContract(t *testing.T) {
 	if err != nil || info.Version == "" {
 		t.Errorf("system info: %+v, %v", info, err)
 	}
+	var missing []string
+	if !limited() {
+		missing = []string{runtime.LimitMemory, runtime.LimitCPU}
+	}
+	if !slices.Equal(info.MissingLimits, missing) {
+		t.Errorf("missing limits: %v, want %v", info.MissingLimits, missing)
+	}
 	for range 2 { // an existing network is not an error
 		if err := rt.CreateNetwork(ctx, network); err != nil && rt.Type() == runtime.RuntimePodman {
 			t.Fatal(err)

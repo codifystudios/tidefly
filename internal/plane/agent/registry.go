@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	proto "github.com/codifystudios/tidefly/internal/proto"
@@ -14,6 +15,7 @@ import (
 // It holds the stream and pending command futures.
 type WorkerConn struct {
 	workerID string
+	limits   atomic.Pointer[[]string]
 	stream   proto.AgentService_ConnectServer
 	// A stream takes one sender at a time.
 	sending sync.Mutex

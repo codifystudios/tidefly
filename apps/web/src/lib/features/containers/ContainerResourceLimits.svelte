@@ -11,9 +11,12 @@ import {
 	TrendingUpIcon,
 	TriangleAlert,
 } from "@lucide/svelte";
+import { createQuery } from "@tanstack/svelte-query";
 
 import { containersApi } from "#lib/api/v1/containers/index.ts";
+import { systemApi } from "#lib/api/v1/system/index.ts";
 import type { ResourceLimits } from "#lib/api/v1/types/index.ts";
+import LimitsNotice from "#lib/components/LimitsNotice.svelte";
 import { Button } from "#lib/components/ui/button/index.js";
 import { Input } from "#lib/components/ui/input/index.js";
 import { Label } from "#lib/components/ui/label/index.js";
@@ -60,6 +63,11 @@ let saveResult = $state<{ ok: boolean; message: string; restarted: boolean } | n
 let localValue = $state<ResourceLimits>({ ...value });
 let autoscalingEnabled = $state(false);
 let swapOpen = $state(false);
+
+const systemQuery = createQuery(() => ({
+	queryKey: ["system-info"],
+	queryFn: () => systemApi.info(),
+}));
 
 $effect(() => {
 	if (containerId) loadCurrent();
@@ -118,8 +126,9 @@ async function save() {
 		saveResult = { ok: true, message: data.message, restarted: data.restart_required };
 		originalMemoryMB = localValue.memory_mb;
 		setTimeout(() => (saveResult = null), 4000);
-	} catch {
-		saveResult = { ok: false, message: "Failed to update", restarted: false };
+	} catch (e) {
+		const message = e instanceof Error ? e.message : "Failed to update";
+		saveResult = { ok: false, message, restarted: false };
 	} finally {
 		saving = false;
 	}
@@ -143,6 +152,8 @@ async function save() {
 		<p class="pt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
 			Resources
 		</p>
+
+		<LimitsNotice missing={systemQuery.data?.missing_limits} subject="This server" />
 
 		<!-- CPU -->
 		<div class="space-y-2.5">

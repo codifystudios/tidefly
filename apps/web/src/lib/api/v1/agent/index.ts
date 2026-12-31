@@ -17,6 +17,7 @@ export interface WorkerNode {
 	os: string | null;
 	arch: string | null;
 	runtime_type: string | null;
+	missing_limits?: string[];
 	cpu_percent: number;
 	mem_percent: number;
 	container_count: number;
