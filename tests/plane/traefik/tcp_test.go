@@ -65,12 +65,30 @@ func TestTCPServicesAreRoutedOverTLSOnly(t *testing.T) {
 	if cfg := generate(true); cfg.TCP != nil {
 		t.Errorf("a route without TLS: %+v", cfg.TCP)
 	}
-	svc.WorkerID, svc.WorkerPorts = uuid.NewString(), []int32{32001}
+	worker := &models.WorkerNode{ID: uuid.NewString(), Name: uuid.NewString(), LastSeenIP: "192.0.2.7"}
+	if err := tx.Create(worker).Error; err != nil {
+		t.Fatal(err)
+	}
+	svc.WorkerID, svc.WorkerPorts = worker.ID, []int32{20001}
 	if err := tx.Save(svc).Error; err != nil {
 		t.Fatal(err)
 	}
+	// On a worker the way behind Traefik is TLS as well, or there is none.
 	if cfg := generate(false); cfg.TCP != nil {
-		t.Errorf("a route to a worker: %+v", cfg.TCP)
+		t.Errorf("a route to a worker without a certificate: %+v", cfg.TCP)
+	}
+	p := traefik.NewProvider(tx, config.TraefikConfig{ProviderToken: "secret"}, false)
+	p.ReachWorkers(link)
+	cfg, err = p.Generate(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var servers []traefik.TCPServer
+	for _, s := range cfg.TCP.Services {
+		servers = append(servers, s.LoadBalancer.Servers...)
+	}
+	if len(servers) != 1 || servers[0] != (traefik.TCPServer{Address: "192.0.2.7:7444", TLS: true}) {
+		t.Errorf("servers = %+v", servers)
 	}
 }
 

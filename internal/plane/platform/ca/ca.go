@@ -45,8 +45,8 @@ func (s *Service) Init() error {
 	return s.createCA()
 }
 
-func (s *Service) IssueWorkerCert(ownerID string) (*models.IssuedCertificate, string, string, error) {
-	return s.issueCert("worker", ownerID, fmt.Sprintf("tidefly-plane-worker-%s", ownerID), nil, nil)
+func (s *Service) IssueWorkerCert(ownerID string, dnsNames ...string) (*models.IssuedCertificate, string, string, error) {
+	return s.issueCert("worker", ownerID, fmt.Sprintf("tidefly-plane-worker-%s", ownerID), dnsNames, nil)
 }
 
 func (s *Service) IssuePlaneCert(dnsNames []string) (*models.IssuedCertificate, string, string, error) {

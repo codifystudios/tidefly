@@ -73,9 +73,13 @@ func createSpec(img string, spec runtime.ContainerSpec) container.CreateSpec {
 		}
 		// Without a host port Podman picks a free one.
 		host, _ := strconv.ParseUint(pm.HostPort, 10, 16)
-		out.PortMappings = append(out.PortMappings, container.PortMapping{
+		mapping := container.PortMapping{
 			HostPort: uint16(host), ContainerPort: uint16(pm.ContainerPort), Protocol: proto,
-		})
+		}
+		if pm.Loopback {
+			mapping.HostIP = "127.0.0.1"
+		}
+		out.PortMappings = append(out.PortMappings, mapping)
 	}
 	for _, v := range spec.Volumes {
 		volume := container.NamedVolume{Name: v.Name, Dest: v.Mount}

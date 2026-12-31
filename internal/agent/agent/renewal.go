@@ -80,8 +80,11 @@ func (a *Agent) renewCert(ctx context.Context) error {
 		return err
 	}
 	body, _ := json.Marshal(proof)
-	httpEndpoint := grpcToHTTP(a.cfg.Plane.Endpoint)
-	url := httpEndpoint + "/api/v1/agent/renew"
+	address, err := a.planeURL()
+	if err != nil {
+		return err
+	}
+	url := address + "/api/v1/agent/renew"
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {

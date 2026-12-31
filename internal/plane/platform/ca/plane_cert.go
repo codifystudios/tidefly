@@ -32,3 +32,36 @@ func (s *Service) PlaneCertificate(dnsNames []string) func(*tls.ClientHelloInfo)
 		return current, nil
 	}
 }
+
+// Link is what the Traefik of the plane shows a worker, and the authority it
+// expects the worker to be of.
+type Link struct {
+	CertPEM, KeyPEM, CAPEM string
+}
+
+// IngressLink returns a function that gives the Link and replaces its
+// certificate before it expires.
+func (s *Service) IngressLink(name string) func() (Link, error) {
+	var (
+		mu      sync.Mutex
+		current Link
+		expires time.Time
+	)
+	return func() (Link, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if time.Until(expires) > renewBeforeDays*24*time.Hour {
+			return current, nil
+		}
+		issued, certPEM, keyPEM, err := s.issueCert("ingress", "ingress", name, nil, nil)
+		if err != nil {
+			return Link{}, fmt.Errorf("issue ingress cert: %w", err)
+		}
+		caPEM, err := s.GetCACertPEM()
+		if err != nil {
+			return Link{}, err
+		}
+		current, expires = Link{CertPEM: certPEM, KeyPEM: keyPEM, CAPEM: caPEM}, issued.NotAfter
+		return current, nil
+	}
+}

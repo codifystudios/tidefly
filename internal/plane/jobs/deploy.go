@@ -125,13 +125,6 @@ func (w *DeployWorker) deploy(
 		return err
 	}
 
-	// The way from the plane to a worker is not encrypted yet (#114).
-	if resolved.Exposed && resolved.Expose.Protocol == manifest.ProtocolTCP && svc.WorkerID != "" {
-		err := fmt.Errorf("%w: %s", manifest.ErrDomainRefused, manifest.TCPOnWorker)
-		w.h.markFailed(svc, err)
-		return river.JobCancel(err)
-	}
-
 	public := resolved.Exposed || svc.ProjectID == ""
 	if err := manifest.CheckName(ctx, w.h.db, rt, svc, public); err != nil {
 		w.h.markFailed(svc, err)

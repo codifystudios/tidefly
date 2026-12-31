@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/codifystudios/tidefly/internal/workerlink"
 )
 
 // The ports of containers on a worker. They lie below the range a system hands
@@ -20,7 +21,7 @@ const (
 )
 
 // LabelHostPort records the port of a container, a stopped one lists none.
-const LabelHostPort = "tidefly.host-port"
+const LabelHostPort = workerlink.LabelHostPort
 
 // Another program may hold a port, only trying tells.
 const portTries = 5

@@ -15,8 +15,11 @@ CONTAINER_NAME="tidefly-agent"
 CONFIG_DIR="/etc/tidefly-agent"
 ENV_FILE="$CONFIG_DIR/.env"
 RULES_FILE="$CONFIG_DIR/firewall.nft"
-# The ports of containers on a worker, see internal/plane/nodes.
-WORKER_PORTS="20000-29999"
+# Where the agent accepts Traefik (see internal/workerlink) and the ports of the
+# containers (see internal/plane/nodes). TLS protects the first and the second
+# listen on 127.0.0.1 only; the firewall is a second layer for both, since Docker
+# before 28 lets neighbours in the network reach such ports.
+WORKER_PORTS="{ 7444, 20000-29999 }"
 COMPOSE_FILE="$CONFIG_DIR/docker-compose.yml"
 
 # ── Colors ────────────────────────────────────────────────────────────────────
@@ -133,7 +136,7 @@ EOF
   success "Config written to $ENV_FILE"
 fi
 
-# ── Let only the plane reach the worker ports ─────────────────────────────────
+# ── Let only the plane reach the agent ─────────────────────────────────
 # A table of its own, ahead of the address translation of Docker and Podman.
 write_rules() {
   v4="" v6=""

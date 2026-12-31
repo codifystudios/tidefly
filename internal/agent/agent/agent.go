@@ -70,6 +70,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	}
 
 	go a.startRenewalLoop(ctx)
+	go a.serveWorkerLink(ctx)
 
 	for {
 		select {
@@ -129,8 +130,11 @@ func (a *Agent) register(ctx context.Context) error {
 		},
 	)
 
-	httpEndpoint := grpcToHTTP(a.cfg.Plane.Endpoint)
-	url := httpEndpoint + "/api/v1/agent/register"
+	address, err := a.planeURL()
+	if err != nil {
+		return err
+	}
+	url := address + "/api/v1/agent/register"
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
