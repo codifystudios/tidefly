@@ -297,13 +297,17 @@ type RuntimeHealthWorker struct {
 }
 
 func (w *RuntimeHealthWorker) Work(ctx context.Context, _ *river.Job[RuntimeHealthArgs]) error {
-	containers, err := w.h.nodes.Local().ListContainers(ctx, true)
+	containers, _, err := w.h.nodes.Containers(ctx, true)
 	if err != nil {
 		return fmt.Errorf("healthcheck: list containers: %w", err)
 	}
 	for _, c := range containers {
 		if c.Status == runtime.StatusDead {
-			w.h.log.ContainerEvent("WARN", c.ID, c.Name, "container exited unexpectedly", "")
+			name := c.Name
+			if c.WorkerName != "" {
+				name += " on " + c.WorkerName
+			}
+			w.h.log.ContainerEvent("WARN", c.ID, name, "container exited unexpectedly", "")
 		}
 	}
 	return nil

@@ -18,6 +18,17 @@ type Scope struct {
 	projects map[string]bool
 	networks map[string]bool
 	services map[string]bool
+	// remote is the reach on each worker, only of the projects that run there.
+	remote map[string]Scope
+}
+
+// On narrows the reach to one server. A member sees on a worker only what
+// belongs to a project that runs there, whatever its labels claim.
+func (s Scope) On(workerID string) Scope {
+	if s.Admin || workerID == "" {
+		return s
+	}
+	return s.remote[workerID]
 }
 
 // Scope returns the reach of the signed-in user. Without a user it is empty.
@@ -45,6 +56,29 @@ func (s *Store) ScopeOf(ctx context.Context, ids ...string) (Scope, error) {
 			return Scope{}, fmt.Errorf("load projects: %w", err)
 		}
 	}
+	var services []models.Service
+	if len(ids) > 0 {
+		if err := s.db.WithContext(ctx).Select("id", "project_id").
+			Where("project_id IN ?", ids).Find(&services).Error; err != nil {
+			return Scope{}, fmt.Errorf("load services: %w", err)
+		}
+	}
+	scope := reach(projects, services)
+	workers := map[string][]models.Project{}
+	for _, p := range projects {
+		if p.WorkerID != nil && *p.WorkerID != "" {
+			workers[*p.WorkerID] = append(workers[*p.WorkerID], p)
+		}
+	}
+	scope.remote = map[string]Scope{}
+	for id, there := range workers {
+		scope.remote[id] = reach(there, services)
+	}
+	return scope, nil
+}
+
+// reach is what belongs to the projects.
+func reach(projects []models.Project, services []models.Service) Scope {
 	scope := Scope{projects: map[string]bool{}, networks: map[string]bool{}, services: map[string]bool{}}
 	for _, p := range projects {
 		scope.projects[p.ID] = true
@@ -52,17 +86,17 @@ func (s *Store) ScopeOf(ctx context.Context, ids ...string) (Scope, error) {
 			scope.networks[p.NetworkName] = true
 		}
 	}
-	if len(ids) > 0 {
-		var services []string
-		if err := s.db.WithContext(ctx).Model(&models.Service{}).
-			Where("project_id IN ?", ids).Pluck("id", &services).Error; err != nil {
-			return Scope{}, fmt.Errorf("load services: %w", err)
-		}
-		for _, id := range services {
-			scope.services[id] = true
+	for _, svc := range services {
+		if scope.projects[svc.ProjectID] {
+			scope.services[svc.ID.String()] = true
 		}
 	}
-	return scope, nil
+	return scope
+}
+
+// Any reports whether there is anything at all in reach.
+func (s Scope) Any() bool {
+	return s.Admin || len(s.projects) > 0
 }
 
 // Project reports whether the user may reach the project.

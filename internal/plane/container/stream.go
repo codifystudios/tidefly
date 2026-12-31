@@ -10,13 +10,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 )
 
 func (h *Handler) Logs(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	t := targetOf(r)
 	tail := r.URL.Query().Get("tail")
 	if tail == "" {
 		tail = "100"
@@ -37,7 +35,7 @@ func (h *Handler) Logs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := r.Context()
-	logs, err := h.runtime.ContainerLogs(ctx, id, runtime.LogOptions{
+	logs, err := t.rt.ContainerLogs(ctx, t.ID, runtime.LogOptions{
 		Follow: true, Tail: tail, Since: since, Timestamps: timestamps,
 	})
 	if err != nil {
@@ -86,7 +84,7 @@ func (h *Handler) Logs(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	t := targetOf(r)
 
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -109,7 +107,7 @@ func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			stats, err := h.runtime.ContainerStats(ctx, id)
+			stats, err := t.rt.ContainerStats(ctx, t.ID)
 			if err != nil {
 				_, _ = fmt.Fprintf(w, "event: error\ndata: {\"error\":\"%s\"}\n\n", err.Error())
 				flusher.Flush()

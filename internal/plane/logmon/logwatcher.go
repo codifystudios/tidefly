@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -90,7 +91,12 @@ type Watcher struct {
 	notifSvc    *notification.Service
 	notifierSvc *notification.Notifier
 
-	mu       sync.Mutex
+	// server names the worker, it is empty for the plane.
+	server string
+
+	mu sync.Mutex
+	// read is when the stream of a container ended, to go on from there.
+	read     map[string]time.Time
 	watching map[string]context.CancelFunc
 	scanned  map[string]struct{}
 	dedup    map[string]time.Time
@@ -109,6 +115,7 @@ func New(
 		cfg:         cfg,
 		notifSvc:    notifSvc,
 		notifierSvc: notifierSvc,
+		read:        make(map[string]time.Time),
 		watching:    make(map[string]context.CancelFunc),
 		scanned:     make(map[string]struct{}),
 		dedup:       make(map[string]time.Time),
@@ -190,6 +197,11 @@ func (w *Watcher) reconcile(ctx context.Context) {
 			delete(w.scanned, id)
 		}
 	}
+	for id := range w.read {
+		if _, ok := existing[id]; !ok {
+			delete(w.read, id)
+		}
+	}
 }
 
 func (w *Watcher) stopAll() {
@@ -202,18 +214,35 @@ func (w *Watcher) stopAll() {
 }
 
 func (w *Watcher) watchRunning(ctx context.Context, c runtime.Container) {
-	rc, err := w.rt.ContainerLogs(
-		ctx, c.ID, runtime.LogOptions{
-			Follow:     true,
-			Tail:       w.cfg.TailLines,
-			Timestamps: false,
-		},
-	)
+	opts := runtime.LogOptions{Follow: true, Tail: w.cfg.TailLines}
+	w.mu.Lock()
+	if since, ok := w.read[c.ID]; ok {
+		opts.Since = strconv.FormatInt(since.Unix(), 10)
+	}
+	w.mu.Unlock()
+	// A stream that ended, as with a lost worker, is opened again by the next round.
+	defer func() {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		if cancel, ok := w.watching[c.ID]; ok && ctx.Err() == nil {
+			cancel()
+			delete(w.watching, c.ID)
+		}
+	}()
+	rc, err := w.rt.ContainerLogs(ctx, c.ID, opts)
 	if err != nil {
 		return
 	}
 	defer func() { _ = rc.Close() }()
+	// From here on lines count as read, also while none come.
+	w.readNow(c.ID)
 	w.processStream(ctx, c, bufio.NewReaderSize(rc, 32*1024))
+}
+
+func (w *Watcher) readNow(id string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.read[id] = time.Now()
 }
 
 func (w *Watcher) scanExited(ctx context.Context, c runtime.Container) {
@@ -235,6 +264,9 @@ func (w *Watcher) processStream(ctx context.Context, c runtime.Container, reader
 	name := c.Name
 	if name == "" {
 		name = c.ID
+	}
+	if w.server != "" {
+		name += " on " + w.server
 	}
 
 	type blockState struct {
@@ -310,6 +342,7 @@ func (w *Watcher) processStream(ctx context.Context, c runtime.Container, reader
 			flushBlock()
 			return
 		}
+		w.readNow(c.ID)
 
 		line = strings.TrimSpace(line)
 		if line == "" || line == "!" {

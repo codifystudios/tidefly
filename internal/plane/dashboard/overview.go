@@ -32,6 +32,7 @@ type overviewBody struct {
 	Projects      []models.Project       `json:"projects"`
 	Notifications []models.Notification  `json:"notifications"`
 	Containers    []runtime.Container    `json:"containers"`
+	Unreachable   []string               `json:"unreachable_servers,omitempty" doc:"Workers whose containers are missing"`
 	Images        []runtime.Image        `json:"images"`
 	Networks      []overviewNetwork      `json:"networks"`
 	Volumes       []runtime.Volume       `json:"volumes"`
@@ -79,8 +80,8 @@ func (h *Handler) fetchNotifications(ctx context.Context, mu *sync.Mutex, out *[
 	mu.Unlock()
 }
 
-func (h *Handler) fetchContainers(ctx context.Context, isAdmin bool, scope access.Scope, mu *sync.Mutex, out *[]runtime.Container, setErr func(error)) {
-	cs, err := h.runtime.ListContainers(ctx, true)
+func (h *Handler) fetchContainers(ctx context.Context, isAdmin bool, scope access.Scope, mu *sync.Mutex, out *[]runtime.Container, unreachable *[]string, setErr func(error)) {
+	cs, missing, err := h.nodes.Containers(ctx, true)
 	if err != nil {
 		setErr(err)
 		return
@@ -90,12 +91,16 @@ func (h *Handler) fetchContainers(ctx context.Context, isAdmin bool, scope acces
 		if access.IsInternal(c.Labels) {
 			continue
 		}
-		if scope.Container(c.Labels, c.Networks) {
+		if scope.On(c.WorkerID).Container(c.Labels, c.Networks) {
 			filtered = append(filtered, c)
 		}
 	}
 	mu.Lock()
 	*out = filtered
+	// Names of servers are for administrators.
+	if isAdmin {
+		*unreachable = missing
+	}
 	mu.Unlock()
 }
 
@@ -206,6 +211,7 @@ func (h *Handler) overview(ctx context.Context, _ *struct{}) (*overviewOutput, e
 		projects      []models.Project
 		notifications []models.Notification
 		containers    []runtime.Container
+		unreachable   []string
 		images        []runtime.Image
 		networks      []overviewNetwork
 		volumes       []runtime.Volume
@@ -238,7 +244,10 @@ func (h *Handler) overview(ctx context.Context, _ *struct{}) (*overviewOutput, e
 	}
 
 	wg.Add(1)
-	go func() { defer wg.Done(); h.fetchContainers(ctx, isAdmin, scope, &mu, &containers, setErr) }()
+	go func() {
+		defer wg.Done()
+		h.fetchContainers(ctx, isAdmin, scope, &mu, &containers, &unreachable, setErr)
+	}()
 
 	wg.Add(1)
 	go func() { defer wg.Done(); h.fetchImages(ctx, isAdmin, scope, &mu, &images, setErr) }()
@@ -278,6 +287,7 @@ func (h *Handler) overview(ctx context.Context, _ *struct{}) (*overviewOutput, e
 			Projects:      projects,
 			Notifications: notifications,
 			Containers:    containers,
+			Unreachable:   unreachable,
 			Images:        images,
 			Networks:      networks,
 			Volumes:       volumes,

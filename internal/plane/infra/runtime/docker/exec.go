@@ -33,6 +33,7 @@ func (d *Runtime) ExecAttach(ctx context.Context, containerID string, ws runtime
 		return fmt.Errorf("exec attach: %w", err)
 	}
 	defer resp.Close()
+	defer runtime.Hangup(resp.Conn)
 
 	_, _ = d.client.ExecResize(ctx, execResp.ID, client.ExecResizeOptions{Width: 80, Height: 24})
 

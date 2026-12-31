@@ -39,6 +39,7 @@ type Server struct {
 	svc    *ServiceWorkers
 	system *SystemWorkers
 	stops  *stopTracker
+	nodes  *nodes.Nodes
 }
 
 func NewServer(
@@ -104,6 +105,7 @@ func NewServer(
 		svc:    svc,
 		system: sys,
 		stops:  newStopTracker(),
+		nodes:  n,
 	}, nil
 }
 

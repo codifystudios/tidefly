@@ -216,6 +216,10 @@ While the worker is away, deploys wait for it and do not move elsewhere. Service
 are placed one by one. The names `proxy`, `internal` and `crowdsec`, and names that start with
 `stack_`, are reserved.
 
+The dashboard shows the containers of all servers, with their logs, stats and console. A worker
+that is not reachable is named above the list. The agent has to be as new as the plane: an older one
+shows no logs as they come, no console and reports no crashes.
+
 ## Building images
 
 An image is built on the server that runs it. The plane clones a Git repository itself and sends

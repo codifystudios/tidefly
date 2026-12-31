@@ -2,11 +2,14 @@ package project
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/middleware"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -176,21 +179,27 @@ func (h *Handler) listContainers(ctx context.Context, input *listContainersInput
 	if err != nil {
 		return nil, huma.Error404NotFound("project not found")
 	}
-	all, err := h.runtime.ListContainers(ctx, true)
+	workerID := ""
+	if p.WorkerID != nil {
+		workerID = *p.WorkerID
+	}
+	rt, err := h.nodes.Runtime(ctx, workerID)
+	if errors.Is(err, nodes.ErrOffline) {
+		return nil, huma.Error503ServiceUnavailable("the server of this project is offline")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("server of the project: %w", err)
+	}
+	all, err := rt.ListContainers(ctx, true)
 	if err != nil {
 		return nil, fmt.Errorf("list containers: %w", err)
 	}
+	name := h.nodes.Name(ctx, workerID)
 	result := make([]runtime.Container, 0)
 	for _, ct := range all {
-		details, err := h.runtime.GetContainer(ctx, ct.ID)
-		if err != nil {
-			continue
-		}
-		for _, n := range details.Networks {
-			if n == p.NetworkName {
-				result = append(result, ct)
-				break
-			}
+		if slices.Contains(ct.Networks, p.NetworkName) {
+			ct.WorkerID, ct.WorkerName = workerID, name
+			result = append(result, ct)
 		}
 	}
 	return &listContainersOutput{Body: result}, nil

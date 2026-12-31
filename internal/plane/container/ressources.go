@@ -13,7 +13,8 @@ import (
 )
 
 type getResourcesInput struct {
-	ID string `path:"id"`
+	ID     string `path:"id"`
+	Worker string `query:"worker" doc:"ID of the worker the container is on, empty for the plane"`
 }
 
 type getResourcesOutput struct {
@@ -29,8 +30,9 @@ type containerAutoscalingConfig struct {
 }
 
 type updateResourcesInput struct {
-	ID   string `path:"id"`
-	Body struct {
+	ID     string `path:"id"`
+	Worker string `query:"worker" doc:"ID of the worker the container is on, empty for the plane"`
+	Body   struct {
 		CPUCores       float64                     `json:"cpu_cores" minimum:"0"`
 		MemoryMB       int64                       `json:"memory_mb" minimum:"0"`
 		MemorySwapMB   int64                       `json:"memory_swap_mb" minimum:"-1"`
@@ -51,15 +53,15 @@ type updateResourcesOutput struct {
 }
 
 func (h *Handler) getResources(ctx context.Context, input *getResourcesInput) (*getResourcesOutput, error) {
-	details, err := h.authorize(ctx, input.ID)
+	t, err := h.authorize(ctx, input.Worker, input.ID)
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := h.runtime.GetResources(ctx, input.ID)
+	cfg, err := t.rt.GetResources(ctx, t.ID)
 	if err != nil {
 		return nil, fmt.Errorf("get resources: %w", err)
 	}
-	if serviceID := details.Labels["tidefly.service-id"]; serviceID != "" {
+	if serviceID := t.Labels["tidefly.service-id"]; serviceID != "" {
 		var svc models.Service
 		if err := h.db.WithContext(ctx).Select("manifest_json").Where("id = ?", serviceID).First(&svc).Error; err == nil && svc.ManifestJSON != "" {
 			var raw manifest.ServiceManifest
@@ -83,7 +85,7 @@ func (h *Handler) getResources(ctx context.Context, input *getResourcesInput) (*
 }
 
 func (h *Handler) updateResources(ctx context.Context, input *updateResourcesInput) (*updateResourcesOutput, error) {
-	details, err := h.authorize(ctx, input.ID)
+	t, err := h.authorize(ctx, input.Worker, input.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,13 +114,13 @@ func (h *Handler) updateResources(ctx context.Context, input *updateResourcesInp
 			Target: input.Body.Autoscaling.Target,
 		}
 	}
-	if err := h.enforceable(ctx, input.ID, &cfg); err != nil {
+	if err := h.enforceable(ctx, t, &cfg); err != nil {
 		return nil, err
 	}
-	result, err := h.runtime.UpdateResources(ctx, input.ID, cfg)
+	result, err := t.rt.UpdateResources(ctx, t.ID, cfg)
 	h.log.Audit(ctx, logger.AuditEntry{
 		Action:     logger.AuditContainerUpdate,
-		ResourceID: input.ID,
+		ResourceID: t.ID,
 		Success:    err == nil,
 		Details: fmt.Sprintf("cpu=%.2f mem=%dMB swap=%dMB restart=%s retries=%d replicas=%d strategy=%s",
 			input.Body.CPUCores, input.Body.MemoryMB, input.Body.MemorySwapMB,
@@ -127,7 +129,7 @@ func (h *Handler) updateResources(ctx context.Context, input *updateResourcesInp
 	if err != nil {
 		return nil, fmt.Errorf("update resources: %w", err)
 	}
-	h.syncManifest(ctx, details.Labels["tidefly.service-id"], input)
+	h.syncManifest(ctx, t.Labels["tidefly.service-id"], input)
 	out := &updateResourcesOutput{}
 	out.Body.RestartRequired = result.RestartRequired
 	out.Body.Applied = result.Applied
@@ -143,15 +145,15 @@ func (h *Handler) updateResources(ctx context.Context, input *updateResourcesInp
 }
 
 // enforceable refuses a new limit the runtime would ignore and drops unchanged ones.
-func (h *Handler) enforceable(ctx context.Context, id string, want *runtime.ResourceConfig) error {
-	info, err := h.runtime.SystemInfo(ctx)
+func (h *Handler) enforceable(ctx context.Context, t target, want *runtime.ResourceConfig) error {
+	info, err := t.rt.SystemInfo(ctx)
 	if err != nil {
 		return fmt.Errorf("system info: %w", err)
 	}
 	if len(info.MissingLimits) == 0 {
 		return nil
 	}
-	have, err := h.runtime.GetResources(ctx, id)
+	have, err := t.rt.GetResources(ctx, t.ID)
 	if err != nil {
 		return fmt.Errorf("get resources: %w", err)
 	}

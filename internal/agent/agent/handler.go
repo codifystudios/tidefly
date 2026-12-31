@@ -23,6 +23,7 @@ type CommandHandler struct {
 	// What the plane may still give up, by command ID.
 	mu      sync.Mutex
 	running map[string]context.CancelFunc
+	streams map[string]*remote.Stream
 }
 
 func NewCommandHandler(stream agentpb.AgentService_ConnectClient, rt *RuntimeClient) *CommandHandler {
@@ -31,6 +32,7 @@ func NewCommandHandler(stream agentpb.AgentService_ConnectClient, rt *RuntimeCli
 		rt:      rt,
 		runtime: remote.NewServer(rt.rt),
 		running: map[string]context.CancelFunc{},
+		streams: map[string]*remote.Stream{},
 	}
 }
 
@@ -39,6 +41,9 @@ func (h *CommandHandler) Close() {
 	h.mu.Lock()
 	for _, cancel := range h.running {
 		cancel()
+	}
+	for _, s := range h.streams {
+		s.Abort(context.Canceled)
 	}
 	h.mu.Unlock()
 	h.runtime.Close()
@@ -62,6 +67,9 @@ func (h *CommandHandler) Handle(ctx context.Context, msg *agentpb.PlaneMessage) 
 		h.start(ctx, msg.CommandId, func(ctx context.Context) {
 			h.handleRuntime(ctx, msg.CommandId, p.Runtime)
 		})
+
+	case *agentpb.PlaneMessage_Stream:
+		h.handleStream(ctx, p.Stream)
 
 	case *agentpb.PlaneMessage_StreamLogs:
 		h.start(ctx, msg.CommandId, func(ctx context.Context) {
@@ -136,6 +144,12 @@ func (h *CommandHandler) handleStreamLogs(ctx context.Context, cmdID string, cmd
 // send puts the payload into a message. A broken connection shows up when the
 // next command is read, so it is only noted here.
 func (h *CommandHandler) send(payload any) {
+	if err := h.sendErr(payload); err != nil {
+		slog.Warn("agent: message not sent", "type", fmt.Sprintf("%T", payload), "error", err)
+	}
+}
+
+func (h *CommandHandler) sendErr(payload any) error {
 	msg := &agentpb.AgentMessage{MessageId: uuid.New().String()}
 	switch p := payload.(type) {
 	case *agentpb.AgentMessage_RuntimeResult:
@@ -146,8 +160,8 @@ func (h *CommandHandler) send(payload any) {
 		msg.Payload = p
 	case *agentpb.AgentMessage_Error:
 		msg.Payload = p
+	case *agentpb.AgentMessage_Stream:
+		msg.Payload = p
 	}
-	if err := h.stream.Send(msg); err != nil {
-		slog.Warn("agent: message not sent", "type", fmt.Sprintf("%T", payload), "error", err)
-	}
+	return h.stream.Send(msg)
 }

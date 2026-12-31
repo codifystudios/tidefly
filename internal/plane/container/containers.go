@@ -22,7 +22,8 @@ type listOutput struct {
 }
 
 type getInput struct {
-	ID string `path:"id"`
+	ID     string `path:"id"`
+	Worker string `query:"worker" doc:"ID of the worker the container is on, empty for the plane"`
 }
 
 type getOutput struct {
@@ -30,7 +31,8 @@ type getOutput struct {
 }
 
 type startInput struct {
-	ID string `path:"id"`
+	ID     string `path:"id"`
+	Worker string `query:"worker" doc:"ID of the worker the container is on, empty for the plane"`
 }
 
 type startOutput struct {
@@ -40,7 +42,8 @@ type startOutput struct {
 }
 
 type stopInput struct {
-	ID string `path:"id"`
+	ID     string `path:"id"`
+	Worker string `query:"worker" doc:"ID of the worker the container is on, empty for the plane"`
 }
 
 type stopOutput struct {
@@ -50,7 +53,8 @@ type stopOutput struct {
 }
 
 type restartInput struct {
-	ID string `path:"id"`
+	ID     string `path:"id"`
+	Worker string `query:"worker" doc:"ID of the worker the container is on, empty for the plane"`
 }
 
 type restartOutput struct {
@@ -60,7 +64,7 @@ type restartOutput struct {
 }
 
 func (h *Handler) list(ctx context.Context, input *listInput) (*listOutput, error) {
-	list, err := h.runtime.ListContainers(ctx, input.All)
+	list, _, err := h.nodes.Containers(ctx, input.All)
 	if err != nil {
 		return nil, fmt.Errorf("list containers: %w", err)
 	}
@@ -72,95 +76,88 @@ func (h *Handler) list(ctx context.Context, input *listInput) (*listOutput, erro
 }
 
 func (h *Handler) get(ctx context.Context, input *getInput) (*getOutput, error) {
-	details, err := h.authorize(ctx, input.ID)
+	t, err := h.authorize(ctx, input.Worker, input.ID)
 	if err != nil {
 		return nil, err
 	}
-	hideSecrets(details)
-	return &getOutput{Body: details}, nil
+	hideSecrets(t.ContainerDetails)
+	return &getOutput{Body: t.ContainerDetails}, nil
 }
 
 func (h *Handler) start(ctx context.Context, input *startInput) (*startOutput, error) {
-	if _, err := h.authorize(ctx, input.ID); err != nil {
+	t, err := h.authorize(ctx, input.Worker, input.ID)
+	if err != nil {
 		return nil, err
 	}
-	if ct, err := h.runtime.GetContainer(ctx, input.ID); err == nil {
-		if svcName := ct.Labels["tidefly.service"]; svcName != "" {
-			h.db.Model(&models.Service{}).Where("name = ?", svcName).
-				Update("status", models.ServiceStatusRunning)
-		}
-	}
-	err := h.runtime.StartContainer(ctx, input.ID)
+	h.setStatus(t, models.ServiceStatusRunning)
+	err = t.rt.StartContainer(ctx, t.ID)
 	h.log.Audit(ctx, logger.AuditEntry{
-		Action: logger.AuditContainerStart, ResourceID: input.ID, Success: err == nil,
+		Action: logger.AuditContainerStart, ResourceID: t.ID, Success: err == nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("start container: %w", err)
 	}
-	h.publishContainerEvent(ctx, input.ID, eventbus.EventContainerUpdated)
+	h.publishContainerEvent(ctx, t, eventbus.EventContainerUpdated)
 	out := &startOutput{}
 	out.Body.Status = "started"
 	return out, nil
 }
 
 func (h *Handler) stop(ctx context.Context, input *stopInput) (*stopOutput, error) {
-	if _, err := h.authorize(ctx, input.ID); err != nil {
+	t, err := h.authorize(ctx, input.Worker, input.ID)
+	if err != nil {
 		return nil, err
 	}
-	if ct, err := h.runtime.GetContainer(ctx, input.ID); err == nil {
-		if svcName := ct.Labels["tidefly.service"]; svcName != "" {
-			h.db.Model(&models.Service{}).Where("name = ?", svcName).
-				Update("status", models.ServiceStatusStopped)
-		}
-	}
-	err := h.runtime.StopContainer(ctx, input.ID, runtime.StopOptions{})
+	h.setStatus(t, models.ServiceStatusStopped)
+	err = t.rt.StopContainer(ctx, t.ID, runtime.StopOptions{})
 	h.log.Audit(ctx, logger.AuditEntry{
-		Action: logger.AuditContainerStop, ResourceID: input.ID, Success: err == nil,
+		Action: logger.AuditContainerStop, ResourceID: t.ID, Success: err == nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("stop container: %w", err)
 	}
-	h.publishContainerEvent(ctx, input.ID, eventbus.EventContainerUpdated)
+	h.publishContainerEvent(ctx, t, eventbus.EventContainerUpdated)
 	out := &stopOutput{}
 	out.Body.Status = "stopped"
 	return out, nil
 }
 
 func (h *Handler) restart(ctx context.Context, input *restartInput) (*restartOutput, error) {
-	if _, err := h.authorize(ctx, input.ID); err != nil {
+	t, err := h.authorize(ctx, input.Worker, input.ID)
+	if err != nil {
 		return nil, err
 	}
-	var svcName string
-	if ct, err := h.runtime.GetContainer(ctx, input.ID); err == nil {
-		svcName = ct.Labels["tidefly.service"]
-		if svcName != "" {
-			h.db.Model(&models.Service{}).Where("name = ?", svcName).
-				Update("status", models.ServiceStatusRestarting)
-		}
-	}
-	err := h.runtime.RestartContainer(ctx, input.ID, runtime.StopOptions{})
+	h.setStatus(t, models.ServiceStatusRestarting)
+	err = t.rt.RestartContainer(ctx, t.ID, runtime.StopOptions{})
 	h.log.Audit(ctx, logger.AuditEntry{
-		Action: logger.AuditContainerRestart, ResourceID: input.ID, Success: err == nil,
+		Action: logger.AuditContainerRestart, ResourceID: t.ID, Success: err == nil,
 	})
 	if err != nil {
-		if svcName != "" {
-			h.db.Model(&models.Service{}).Where("name = ?", svcName).
-				Update("status", models.ServiceStatusFailed)
-		}
+		h.setStatus(t, models.ServiceStatusFailed)
 		return nil, fmt.Errorf("restart container: %w", err)
 	}
-	if svcName != "" {
-		h.db.Model(&models.Service{}).Where("name = ?", svcName).
-			Update("status", models.ServiceStatusRunning)
-	}
-	h.publishContainerEvent(ctx, input.ID, eventbus.EventContainerUpdated)
+	h.setStatus(t, models.ServiceStatusRunning)
+	h.publishContainerEvent(ctx, t, eventbus.EventContainerUpdated)
 	out := &restartOutput{}
 	out.Body.Status = "restarted"
 	return out, nil
 }
 
-func (h *Handler) publishContainerEvent(ctx context.Context, containerID string, evtType string) {
-	ct, err := h.runtime.GetContainer(ctx, containerID)
+// setStatus records what the user did with the service of the container, if it
+// has one on that server.
+func (h *Handler) setStatus(t target, status models.ServiceStatus) {
+	column, value := "id", t.Labels[runtime.LabelServiceID]
+	if value == "" {
+		column, value = "name", t.Labels["tidefly.service"]
+	}
+	if value != "" {
+		h.db.Model(&models.Service{}).Where(column+" = ? AND worker_id = ?", value, t.WorkerID).
+			Update("status", status)
+	}
+}
+
+func (h *Handler) publishContainerEvent(ctx context.Context, t target, evtType string) {
+	ct, err := t.rt.GetContainer(ctx, t.ID)
 	if err != nil {
 		return
 	}

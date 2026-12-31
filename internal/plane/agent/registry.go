@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/remote"
 	proto "github.com/codifystudios/tidefly/internal/proto"
 	"google.golang.org/grpc/keepalive"
 )
@@ -24,6 +25,7 @@ type WorkerConn struct {
 	mu      sync.Mutex
 	pending map[string]*pendingCmd                     // commandID → pending
 	logs    map[string]chan *proto.ContainerLogsResult // commandID → log channel
+	streams map[string]*remote.Stream
 }
 
 type pendingCmd struct {
@@ -38,6 +40,7 @@ func newWorkerConn(workerID string, stream proto.AgentService_ConnectServer) *Wo
 		done:     make(chan struct{}),
 		pending:  make(map[string]*pendingCmd),
 		logs:     make(map[string]chan *proto.ContainerLogsResult),
+		streams:  make(map[string]*remote.Stream),
 	}
 }
 

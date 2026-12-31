@@ -9,6 +9,7 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/notification"
 	"github.com/riverqueue/river"
 )
@@ -42,26 +43,27 @@ func (t *stopTracker) wasRecentlyStopped(containerID string) bool {
 	return time.Since(ts) < 2*stopGrace
 }
 
+// The labels the plane puts on an event of a worker. Whatever the worker sent
+// under these names is replaced.
+const (
+	labelServerID   = "tidefly.server-id"
+	labelServerName = "tidefly.server"
+)
+
 func (s *Server) watchContainerEvents(ctx context.Context) {
 	s.log.Info("jobs", "container event watcher started")
-	for {
-		if err := s.watchOnce(ctx); err != nil {
-			if ctx.Err() != nil {
-				s.log.Info("jobs", "container event watcher stopped")
-				return
-			}
-			s.log.Warnw("jobs", "event watcher disconnected, reconnecting in 5s", "err", err)
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(5 * time.Second):
-			}
+	// Events that happen while a worker is away are lost, the reconciler sees
+	// what they did.
+	s.nodes.Watch(ctx, func(ctx context.Context, server nodes.Server) {
+		if err := s.watchOnce(ctx, server); err != nil && ctx.Err() == nil {
+			s.log.Warnw("jobs", "event watcher disconnected", "server", server.Name, "err", err)
 		}
-	}
+	})
+	s.log.Info("jobs", "container event watcher stopped")
 }
 
-func (s *Server) watchOnce(ctx context.Context) error {
-	eventCh, errCh := s.system.rt.EventStream(ctx)
+func (s *Server) watchOnce(ctx context.Context, server nodes.Server) error {
+	eventCh, errCh := server.Runtime.EventStream(ctx)
 	for {
 		select {
 		case <-ctx.Done():
@@ -72,9 +74,21 @@ func (s *Server) watchOnce(ctx context.Context) error {
 			if !ok {
 				return fmt.Errorf("event channel closed")
 			}
+			if event.Labels == nil {
+				event.Labels = map[string]string{}
+			}
+			event.Labels[labelServerID], event.Labels[labelServerName] = server.ID, server.Name
 			s.handleContainerEvent(ctx, event)
 		}
 	}
+}
+
+// shown is the name of the container, with its server if that is a worker.
+func shown(event runtime.ContainerEvent) string {
+	if server := event.Labels[labelServerName]; server != "" {
+		return event.Name + " on " + server
+	}
+	return event.Name
 }
 
 func (s *Server) handleContainerEvent(ctx context.Context, event runtime.ContainerEvent) {
@@ -84,34 +98,34 @@ func (s *Server) handleContainerEvent(ctx context.Context, event runtime.Contain
 
 	switch event.Type {
 	case runtime.EventCreate:
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, fmt.Sprintf("container created (image: %s)", event.Image), "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), fmt.Sprintf("container created (image: %s)", event.Image), "")
 	case runtime.EventStart:
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, "container started", "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), "container started", "")
 	case runtime.EventRestart:
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, "container restarted", "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), "container restarted", "")
 	case runtime.EventUnpause:
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, "container unpaused", "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), "container unpaused", "")
 	case runtime.EventDestroy:
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, "container removed", "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), "container removed", "")
 	case runtime.EventPause:
-		s.system.log.ContainerEvent("WARN", event.ContainerID, event.Name, "container paused", "")
+		s.system.log.ContainerEvent("WARN", event.ContainerID, shown(event), "container paused", "")
 	case runtime.EventStop:
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, "container stopped", "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), "container stopped", "")
 		s.stops.record(event.ContainerID)
 	case runtime.EventKill:
 		// Only a signal that was sent, and images choose their own stop signal.
 		// Whether the container ended, and why, shows when it dies.
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, fmt.Sprintf("container signaled (signal: %s)", event.Labels["signal"]), "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), fmt.Sprintf("container signaled (signal: %s)", event.Labels["signal"]), "")
 	case runtime.EventDie:
 		exitCode := event.Labels["exitCode"]
 		if exitCode == "0" {
-			s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, fmt.Sprintf("container exited (exitCode=%s)", exitCode), "")
+			s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), fmt.Sprintf("container exited (exitCode=%s)", exitCode), "")
 			return
 		}
 		// A stop reports after the container died.
 		time.AfterFunc(stopGrace, func() { s.handleExit(ctx, event) })
 	case runtime.EventOOM:
-		s.system.log.ContainerEvent("ERROR", event.ContainerID, event.Name, "container OOM — self-healing queued", "")
+		s.system.log.ContainerEvent("ERROR", event.ContainerID, shown(event), "container OOM — self-healing queued", "")
 		s.notifyOOM(ctx, event)
 		s.enqueueHeal(ctx, event)
 	}
@@ -124,11 +138,11 @@ func (s *Server) handleExit(ctx context.Context, event runtime.ContainerEvent) {
 	}
 	exitCode := event.Labels["exitCode"]
 	if s.stops.wasRecentlyStopped(event.ContainerID) {
-		s.system.log.ContainerEvent("INFO", event.ContainerID, event.Name, fmt.Sprintf("container stopped (exitCode=%s)", exitCode), "")
+		s.system.log.ContainerEvent("INFO", event.ContainerID, shown(event), fmt.Sprintf("container stopped (exitCode=%s)", exitCode), "")
 		return
 	}
-	s.system.log.ContainerEvent("WARN", event.ContainerID, event.Name, fmt.Sprintf("container exited unexpectedly (exitCode=%s) — self-healing queued", exitCode), "")
-	s.maybeNotify(ctx, event, models.SeverityWarn, fmt.Sprintf("container %q exited — attempting recovery", event.Name))
+	s.system.log.ContainerEvent("WARN", event.ContainerID, shown(event), fmt.Sprintf("container exited unexpectedly (exitCode=%s) — self-healing queued", exitCode), "")
+	s.maybeNotify(ctx, event, models.SeverityWarn, fmt.Sprintf("container %q exited — attempting recovery", shown(event)))
 	s.enqueueHeal(ctx, event)
 }
 
@@ -143,14 +157,14 @@ func (s *Server) maybeNotify(ctx context.Context, event runtime.ContainerEvent, 
 		if err := s.system.db.WithContext(ctx).First(&settings).Error; err != nil || !settings.NotifyOnContainerDown {
 			return
 		}
-		_ = s.system.notifSvc.Upsert(ctx, event.ContainerID, event.Name, severity, msg)
+		_ = s.system.notifSvc.Upsert(ctx, event.ContainerID, shown(event), severity, msg)
 		if s.svc.notifier != nil && settings.ExternalNotificationsEnabled {
 			level := "warning"
 			if severity == models.SeverityError || severity == models.SeverityFatal {
 				level = "error"
 			}
 			s.svc.notifier.Send(ctx, notification.Event{
-				Title:   fmt.Sprintf("[%s] %s", strings.ToUpper(string(severity)), event.Name),
+				Title:   fmt.Sprintf("[%s] %s", strings.ToUpper(string(severity)), shown(event)),
 				Message: msg,
 				Level:   level,
 			})
@@ -159,18 +173,18 @@ func (s *Server) maybeNotify(ctx context.Context, event runtime.ContainerEvent, 
 }
 
 func (s *Server) notifyOOM(ctx context.Context, event runtime.ContainerEvent) {
-	msg := fmt.Sprintf("container %q ran out of memory — attempting recovery", event.Name)
+	msg := fmt.Sprintf("container %q ran out of memory — attempting recovery", shown(event))
 	if s.system.notifSvc != nil {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			_ = s.system.notifSvc.Upsert(ctx, event.ContainerID, event.Name, models.SeverityError, msg)
+			_ = s.system.notifSvc.Upsert(ctx, event.ContainerID, shown(event), models.SeverityError, msg)
 		}()
 	}
 	if s.svc.notifier != nil {
 		go func() {
 			s.svc.notifier.Send(context.Background(), notification.Event{
-				Title:   fmt.Sprintf("[OOM] %s", event.Name),
+				Title:   fmt.Sprintf("[OOM] %s", shown(event)),
 				Message: msg,
 				Level:   "error",
 			})
@@ -192,6 +206,7 @@ func (s *Server) enqueueHeal(ctx context.Context, event runtime.ContainerEvent) 
 		ServiceName: serviceName,
 		ContainerID: event.ContainerID,
 		Reason:      string(event.Type),
+		WorkerID:    event.Labels[labelServerID],
 	}, &river.InsertOpts{
 		Queue:    queueCritical,
 		Priority: 1,

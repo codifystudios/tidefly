@@ -2,7 +2,7 @@ package container
 
 import (
 	"github.com/codifystudios/tidefly/internal/plane/access"
-	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/olahol/melody"
@@ -10,7 +10,7 @@ import (
 )
 
 type Handler struct {
-	runtime runtime.Runtime
+	nodes   *nodes.Nodes
 	store   *Store
 	access  *access.Store
 	db      *gorm.DB
@@ -20,7 +20,7 @@ type Handler struct {
 }
 
 func NewHandler(
-	rt runtime.Runtime,
+	n *nodes.Nodes,
 	db *gorm.DB,
 	log *logger.Logger,
 	bus *eventbus.Bus,
@@ -28,7 +28,7 @@ func NewHandler(
 	m := melody.New()
 	m.Config.MaxMessageSize = 32 * 1024
 	h := &Handler{
-		runtime: rt,
+		nodes:   n,
 		store:   NewStore(db),
 		access:  access.NewStore(db),
 		db:      db,

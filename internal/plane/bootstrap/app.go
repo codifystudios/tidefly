@@ -17,6 +17,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/logmon"
 	middleware2 "github.com/codifystudios/tidefly/internal/plane/middleware"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/notification"
 	"github.com/codifystudios/tidefly/internal/plane/platform/ca"
 	"github.com/codifystudios/tidefly/internal/plane/platform/config"
@@ -49,6 +50,7 @@ type App struct {
 	bus             *eventbus.Bus
 	ingress         ingress.Adapter
 	reconciler      *reconciler.Reconciler
+	nodes           *nodes.Nodes
 	routes          []httpx.Routes
 }
 
@@ -70,6 +72,7 @@ func NewApp(
 	bus *eventbus.Bus,
 	ingressAdapter ingress.Adapter,
 	rec *reconciler.Reconciler,
+	n *nodes.Nodes,
 	routes FeatureRoutes,
 ) *App {
 	app := &App{
@@ -90,6 +93,7 @@ func NewApp(
 		bus:             bus,
 		ingress:         ingressAdapter,
 		reconciler:      rec,
+		nodes:           n,
 		routes:          routes.Routes,
 	}
 
@@ -131,8 +135,10 @@ func (a *App) Run(ctx context.Context) error {
 
 func (a *App) startBackgroundServices(eg *errgroup.Group, ctx context.Context) {
 	if a.cfg.LogWatcher.Enabled {
-		watcher := logmon.New(a.rt, a.log, a.cfg.LogWatcher, a.notifSvc, a.notifierSvc)
-		eg.Go(func() error { watcher.Run(ctx); return nil })
+		eg.Go(func() error {
+			logmon.WatchAll(ctx, a.nodes, a.log, a.cfg.LogWatcher, a.notifSvc, a.notifierSvc)
+			return nil
+		})
 		a.log.Info("app", "container log watcher enabled")
 	}
 

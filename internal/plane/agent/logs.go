@@ -101,6 +101,10 @@ func (c *WorkerConn) close() {
 		close(ch)
 		delete(c.logs, id)
 	}
+	for id, s := range c.streams {
+		s.Abort(errDisconnected)
+		delete(c.streams, id)
+	}
 }
 
 func offer(ch chan *agentpb.ContainerLogsResult, line *agentpb.ContainerLogsResult) {

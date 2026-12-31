@@ -35,6 +35,7 @@ message AgentMessage {
     CommandAck command_ack = 12;
     ContainerLogsResult container_logs = 14;
     RuntimeResult runtime_result = 19;
+    StreamFrame stream = 20;
     ErrorEvent error = 99;
   }
 }
@@ -98,6 +99,7 @@ message PlaneMessage {
   oneof payload {
     CmdStreamLogs stream_logs = 15;
     CmdRuntime runtime = 24;
+    StreamFrame stream = 25;
     PlaneAck ack = 99;
   }
 }
@@ -112,6 +114,21 @@ message CmdStreamLogs {
 message CmdRuntime {
   string method = 1;
   bytes args = 2;            // JSON
+}
+
+// StreamFrame is one step of a call that goes on: followed logs, a console,
+// events. Each side sends only as many frames with data as the other gave credit
+// for.
+message StreamFrame {
+  string stream_id = 1;
+  string method = 2;         // set by the plane, opens the stream
+  bytes args = 3;            // JSON
+  bytes data = 4;
+  int32 kind = 5;            // not 0 for a frame with data
+  int32 credit = 6;          // how many more of those the sender takes
+  bool end = 7;              // nothing follows
+  string error = 8;
+  string error_kind = 9;
 }
 
 message PlaneAck {

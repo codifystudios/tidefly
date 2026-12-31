@@ -52,6 +52,8 @@ type HealArgs struct {
 	ServiceName string `json:"service_name"`
 	ContainerID string `json:"container_id"`
 	Reason      string `json:"reason"`
+	// WorkerID is the server the container died on, empty for the plane.
+	WorkerID string `json:"worker_id,omitempty"`
 }
 
 func (HealArgs) Kind() string { return "service:heal" }

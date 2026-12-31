@@ -1,11 +1,12 @@
 package container
 
 import (
+	"context"
+	"io"
 	"net/http"
 	"sync"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
-	"github.com/go-chi/chi/v5"
 	"github.com/olahol/melody"
 )
 
@@ -13,6 +14,8 @@ import (
 type melodyConn struct {
 	s      *melody.Session
 	readCh chan melodyMsg
+	closed chan struct{}
+	close  func()
 }
 
 type melodyMsg struct {
@@ -21,16 +24,28 @@ type melodyMsg struct {
 }
 
 func newMelodyConn(s *melody.Session) *melodyConn {
-	return &melodyConn{s: s, readCh: make(chan melodyMsg, 64)}
+	closed := make(chan struct{})
+	return &melodyConn{
+		s: s, readCh: make(chan melodyMsg, 64), closed: closed,
+		close: sync.OnceFunc(func() { close(closed) }),
+	}
 }
 
 func (m *melodyConn) feed(msgType int, data []byte) {
-	m.readCh <- melodyMsg{msgType: msgType, data: data}
+	select {
+	case m.readCh <- melodyMsg{msgType: msgType, data: data}:
+	case <-m.closed:
+	}
 }
 
 func (m *melodyConn) ReadMessage() (int, []byte, error) {
-	msg := <-m.readCh
-	return msg.msgType, msg.data, nil
+	select {
+	case msg := <-m.readCh:
+		return msg.msgType, msg.data, nil
+	case <-m.closed:
+		// Without this a console would stay open for good.
+		return 0, nil, io.EOF
+	}
 }
 
 func (m *melodyConn) WriteMessage(msgType int, data []byte) error {
@@ -44,17 +59,14 @@ var execSessions sync.Map // *melody.Session → *melodyConn
 
 func (h *Handler) setupExecHandlers() {
 	h.execMel.HandleConnect(func(s *melody.Session) {
-		ids, ok := s.Request.URL.Query()["id"]
-		if !ok || len(ids) == 0 {
-			_ = s.Close()
-			return
-		}
-		containerID := ids[0]
+		t := targetOf(s.Request)
 		mc := newMelodyConn(s)
 		execSessions.Store(s, mc)
 		go func() {
-			ctx := s.Request.Context()
-			if err := h.runtime.ExecAttach(ctx, containerID, mc); err != nil {
+			// Closing the session ends the console. The request is canceled then
+			// too, which would cut off Podman before the shell is told to leave.
+			ctx := context.WithoutCancel(s.Request.Context())
+			if err := t.rt.ExecAttach(ctx, t.ID, mc); err != nil {
 				h.log.Info("exec", "attach ended: "+err.Error())
 			}
 			execSessions.Delete(s)
@@ -72,7 +84,9 @@ func (h *Handler) setupExecHandlers() {
 		}
 	})
 	h.execMel.HandleDisconnect(func(s *melody.Session) {
-		execSessions.Delete(s)
+		if v, ok := execSessions.LoadAndDelete(s); ok {
+			v.(*melodyConn).close()
+		}
 	})
 	h.execMel.HandleError(func(s *melody.Session, err error) {
 		// Normal client disconnect — not an error
@@ -81,10 +95,6 @@ func (h *Handler) setupExecHandlers() {
 }
 
 func (h *Handler) Exec(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-	q := r.URL.Query()
-	q.Set("id", id)
-	r.URL.RawQuery = q.Encode()
 	if err := h.execMel.HandleRequest(w, r); err != nil {
 		h.log.Errorw("containers", "exec websocket upgrade failed", "error", err)
 	}

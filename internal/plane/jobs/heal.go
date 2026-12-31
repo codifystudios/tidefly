@@ -19,7 +19,7 @@ type HealWorker struct {
 func (w *HealWorker) Work(ctx context.Context, job *river.Job[HealArgs]) error {
 	p := job.Args
 	var svc models.Service
-	if err := w.h.db.Where("name = ? AND manifest_service = ?", p.ServiceName, true).First(&svc).Error; err != nil {
+	if err := w.h.db.Where("name = ? AND manifest_service = ? AND worker_id = ?", p.ServiceName, true, p.WorkerID).First(&svc).Error; err != nil {
 		return nil
 	}
 	w.h.log.Info("jobs", fmt.Sprintf("self-heal: triggered for %q (reason=%s)", p.ServiceName, p.Reason))

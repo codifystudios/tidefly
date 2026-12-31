@@ -284,6 +284,9 @@ func (s *Server) handleMessage(
 	case *proto.AgentMessage_RuntimeResult:
 		conn.resolveResult(p.RuntimeResult.CommandId, p.RuntimeResult)
 
+	case *proto.AgentMessage_Stream:
+		conn.deliver(p.Stream)
+
 	case *proto.AgentMessage_Error:
 		slog.Error(
 			"agent server: worker error",

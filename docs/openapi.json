@@ -380,6 +380,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "worker_id": {
+            "type": "string"
+          },
+          "worker_name": {
+            "type": "string"
           }
         },
         "required": [
@@ -530,6 +536,12 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          },
+          "worker_id": {
+            "type": "string"
+          },
+          "worker_name": {
             "type": "string"
           }
         },
@@ -1829,6 +1841,16 @@
           },
           "system_info": {
             "$ref": "#/components/schemas/SystemInfoSnapshot"
+          },
+          "unreachable_servers": {
+            "description": "Workers whose containers are missing",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "user": {
             "$ref": "#/components/schemas/User"
@@ -5789,6 +5811,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "ID of the worker the container is on, empty for the plane",
+            "explode": false,
+            "in": "query",
+            "name": "worker",
+            "schema": {
+              "description": "ID of the worker the container is on, empty for the plane",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5830,6 +5862,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "ID of the worker the container is on, empty for the plane",
+            "explode": false,
+            "in": "query",
+            "name": "worker",
+            "schema": {
+              "description": "ID of the worker the container is on, empty for the plane",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5867,6 +5909,16 @@
             "name": "id",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID of the worker the container is on, empty for the plane",
+            "explode": false,
+            "in": "query",
+            "name": "worker",
+            "schema": {
+              "description": "ID of the worker the container is on, empty for the plane",
               "type": "string"
             }
           }
@@ -5920,6 +5972,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "ID of the worker the container is on, empty for the plane",
+            "explode": false,
+            "in": "query",
+            "name": "worker",
+            "schema": {
+              "description": "ID of the worker the container is on, empty for the plane",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5961,6 +6023,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "ID of the worker the container is on, empty for the plane",
+            "explode": false,
+            "in": "query",
+            "name": "worker",
+            "schema": {
+              "description": "ID of the worker the container is on, empty for the plane",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6000,6 +6072,16 @@
             "name": "id",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID of the worker the container is on, empty for the plane",
+            "explode": false,
+            "in": "query",
+            "name": "worker",
+            "schema": {
+              "description": "ID of the worker the container is on, empty for the plane",
               "type": "string"
             }
           }

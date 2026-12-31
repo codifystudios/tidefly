@@ -33,6 +33,7 @@ func (p *Runtime) ExecAttach(ctx context.Context, containerID string, ws runtime
 		return fmt.Errorf("podman exec start: %w", err)
 	}
 	defer func() { _ = conn.Close() }()
+	defer runtime.Hangup(conn)
 
 	errCh := make(chan error, 2)
 

@@ -22,6 +22,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/docker"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/podman"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/remote"
+	agentpb "github.com/codifystudios/tidefly/internal/proto"
 )
 
 // The contract holds for every runtime. It needs a real one:
@@ -53,8 +54,7 @@ func open(t *testing.T) runtime.Runtime {
 	return rt
 }
 
-// overWorker runs the contract through the calls a plane sends to a worker,
-// which carry neither events nor consoles.
+// overWorker runs the contract through what a plane sends to a worker.
 func overWorker() bool { return os.Getenv("TEST_RUNTIME_REMOTE") != "" }
 
 // messageLimit is what one gRPC message takes, less its envelope.
@@ -73,6 +73,35 @@ func (l loopback) Call(ctx context.Context, method string, args []byte) ([]byte,
 		return nil, fmt.Errorf("%s does not fit into a message", method)
 	}
 	return result, nil
+}
+
+// Open joins two ends of a stream, as the tunnel does.
+func (l loopback) Open(ctx context.Context, method string, args []byte) (*remote.Stream, error) {
+	var plane, worker *remote.Stream
+	plane = remote.NewStream("vt", func(f *agentpb.StreamFrame) error { worker.Deliver(f); return nil })
+	worker = remote.NewStream("vt", func(f *agentpb.StreamFrame) error {
+		if len(f.Data) > messageLimit {
+			return fmt.Errorf("%s does not fit into a message", method)
+		}
+		plane.Deliver(f)
+		return nil
+	})
+	if err := plane.Ready(); err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	go func() {
+		<-worker.Done()
+		cancel()
+	}()
+	go func() {
+		err := worker.Ready()
+		if err == nil {
+			err = l.server.ServeStream(ctx, method, args, worker)
+		}
+		worker.Close(err)
+	}()
+	return plane, nil
 }
 
 const (
@@ -216,6 +245,8 @@ func checkRunning(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	checkDetails(ctx, t, rt, d)
 	checkUse(ctx, t, rt)
 	checkExec(ctx, t, rt)
+	checkHangup(ctx, t, rt)
+	checkFollow(ctx, t, rt)
 }
 
 func checkDetails(ctx context.Context, t *testing.T, rt runtime.Runtime, d *runtime.ContainerDetails) {
@@ -259,6 +290,85 @@ func checkUse(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	}
 }
 
+// checkFollow reads the log of a running container and gives it up again.
+func checkFollow(ctx context.Context, t *testing.T, rt runtime.Runtime) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	logs, err := rt.ContainerLogs(ctx, service, runtime.LogOptions{Follow: true, Tail: "10"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := make(chan []byte)
+	go func() {
+		var raw []byte
+		buf := make([]byte, 64)
+		for !bytes.Contains(raw, []byte("out-line")) || !bytes.Contains(raw, []byte("err-line")) {
+			n, err := logs.Read(buf)
+			raw = append(raw, buf[:n]...)
+			if err != nil {
+				break
+			}
+		}
+		seen <- raw
+		// The container stays quiet: only giving up ends the read.
+		_, _ = io.Copy(io.Discard, logs)
+		close(seen)
+	}()
+	select {
+	case raw := <-seen:
+		if len(raw) < 8 || (raw[0] != 1 && raw[0] != 2) || !bytes.Contains(raw, []byte("err-line")) {
+			t.Errorf("followed logs: %q", raw)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("followed logs: nothing came")
+	}
+	cancel()
+	_ = logs.Close()
+	select {
+	case <-seen:
+	case <-time.After(30 * time.Second):
+		t.Error("followed logs: still reading after they were given up")
+	}
+}
+
+// checkHangup closes a console without leaving its shell, as a browser tab does,
+// and looks from a second one whether the shell is gone.
+func checkHangup(ctx context.Context, t *testing.T, rt runtime.Runtime) {
+	t.Helper()
+	open := func() (func(string), *console, chan error) {
+		ws := &console{in: make(chan []byte, 8)}
+		done := make(chan error, 1)
+		go func() { done <- rt.ExecAttach(ctx, service, ws) }()
+		eventually(t, "shell", func() bool { return strings.Contains(ws.output(), `"shell"`) })
+		return func(line string) {
+			raw, _ := json.Marshal(runtime.ExecMessage{Type: "input", Data: line + "\n"})
+			ws.in <- raw
+		}, ws, done
+	}
+	// A program that runs in the shell must not keep it alive.
+	send, ws, done := open()
+	send("echo $$ > /tmp/vt-shell; echo vt-$((50+1)); sleep 600")
+	eventually(t, "first console", func() bool { return strings.Contains(ws.output(), "vt-51") })
+	close(ws.in)
+	if err := <-done; err != nil {
+		t.Errorf("first console: %v", err)
+	}
+
+	send, ws, done = open()
+	defer func() {
+		close(ws.in)
+		if err := <-done; err != nil {
+			t.Errorf("second console: %v", err)
+		}
+	}()
+	eventually(t, "the shell of a closed console is gone", func() bool {
+		send("kill -0 $(cat /tmp/vt-shell) 2>/dev/null || echo vt-$((60+1))")
+		time.Sleep(500 * time.Millisecond)
+		return strings.Contains(ws.output(), "vt-61")
+	})
+}
+
 // console types one command and hands on what comes back.
 type console struct {
 	in   chan []byte
@@ -289,9 +399,6 @@ func (c *console) output() string {
 
 func checkExec(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	t.Helper()
-	if overWorker() {
-		return
-	}
 	ws := &console{in: make(chan []byte, 8)}
 	done := make(chan error, 1)
 	go func() { done <- rt.ExecAttach(ctx, service, ws) }()
@@ -409,9 +516,6 @@ func checkLifecycle(ctx context.Context, t *testing.T, rt runtime.Runtime) strin
 
 func checkEvents(t *testing.T, seen <-chan runtime.ContainerEvent, d *runtime.ContainerDetails, crash string) {
 	t.Helper()
-	if overWorker() {
-		return
-	}
 	// The service was stopped, restarted, stopped and deleted while running:
 	// each of the four times it died, and each time on request.
 	count := map[string]int{}
@@ -445,7 +549,7 @@ func checkEvents(t *testing.T, seen <-chan runtime.ContainerEvent, d *runtime.Co
 // one of a few containers has to be reported.
 func checkOOM(ctx context.Context, t *testing.T, rt runtime.Runtime, seen <-chan runtime.ContainerEvent) {
 	t.Helper()
-	if !limited() || overWorker() {
+	if !limited() {
 		return
 	}
 	const name, tries = "vt-contract-oom", 3

@@ -42,6 +42,10 @@ type Container struct {
 	Labels   map[string]string `json:"labels,omitempty"`
 	Mounts   []Mount           `json:"mounts,omitempty"`
 	Networks []string          `json:"networks,omitempty"`
+	// WorkerID and WorkerName say which server the plane found it on, both are
+	// empty for the plane itself.
+	WorkerID   string `json:"worker_id,omitempty"`
+	WorkerName string `json:"worker_name,omitempty"`
 }
 
 type ContainerDetails struct {

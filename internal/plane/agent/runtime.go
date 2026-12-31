@@ -20,6 +20,14 @@ type caller struct {
 	workerID string
 }
 
+func (c *caller) Open(ctx context.Context, method string, args []byte) (*remote.Stream, error) {
+	conn, err := c.client.conn(c.workerID)
+	if err != nil {
+		return nil, err
+	}
+	return conn.open(ctx, c.workerID, method, args)
+}
+
 func (c *caller) Call(ctx context.Context, method string, args []byte) ([]byte, error) {
 	conn, err := c.client.conn(c.workerID)
 	if err != nil {

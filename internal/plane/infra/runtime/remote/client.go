@@ -13,9 +13,11 @@ import (
 	"github.com/google/uuid"
 )
 
-// Caller carries one call to a worker and its answer back.
+// Caller carries calls to a worker and its answers back.
 type Caller interface {
 	Call(ctx context.Context, method string, args []byte) ([]byte, error)
+	// Open returns once the worker takes the stream.
+	Open(ctx context.Context, method string, args []byte) (*Stream, error)
 }
 
 const (
@@ -24,8 +26,7 @@ const (
 	slowTimeout = 15 * time.Minute
 )
 
-// Runtime is the runtime of one worker. Events and consoles stay with the
-// worker.
+// Runtime is the runtime of one worker.
 type Runtime struct {
 	caller Caller
 	kind   runtime.RuntimeType
@@ -127,10 +128,14 @@ func (r *Runtime) DeleteContainer(ctx context.Context, id string, force bool) er
 	return r.call(ctx, methodDeleteContainer, request{ID: id, Force: force}, nil)
 }
 
-// ContainerLogs returns the lines that are there, following is not possible.
+// ContainerLogs returns the lines that are there, or follows them.
 func (r *Runtime) ContainerLogs(ctx context.Context, id string, opts runtime.LogOptions) (io.ReadCloser, error) {
 	if opts.Follow {
-		return nil, fmt.Errorf("follow logs: %w", ErrUnsupported)
+		stream, err := r.stream(ctx, methodFollowLogs, request{ID: id, Logs: &opts})
+		if err != nil {
+			return nil, err
+		}
+		return &follow{stream: stream}, nil
 	}
 	var data []byte
 	if err := r.call(ctx, methodContainerLogs, request{ID: id, Logs: &opts}, &data); err != nil {
@@ -217,10 +222,6 @@ func (r *Runtime) UpdateResources(
 	return &result, nil
 }
 
-func (r *Runtime) ExecAttach(context.Context, string, runtime.ExecConn) error {
-	return fmt.Errorf("console: %w", ErrUnsupported)
-}
-
 func (r *Runtime) ListImages(ctx context.Context) (list []runtime.Image, err error) {
 	err = r.call(ctx, methodListImages, request{}, &list)
 	return list, err
@@ -284,13 +285,4 @@ func (r *Runtime) JoinNetwork(ctx context.Context, containerID string, l runtime
 
 func (r *Runtime) DisconnectNetwork(ctx context.Context, containerID, networkName string) error {
 	return r.call(ctx, methodDisconnect, request{ID: containerID, Network: networkName}, nil)
-}
-
-// EventStream reports that there is none.
-func (r *Runtime) EventStream(context.Context) (<-chan runtime.ContainerEvent, <-chan error) {
-	events := make(chan runtime.ContainerEvent)
-	errs := make(chan error, 1)
-	errs <- fmt.Errorf("events: %w", ErrUnsupported)
-	close(events)
-	return events, errs
 }

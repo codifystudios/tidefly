@@ -39,10 +39,6 @@ keeps them running.
 - **Around it:** routing and TLS through Traefik, Git integrations and webhooks, volumes, database
   backups to S3, notifications and an audit log.
 
-Not there yet: container pages and consoles for workers
-([#99](https://github.com/codifystudios/tidefly/issues/99)) and secrets in manifests
-([#96](https://github.com/codifystudios/tidefly/issues/96)).
-
 ## Built with
 
 Go, PostgreSQL, River, Huma, Traefik, [podkit](https://github.com/codifystudios/podkit) and a
