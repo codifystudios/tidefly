@@ -6,10 +6,13 @@ import { servicesApi } from "#lib/api/v1/manifest/index.ts";
 import { projectsApi, type Secret } from "#lib/api/v1/projects/index.ts";
 import { Button } from "#lib/components/ui/button/index.js";
 import { Input } from "#lib/components/ui/input/index.ts";
+import { auth } from "#lib/features/auth/auth.svelte.ts";
 import { projectKeys, projectQueries } from "#lib/features/projects/queries.ts";
 
 let { projectId }: { projectId: string } = $props();
 
+// Only administrators change secrets, members use them.
+const isAdmin = $derived(auth.user?.role === "admin");
 const qc = useQueryClient();
 // Until then the list is polled for the services that were redeployed.
 let redeploying = $state<string[]>([]);
@@ -82,16 +85,18 @@ const exists = $derived((query.data ?? []).some((s: Secret) => s.name === name.t
 					<span class="text-muted-foreground truncate">
 						{secret.services.map((s) => s.name).join(", ")}
 					</span>
-					<Button
-						variant="ghost"
-						size="sm"
-						class="ml-auto"
-						aria-label="Delete {secret.name}"
-						disabled={secret.services.length > 0 || deleteMutation.isPending}
-						onclick={() => deleteMutation.mutate(secret.name)}
-					>
-						<Trash2Icon class="size-3.5" />
-					</Button>
+					{#if isAdmin}
+						<Button
+							variant="ghost"
+							size="sm"
+							class="ml-auto"
+							aria-label="Delete {secret.name}"
+							disabled={secret.services.length > 0 || deleteMutation.isPending}
+							onclick={() => deleteMutation.mutate(secret.name)}
+						>
+							<Trash2Icon class="size-3.5" />
+						</Button>
+					{/if}
 				</div>
 				{#each secret.services.filter((s) => s.outdated) as service (service.id)}
 					<div
@@ -118,27 +123,29 @@ const exists = $derived((query.data ?? []).some((s: Secret) => s.name === name.t
 		{/each}
 	</div>
 
-	<form
-		class="p-4 border-t flex flex-wrap gap-2"
-		onsubmit={(e) => {
-			e.preventDefault();
-			setMutation.mutate();
-		}}
-	>
-		<Input class="w-48 font-mono" placeholder="Name" aria-label="Secret name" bind:value={name} />
-		<Input
-			class="flex-1 min-w-48 font-mono"
-			type="password"
-			autocomplete="new-password"
-			placeholder="Value"
-			aria-label="Secret value"
-			bind:value
-		/>
-		<Button type="submit" disabled={!name.trim() || !value || setMutation.isPending}>
-			{exists ? "Replace value" : "Add secret"}
-		</Button>
-		{#if error}
-			<p class="w-full text-xs text-destructive">{error}</p>
-		{/if}
-	</form>
+	{#if isAdmin}
+		<form
+			class="p-4 border-t flex flex-wrap gap-2"
+			onsubmit={(e) => {
+				e.preventDefault();
+				setMutation.mutate();
+			}}
+		>
+			<Input class="w-48 font-mono" placeholder="Name" aria-label="Secret name" bind:value={name} />
+			<Input
+				class="flex-1 min-w-48 font-mono"
+				type="password"
+				autocomplete="new-password"
+				placeholder="Value"
+				aria-label="Secret value"
+				bind:value
+			/>
+			<Button type="submit" disabled={!name.trim() || !value || setMutation.isPending}>
+				{exists ? "Replace value" : "Add secret"}
+			</Button>
+			{#if error}
+				<p class="w-full text-xs text-destructive">{error}</p>
+			{/if}
+		</form>
+	{/if}
 </div>

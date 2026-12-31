@@ -299,7 +299,6 @@ var memberRoutes = []string{
 	"GET /api/v1/networks/{id}/containers",
 	"GET /api/v1/projects",
 	"POST /api/v1/projects/{pid}/webhooks",
-	"PUT /api/v1/projects/{id}/secrets/{name}", // rejected body
 	"GET /api/v1/system/info",
 	"GET /api/v1/system/metrics",
 	"GET /api/v1/system/ports",

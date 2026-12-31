@@ -168,8 +168,8 @@ env:
     secret: db-password
 ```
 
-Set one on the project page, or with `PUT /api/v1/projects/{id}/secrets/db-password`. Members of the
-project may set and delete its secrets. Values are stored encrypted with `TIDEFLY_ENCRYPTION_KEY`,
+An administrator sets one on the project page, or with `PUT /api/v1/projects/{id}/secrets/db-password`.
+Members of the project see the names and use them in their services. Values are stored encrypted with `TIDEFLY_ENCRYPTION_KEY`,
 and neither the API nor the dashboard return them. Compose files cannot refer to secrets.
 
 A new value takes effect with the next deploy, redeploy or update of a service. Until then, heals and
