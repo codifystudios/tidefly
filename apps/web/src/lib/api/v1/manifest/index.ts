@@ -3,11 +3,13 @@ import type {
 	Service,
 	ServiceCreateRequest,
 	ServiceUpdateRequest,
+	ServiceView,
 } from "#lib/api/v1/types/manifest.js";
 
 export const servicesApi = {
-	list: (fetchFn?: typeof fetch) => api.get<Service[]>("/api/v1/manifest", fetchFn),
-	get: (id: string, fetchFn?: typeof fetch) => api.get<Service>(`/api/v1/manifest/${id}`, fetchFn),
+	list: (fetchFn?: typeof fetch) => api.get<ServiceView[]>("/api/v1/manifest", fetchFn),
+	get: (id: string, fetchFn?: typeof fetch) =>
+		api.get<ServiceView>(`/api/v1/manifest/${id}`, fetchFn),
 	create: (body: ServiceCreateRequest, fetchFn?: typeof fetch) =>
 		api.post<{ service: Service; url?: string }>("/api/v1/manifest", body, fetchFn),
 	createFromTemplate: (

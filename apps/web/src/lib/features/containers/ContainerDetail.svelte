@@ -23,6 +23,7 @@ import ContainerLogs from "./ContainerLogs.svelte";
 import ContainerResourceLimits from "./ContainerResourceLimits.svelte";
 import ContainerStats from "./ContainerStats.svelte";
 import ContainerTerminalPanel from "./ContainerTerminalPanel.svelte";
+import ContainerVariables from "./ContainerVariables.svelte";
 
 let { initialData }: { initialData: ContainerDetails } = $props();
 
@@ -67,8 +68,8 @@ const actionMutation = createMutation(() => ({
 	},
 }));
 
-type Tab = "overview" | "logs" | "stats" | "resources" | "terminal";
-const validTabs: Tab[] = ["overview", "logs", "stats", "resources", "terminal"];
+type Tab = "overview" | "logs" | "stats" | "resources" | "variables" | "terminal";
+const validTabs: Tab[] = ["overview", "logs", "stats", "resources", "variables", "terminal"];
 
 function getInitialTab(): Tab {
 	const t = page.url.searchParams.get("tab") as Tab;
@@ -78,6 +79,8 @@ function getInitialTab(): Tab {
 let tab = $state<Tab>(getInitialTab());
 
 const container = $derived(query.data ?? initialData);
+// Only containers of a service have variables that can be changed.
+const serviceId = $derived(container.labels?.["tidefly.service-id"]);
 
 // canDelete must be after container
 const canDelete = $derived(
@@ -203,6 +206,7 @@ function formatDate(iso: string) {
 					["logs", "Logs"],
 					["stats", "Stats"],
 					["resources", "Resources"],
+					...(serviceId ? [["variables", "Variables"]] : []),
 					["terminal", "Terminal"],
 				] as [t, label] (t)
 			}
@@ -350,6 +354,8 @@ function formatDate(iso: string) {
 					</div>
 				</div>
 			</div>
+		{:else if tab === "variables" && serviceId}
+			<ContainerVariables {serviceId} />
 		{:else if tab === "terminal"}
 			<ContainerTerminalPanel containerId={container.id} containerStatus={container.status} />
 		{/if}

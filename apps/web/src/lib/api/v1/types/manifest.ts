@@ -28,7 +28,11 @@ export interface Service {
 	worker_id?: string;
 	created_at: string;
 	updated_at: string;
-	// Merged orchestration state — present on GET /manifest and GET /manifest/:id
+}
+
+// GET /manifest and /manifest/{id} return a service beside its state.
+export interface ServiceView {
+	service: Service;
 	runtime?: ServiceRuntimeState;
 	drift?: ServiceDriftState;
 }

@@ -83,5 +83,5 @@ export interface SystemSnapshot {
 export interface EnvVar {
 	name: string;
 	value?: string;
-	secret?: string; // "secret-name/key" reference
+	secret?: string; // name of a secret of the project
 }
