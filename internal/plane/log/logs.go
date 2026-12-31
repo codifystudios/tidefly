@@ -27,6 +27,8 @@ type listAuditLogsInput struct {
 	Offset int    `query:"offset" minimum:"0" default:"0"`
 	UserID string `query:"user_id,omitempty"`
 	Action string `query:"action,omitempty"`
+	// Success is a string because a query parameter has no unset bool.
+	Success string `query:"success,omitempty" enum:"true,false"`
 }
 
 type listAuditLogsOutput struct {
@@ -63,7 +65,7 @@ func (h *Handler) listAuditLogs(_ context.Context, input *listAuditLogsInput) (*
 	}
 	result, err := h.store.listAuditLogs(auditLogQuery{
 		Limit: input.Limit, Offset: input.Offset,
-		UserID: input.UserID, Action: input.Action,
+		UserID: input.UserID, Action: input.Action, Success: input.Success,
 	})
 	if err != nil {
 		return nil, err
