@@ -15,6 +15,8 @@ export const adminApi = {
 			body: { project_ids: projectIds },
 		}),
 
+	checkDomain: (domain: string) => api.post("/api/v1/admin/domain-check", { body: { domain } }),
+
 	// ── Settings ───────────────────────────────────────────────────────────
 	getSettings: () => api.get("/api/v1/admin/settings"),
 	updateSettings: (body: Schemas["UpdateSettingsInputBody"]) =>
