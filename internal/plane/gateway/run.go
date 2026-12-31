@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -31,6 +32,10 @@ const Port = "3307"
 
 const pollEvery = 5 * time.Second
 
+// A database that was fine is looked at every sixth poll only: each look leaves
+// a warning in its log.
+const probeAfter = 6
+
 var errGone = errors.New("the plane does not know this gateway")
 
 // Run serves until ctx ends, with the Config the plane gives it.
@@ -51,6 +56,7 @@ func Run(ctx context.Context) error {
 func (g *Gateway) Follow(ctx context.Context, plane, token string, every time.Duration) {
 	var last *Config
 	state := ""
+	polls := 0
 	for {
 		c, err := fetch(ctx, plane, token, state)
 		switch {
@@ -60,20 +66,30 @@ func (g *Gateway) Follow(ctx context.Context, plane, token string, every time.Du
 		case err == nil:
 			if !reflect.DeepEqual(c, last) {
 				if err = g.Apply(c); err == nil {
-					last = c
+					last, polls = c, 0
 				}
 			}
 		}
 		if err != nil {
 			slog.Warn("gateway", "error", err)
 		}
-		if last != nil {
-			state = Probe(ctx, last.Backend)
+		if last != nil && (g.doubt.Swap(false) || state != StateOK || polls%probeAfter == 0) {
+			var cert []byte
+			if block, _ := pem.Decode([]byte(last.BackendCert)); block != nil {
+				cert = block.Bytes
+			}
+			state = Probe(ctx, last.Backend, cert)
+		}
+		polls++
+		wait := every
+		// Something is wrong: ask again soon, the plane may know better.
+		if last != nil && state != StateOK {
+			wait = every / 4
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(every):
+		case <-time.After(wait):
 		}
 	}
 }

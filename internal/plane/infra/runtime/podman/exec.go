@@ -1,6 +1,7 @@
 package podman
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"io"
 
 	"github.com/codifystudios/podkit/api/types/exec"
+	"github.com/moby/moby/api/pkg/stdcopy"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 )
@@ -113,4 +115,34 @@ func (p *Runtime) canExec(ctx context.Context, containerID, binary string) bool 
 	_ = conn.Close()
 	session, err := p.c.ExecInspect(ctx, id)
 	return err == nil && session.ExitCode == 0
+}
+
+// maxOutput is more than any command of Tidefly prints.
+const maxOutput = 1 << 20
+
+// Output runs cmd in the container and returns its standard output.
+func (p *Runtime) Output(ctx context.Context, containerID string, cmd []string) ([]byte, error) {
+	id, err := p.c.ExecCreate(ctx, containerID, exec.CreateOptions{AttachStdout: true, AttachStderr: true, Cmd: cmd})
+	if err != nil {
+		return nil, fmt.Errorf("podman exec create: %w", err)
+	}
+	conn, err := p.c.ExecAttach(ctx, id, exec.StartOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("podman exec attach: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+	var out bytes.Buffer
+	if _, err := stdcopy.StdCopy(&out, io.Discard, io.LimitReader(conn, maxOutput)); err != nil {
+		return nil, fmt.Errorf("podman exec output: %w", err)
+	}
+	session, err := p.c.ExecInspect(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("podman exec inspect: %w", err)
+	}
+	if session.ExitCode != 0 {
+		return nil, fmt.Errorf("%s exited with %d", cmd[0], session.ExitCode)
+	}
+	return out.Bytes(), nil
 }

@@ -1,12 +1,14 @@
 package docker
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/client"
 )
 
@@ -134,4 +136,36 @@ func (d *Runtime) canExec(ctx context.Context, containerID string, binary string
 		return false
 	}
 	return inspect.ExitCode == 0
+}
+
+// maxOutput is more than any command of Tidefly prints.
+const maxOutput = 1 << 20
+
+// Output runs cmd in the container and returns its standard output.
+func (d *Runtime) Output(ctx context.Context, containerID string, cmd []string) ([]byte, error) {
+	created, err := d.client.ExecCreate(ctx, containerID, client.ExecCreateOptions{
+		AttachStdout: true, AttachStderr: true, Cmd: cmd,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("exec create: %w", err)
+	}
+	resp, err := d.client.ExecAttach(ctx, created.ID, client.ExecAttachOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("exec attach: %w", err)
+	}
+	defer resp.Close()
+	stop := context.AfterFunc(ctx, resp.Close)
+	defer stop()
+	var out bytes.Buffer
+	if _, err := stdcopy.StdCopy(&out, io.Discard, io.LimitReader(resp.Reader, maxOutput)); err != nil {
+		return nil, fmt.Errorf("exec output: %w", err)
+	}
+	inspect, err := d.client.ExecInspect(ctx, created.ID, client.ExecInspectOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("exec inspect: %w", err)
+	}
+	if inspect.ExitCode != 0 {
+		return nil, fmt.Errorf("%s exited with %d", cmd[0], inspect.ExitCode)
+	}
+	return out.Bytes(), nil
 }

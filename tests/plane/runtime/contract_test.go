@@ -244,7 +244,7 @@ func checkRunning(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	})
 	checkDetails(ctx, t, rt, d)
 	checkUse(ctx, t, rt)
-	checkExec(ctx, t, rt)
+	checkCommands(ctx, t, rt)
 	checkHangup(ctx, t, rt)
 	checkFollow(ctx, t, rt)
 }

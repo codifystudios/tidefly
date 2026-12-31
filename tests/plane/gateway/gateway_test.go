@@ -61,7 +61,7 @@ func greeting(capabilities uint16) []byte {
 }
 
 // database greets, takes the request for TLS and then repeats what it hears.
-func database(t *testing.T, capabilities uint16) (string, *atomic.Int32) {
+func database(t *testing.T, capabilities uint16) (address, cert string, dialed *atomic.Int32) {
 	t.Helper()
 	cert, key, _ := certPEM(t)
 	pair, err := tls.X509KeyPair([]byte(cert), []byte(key))
@@ -73,7 +73,7 @@ func database(t *testing.T, capabilities uint16) (string, *atomic.Int32) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = l.Close() })
-	var dialed atomic.Int32
+	dialed = &atomic.Int32{}
 	go func() {
 		for {
 			conn, err := l.Accept()
@@ -92,7 +92,7 @@ func database(t *testing.T, capabilities uint16) (string, *atomic.Int32) {
 			}()
 		}
 	}()
-	return l.Addr().String(), &dialed
+	return l.Addr().String(), cert, dialed
 }
 
 func serve(t *testing.T, g *gateway.Gateway) string {
@@ -141,7 +141,7 @@ func echo(conn *tls.Conn) error {
 
 func TestGateway(t *testing.T) {
 	cert, key, pool := certPEM(t)
-	backend, dialed := database(t, 0x800)
+	backend, backendCert, dialed := database(t, 0x800)
 	g := gateway.New()
 	address := serve(t, g)
 
@@ -149,7 +149,7 @@ func TestGateway(t *testing.T) {
 	if _, err := connect(t, address, pool); err == nil {
 		t.Error("connected without a config")
 	}
-	config := &gateway.Config{Cert: cert, Key: key, Backend: backend}
+	config := &gateway.Config{Cert: cert, Key: key, Backend: backend, BackendCert: backendCert}
 	if err := g.Apply(config); err != nil {
 		t.Fatal(err)
 	}
@@ -193,9 +193,9 @@ func TestGateway(t *testing.T) {
 
 func TestNothingPassesWithoutTLS(t *testing.T) {
 	cert, key, _ := certPEM(t)
-	backend, _ := database(t, 0x800)
+	backend, backendCert, _ := database(t, 0x800)
 	g := gateway.New()
-	if err := g.Apply(&gateway.Config{Cert: cert, Key: key, Backend: backend}); err != nil {
+	if err := g.Apply(&gateway.Config{Cert: cert, Key: key, Backend: backend, BackendCert: backendCert}); err != nil {
 		t.Fatal(err)
 	}
 	address := serve(t, g)
@@ -222,13 +222,43 @@ func TestNothingPassesWithoutTLS(t *testing.T) {
 }
 
 func TestProbe(t *testing.T) {
-	with, _ := database(t, 0x800)
-	without, _ := database(t, 0)
-	for address, want := range map[string]string{
-		with: gateway.StateOK, without: gateway.StateNoTLS, "127.0.0.1:1": gateway.StateDown,
+	with, cert, _ := database(t, 0x800)
+	without, _, _ := database(t, 0)
+	other, _, _ := certPEM(t)
+	for name, c := range map[string]struct{ address, cert, want string }{
+		"its certificate":     {with, cert, gateway.StateOK},
+		"another certificate": {with, other, gateway.StateUntrusted},
+		"none known":          {with, "", gateway.StateUntrusted},
+		"no TLS":              {without, cert, gateway.StateNoTLS},
+		"nobody there":        {"127.0.0.1:1", cert, gateway.StateDown},
 	} {
-		if got := gateway.Probe(t.Context(), address); got != want {
-			t.Errorf("%s: %s, want %s", address, got, want)
+		var der []byte
+		if block, _ := pem.Decode([]byte(c.cert)); block != nil {
+			der = block.Bytes
+		}
+		if got := gateway.Probe(t.Context(), c.address, der); got != c.want {
+			t.Errorf("%s: %s, want %s", name, got, c.want)
+		}
+	}
+}
+
+// Another container that answers for the database gets nothing of the client.
+func TestOnlyTheKnownDatabase(t *testing.T) {
+	cert, key, pool := certPEM(t)
+	backend, _, _ := database(t, 0x800)
+	other, _, _ := certPEM(t)
+	g := gateway.New()
+	address := serve(t, g)
+	for name, known := range map[string]string{"another certificate": other, "no certificate": ""} {
+		if err := g.Apply(&gateway.Config{Cert: cert, Key: key, Backend: backend, BackendCert: known}); err != nil {
+			t.Fatal(err)
+		}
+		conn, err := connect(t, address, pool)
+		if err == nil {
+			err = echo(conn)
+		}
+		if err == nil {
+			t.Errorf("%s: the login went through", name)
 		}
 	}
 }
@@ -236,7 +266,7 @@ func TestProbe(t *testing.T) {
 // The gateway takes its config from the plane and keeps it while that is down.
 func TestFollow(t *testing.T) {
 	cert, key, pool := certPEM(t)
-	backend, _ := database(t, 0x800)
+	backend, backendCert, _ := database(t, 0x800)
 	var status atomic.Int32
 	status.Store(http.StatusOK)
 	var reported atomic.Value
@@ -248,7 +278,7 @@ func TestFollow(t *testing.T) {
 			reported.Store(s)
 		}
 		w.WriteHeader(int(status.Load()))
-		_ = json.NewEncoder(w).Encode(gateway.Config{Cert: cert, Key: key, Backend: backend})
+		_ = json.NewEncoder(w).Encode(gateway.Config{Cert: cert, Key: key, Backend: backend, BackendCert: backendCert})
 	}))
 	defer plane.Close()
 	g := gateway.New()

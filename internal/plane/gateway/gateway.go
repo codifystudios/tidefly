@@ -4,14 +4,17 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/binary"
+	"encoding/pem"
 	"errors"
 	"io"
 	"net"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -20,10 +23,13 @@ const (
 	StateOK    = "ok"
 	StateDown  = "down"
 	StateNoTLS = "no-tls"
+	// The database shows another certificate than the Config names.
+	StateUntrusted = "untrusted"
 )
 
 const (
-	clientSSL = 0x800
+	clientSSL        = 0x800
+	clientProtocol41 = 0x200
 	// An SSL request has 32 bytes after its header.
 	requestSize  = 36
 	maxGreeting  = 4096
@@ -37,14 +43,18 @@ const (
 
 // Config is what a gateway serves. Without one it refuses everybody.
 type Config struct {
-	Cert    string   `json:"cert"`
-	Key     string   `json:"key"`
-	Backend string   `json:"backend"`
-	Allow   []string `json:"allow,omitempty"`
+	Cert    string `json:"cert"`
+	Key     string `json:"key"`
+	Backend string `json:"backend"`
+	// BackendCert is the certificate of the database in PEM. The gateway takes
+	// no other, and none connects without it.
+	BackendCert string   `json:"backend_cert"`
+	Allow       []string `json:"allow,omitempty"`
 }
 
 type settings struct {
 	backend string
+	cert    []byte
 	allow   []netip.Prefix
 	tls     *tls.Config
 }
@@ -55,6 +65,8 @@ type Gateway struct {
 	now   *settings
 	open  map[net.Conn]netip.Addr
 	hosts map[netip.Addr]int
+	// doubt is set when a connection met another certificate.
+	doubt atomic.Bool
 }
 
 func New() *Gateway {
@@ -71,6 +83,9 @@ func (g *Gateway) Apply(c *Config) error {
 			return err
 		}
 		next = &settings{backend: c.Backend, tls: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
+		if block, _ := pem.Decode([]byte(c.BackendCert)); block != nil {
+			next.cert = block.Bytes
+		}
 		for _, entry := range c.Allow {
 			p, err := netip.ParsePrefix(entry)
 			if err != nil {
@@ -181,10 +196,11 @@ func (g *Gateway) handle(ctx context.Context, client net.Conn) {
 	if err := down.HandshakeContext(ctx); err != nil {
 		return
 	}
-	// The certificate of the database is its own. The connection stays on the
-	// network of the database, where nothing checked it before either.
-	up := tls.Client(server, &tls.Config{InsecureSkipVerify: true}) //nolint:gosec // see above
+	up := tls.Client(server, verifyExactly(s.cert))
 	if err := up.HandshakeContext(ctx); err != nil {
+		if errors.Is(err, errUntrusted) {
+			g.doubt.Store(true)
+		}
 		return
 	}
 	if err := client.SetDeadline(time.Time{}); err != nil {
@@ -202,6 +218,24 @@ func (g *Gateway) handle(ctx context.Context, client net.Conn) {
 	_, _ = io.Copy(down, up)
 	_ = client.Close()
 	<-done
+}
+
+var errUntrusted = errors.New("the database shows another certificate")
+
+// verifyExactly accepts the one certificate and no other. A database makes its
+// own, without names, so there is no authority or name to check it against.
+func verifyExactly(cert []byte) *tls.Config {
+	return &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		// The check below takes the place of the one by authority and name.
+		InsecureSkipVerify: true, //nolint:gosec // see above
+		VerifyConnection: func(s tls.ConnectionState) error {
+			if len(s.PeerCertificates) == 0 || !bytes.Equal(s.PeerCertificates[0].Raw, cert) {
+				return errUntrusted
+			}
+			return nil
+		},
+	}
 }
 
 // dial connects to the database and reads its greeting.
@@ -241,15 +275,42 @@ func readPacket(r io.Reader, limit int) ([]byte, error) {
 	return p, err
 }
 
-// Probe tells whether the database answers and offers TLS.
-func Probe(ctx context.Context, backend string) string {
+// Probe tells whether the database answers, offers TLS and shows the
+// certificate.
+func Probe(ctx context.Context, backend string, cert []byte) string {
 	ctx, cancel := context.WithTimeout(ctx, handshakeFor)
 	defer cancel()
 	conn, greeting, err := dial(ctx, backend)
 	if err != nil {
 		return StateDown
 	}
-	_ = conn.Close()
+	defer func() { _ = conn.Close() }()
+	switch offersTLS(greeting) {
+	case StateDown:
+		return StateDown
+	case StateNoTLS:
+		return StateNoTLS
+	}
+	// What a client sends to start TLS: header, capabilities, packet size,
+	// character set and filler.
+	request := make([]byte, requestSize)
+	request[0], request[3], request[12] = requestSize-4, 1, 0xff
+	binary.LittleEndian.PutUint32(request[4:], clientSSL|clientProtocol41)
+	binary.LittleEndian.PutUint32(request[8:], 1<<24)
+	if _, err := conn.Write(request); err != nil {
+		return StateDown
+	}
+	switch err := tls.Client(conn, verifyExactly(cert)).HandshakeContext(ctx); {
+	case errors.Is(err, errUntrusted):
+		return StateUntrusted
+	case err != nil:
+		return StateDown
+	}
+	return StateOK
+}
+
+// offersTLS reads the capabilities from a greeting.
+func offersTLS(greeting []byte) string {
 	// Protocol version, server version up to a zero, thread id, first part of
 	// the nonce and a filler come before the capabilities.
 	for i := 5; i < len(greeting); i++ {
