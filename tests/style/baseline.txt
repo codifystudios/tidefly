@@ -15,6 +15,5 @@ folder internal/plane/jobs 25
 folder internal/plane/manifest 28
 folder internal/plane/middleware 10
 folder internal/plane/models 10
-folder internal/plane/platform/crypto 1
 folder internal/plane/system 10
 folder internal/plane/webhook 11
