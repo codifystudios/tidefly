@@ -48,7 +48,7 @@ SvelteKit dashboard.
 
 ```sh
 proto install && pnpm install
-moon run backend:setup    # wizard: starts the services and writes .env.dev
+moon run backend:setup    # starts Postgres and Traefik and writes .env.dev
 moon run backend:dev      # plane on :8181
 moon run web:dev          # dashboard
 ```

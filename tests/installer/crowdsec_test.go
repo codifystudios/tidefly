@@ -6,21 +6,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codifystudios/tidefly/internal/installer/pages"
+	"github.com/codifystudios/tidefly/internal/installer/env"
 )
 
 func TestEnableCrowdSec(t *testing.T) {
-	env := filepath.Join(t.TempDir(), ".env")
+	file := filepath.Join(t.TempDir(), ".env")
 	// What the steps before leave behind.
-	if err := os.WriteFile(env, []byte("APP_PORT=8181\nCOMPOSE_PROFILES=\nCROWDSEC_BOUNCER=false\n"), 0o600); err != nil {
+	if err := os.WriteFile(file, []byte("APP_PORT=8181\nCOMPOSE_PROFILES=\nCROWDSEC_BOUNCER=false\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	var first string
 	for run := range 2 {
-		if err := pages.EnableCrowdSec(env); err != nil {
+		if err := env.EnableCrowdSec(file); err != nil {
 			t.Fatal(err)
 		}
-		data, err := os.ReadFile(env)
+		data, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}

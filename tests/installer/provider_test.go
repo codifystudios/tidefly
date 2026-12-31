@@ -5,17 +5,17 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/codifystudios/tidefly/internal/installer/pages"
+	"github.com/codifystudios/tidefly/internal/installer/env"
 )
 
 func TestEnsureProviderToken(t *testing.T) {
-	env := filepath.Join(t.TempDir(), ".env")
+	file := filepath.Join(t.TempDir(), ".env")
 	var first string
 	for run := range 2 {
-		if err := pages.EnsureProviderToken(env); err != nil {
+		if err := env.EnsureProviderToken(file); err != nil {
 			t.Fatal(err)
 		}
-		data, err := os.ReadFile(env)
+		data, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -8,8 +8,27 @@
 curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install.sh | bash
 ```
 
-The wizard detects Docker or Podman, generates the secrets, configures Traefik and SMTP, starts
-the services and creates the first admin. All settings are in
+This downloads `tidefly-installer` for Linux (amd64 or arm64). Then run it:
+
+```sh
+tidefly-installer
+```
+
+It asks for what it needs: the domain of the server, an email address for Let's Encrypt, the
+protection to set up and the first administrator. Point `dashboard.<domain>` at the server before;
+the dashboard is only served with HTTPS through Traefik. Fail2ban needs root.
+
+Without a terminal, give everything as flags (`tidefly-installer --help`). The installer changes
+nothing while one is missing:
+
+```sh
+TIDEFLY_ADMIN_PASSWORD=... tidefly-installer --runtime docker \
+  --domain example.com --acme-email ops@example.com \
+  --admin-email ada@example.com --admin-first-name Ada --admin-last-name Byron
+```
+
+Running it again keeps the secrets, the data and the settings. `tidefly-installer uninstall`
+removes everything, the database included. All settings are in
 [`plane.env.example`](../deploy/plane.env.example).
 
 ## Add a server

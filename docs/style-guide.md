@@ -81,7 +81,7 @@ Secrets have to hold up against a future quantum computer.
 ## Command line
 
 - Commands, flags and help with [Cobra](https://github.com/spf13/cobra).
-- [Bubble Tea](https://charm.land) and Lip Gloss only for interactive screens.
+- No full-screen interfaces: a command asks line by line for what its flags leave open.
 - Every command also runs without a terminal, driven by flags.
 
 ## Applications
