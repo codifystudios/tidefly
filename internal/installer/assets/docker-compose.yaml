@@ -5,6 +5,9 @@ networks:
   tidefly_proxy:
     name: tidefly_proxy
     driver: bridge
+    # Without it an IPv6 client appears with the address of the bridge, and
+    # allowed addresses of exposed services would not work.
+    enable_ipv6: true
   tidefly_crowdsec:
     name: tidefly_crowdsec
     driver: bridge

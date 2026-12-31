@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"strings"
 
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	applogger "github.com/codifystudios/tidefly/internal/plane/platform/logger"
@@ -95,6 +96,11 @@ func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*creat
 		if err := json.Unmarshal([]byte(normalized), &m); err == nil {
 			if err := h.checkSecrets(ctx, input.Body.ProjectID, m.Spec.Container.Env); err != nil {
 				return nil, err
+			}
+			if m.Spec.Expose != nil {
+				if err := h.refuseAllow(ctx, m.Spec.Expose.Allow); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
@@ -400,7 +406,8 @@ func (h *Handler) setExpose(ctx context.Context, input *exposeInput) (*updateOut
 		Action:     applogger.AuditContainerDeploy,
 		ResourceID: svc.Name,
 		Success:    err == nil,
-		Details:    fmt.Sprintf("service=%s expose=%t domain=%s", svc.Name, change.Enabled, change.Domain),
+		Details: fmt.Sprintf("service=%s expose=%t domain=%s allow=%s",
+			svc.Name, change.Enabled, change.Domain, strings.Join(change.Allow, ",")),
 	})
 	if err != nil {
 		return nil, err
@@ -411,7 +418,7 @@ func (h *Handler) setExpose(ctx context.Context, input *exposeInput) (*updateOut
 // completeExpose fills the domain of an opening and claims it.
 func (h *Handler) completeExpose(
 	ctx context.Context, svc *models.Service, change ExposeChange,
-) (ExposeChange, error) {
+) (_ ExposeChange, err error) {
 	if svc.Status == models.ServiceStatusStopped {
 		return change, huma409("start the service before exposing it")
 	}
@@ -419,7 +426,19 @@ func (h *Handler) completeExpose(
 	if err := json.Unmarshal([]byte(svc.ManifestJSON), &m); err != nil {
 		return change, huma409("the service has no manifest to change")
 	}
+	if change.Allow != nil {
+		if change.Allow, err = CheckAllow(change.Allow); err != nil {
+			return change, huma400(err.Error())
+		}
+	}
 	m.OpenExpose(change)
+	// Also a list that comes back from the label of a closed service.
+	if m.Spec.Expose.Allow, err = CheckAllow(m.Spec.Expose.Allow); err != nil {
+		return change, huma400(err.Error())
+	}
+	if err := h.refuseAllow(ctx, m.Spec.Expose.Allow); err != nil {
+		return change, err
+	}
 	if m.Spec.Expose.Domain == "" {
 		m.Spec.Expose.Domain = h.baseDomain.name(ctx, svc.Name)
 	}

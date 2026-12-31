@@ -1248,6 +1248,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "allow": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "domain": {
             "maxLength": 253,
             "type": "string"
@@ -1506,6 +1516,9 @@
           "paused_count": {
             "format": "int64",
             "type": "integer"
+          },
+          "rootless": {
+            "type": "boolean"
           },
           "running_count": {
             "format": "int64",

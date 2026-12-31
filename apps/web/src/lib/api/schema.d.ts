@@ -1829,6 +1829,7 @@ export interface components {
              * @example https://example.com/schemas/ExposeChange.json
              */
             readonly $schema?: string;
+            allow?: string[] | null;
             domain?: string;
             enabled: boolean;
             /** Format: int64 */
@@ -1918,6 +1919,7 @@ export interface components {
             os: string;
             /** Format: int64 */
             paused_count: number;
+            rootless?: boolean;
             /** Format: int64 */
             running_count: number;
             runtime_type: string;

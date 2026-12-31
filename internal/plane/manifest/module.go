@@ -30,6 +30,7 @@ func Module() fx.Option {
 				}
 				return hosts.Base(ctx, db, cfg.Traefik.BaseDomain)
 			})
+			h.HideClients(runtime.Rootless(rt))
 			return httpx.Routes{Name: "manifest", Mount: func(r *httpx.Router) { h.RegisterRoutes(r.API, r.Member) }}
 		}),
 	))

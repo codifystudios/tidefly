@@ -112,6 +112,8 @@ type ExposeSpec struct {
 	// Protocol is http, the default, or tcp for anything else. A tcp service is
 	// reached over TLS by its domain only.
 	Protocol string `json:"protocol,omitempty" yaml:"protocol,omitempty" enum:"http,tcp"`
+	// Allow holds the addresses and networks that may connect. Empty means all.
+	Allow []string `json:"allow,omitempty" yaml:"allow,omitempty" maxItems:"50"`
 }
 
 // ProtocolTCP marks a service that does not speak HTTP.

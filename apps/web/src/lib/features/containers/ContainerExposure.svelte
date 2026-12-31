@@ -34,6 +34,8 @@ let protocol = $state<"http" | "tcp" | null>(null);
 let port = $state("");
 let domain = $state("");
 let error = $state<string | null>(null);
+// null until edited: then the field shows what is saved.
+let allowText = $state<string | null>(null);
 // What was last asked for, until the service shows it.
 let asked = $state<boolean | null>(null);
 
@@ -41,26 +43,37 @@ const chosenProtocol = $derived(
 	protocol ?? (labels["tidefly.expose.protocol"] === "tcp" ? "tcp" : "http")
 );
 const rememberedPort = $derived(Number(labels["tidefly.expose.port"] ?? 0));
+// A closed service remembers its list too.
+const savedAllow = $derived(
+	exposed
+		? (exposed.allow ?? []).join(", ")
+		: (labels["tidefly.expose.allow"] ?? "").replaceAll(",", ", ")
+);
+const allow = $derived((allowText ?? savedAllow).split(/[\s,]+/).filter(Boolean));
 const pending = $derived(asked !== null && asked !== !!exposed && service?.status !== "failed");
 
 const mutation = createMutation(() => ({
 	mutationFn: (enabled: boolean) =>
 		servicesApi.setExpose(
 			serviceId,
-			enabled
-				? {
-						enabled,
-						protocol: chosenProtocol,
-						port: Number(port) || undefined,
-						domain: domain.trim() || undefined,
-					}
-				: { enabled }
+			enabled && exposed
+				? { enabled, allow }
+				: enabled
+					? {
+							enabled,
+							protocol: chosenProtocol,
+							port: Number(port) || undefined,
+							domain: domain.trim() || undefined,
+							allow,
+						}
+					: { enabled }
 		),
 	onMutate: () => {
 		error = null;
 	},
 	onSuccess: (_, enabled) => {
 		asked = enabled;
+		if (!enabled) allowText = null;
 		void qc.invalidateQueries({ queryKey: ["manifest", serviceId] });
 	},
 	onError: (e: unknown) => {
@@ -84,6 +97,25 @@ const mutation = createMutation(() => ({
 				Reachable at <span class="font-mono">{service.public_url}</span>
 				{#if exposed.protocol === "tcp"}(connect with TLS){/if}
 			</p>
+			<form
+				class="flex items-end gap-2"
+				onsubmit={(e) => {
+					e.preventDefault();
+					mutation.mutate(true);
+				}}
+			>
+				<div class="flex-1 space-y-1">
+					<Label for="expose-allow">Allowed addresses</Label>
+					<Input
+						id="expose-allow"
+						bind:value={() => allowText ?? savedAllow, (v) => (allowText = v)}
+						placeholder="Everyone"
+					/>
+				</div>
+				<Button type="submit" variant="outline" size="sm" disabled={mutation.isPending || pending}>
+					Save
+				</Button>
+			</form>
 			<Button
 				variant="destructive"
 				size="sm"
@@ -134,6 +166,14 @@ const mutation = createMutation(() => ({
 						<Label for="expose-domain">Domain</Label>
 						<Input id="expose-domain" bind:value={domain} placeholder={suggested} />
 					</div>
+				</div>
+				<div class="space-y-1">
+					<Label for="expose-allow">Allowed addresses (optional)</Label>
+					<Input
+						id="expose-allow"
+						bind:value={() => allowText ?? savedAllow, (v) => (allowText = v)}
+						placeholder="Everyone, or for example 203.0.113.7, 2001:db8::/32"
+					/>
 				</div>
 				{#if chosenProtocol === "tcp"}
 					<p class="text-xs text-amber-400">

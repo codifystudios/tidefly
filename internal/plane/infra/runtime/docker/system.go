@@ -3,6 +3,7 @@ package docker
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/moby/moby/client"
@@ -41,6 +42,7 @@ func (d *Runtime) SystemInfo(ctx context.Context) (runtime.SystemInfo, error) {
 		PausedCount:    info.ContainersPaused,
 		StoppedCount:   info.ContainersStopped,
 		MissingLimits:  runtime.MissingLimits(info.MemoryLimit, info.CPUCfsQuota),
+		Rootless:       slices.Contains(info.SecurityOptions, "name=rootless"),
 	}
 	if cpuPcts, err := cpu.PercentWithContext(ctx, 0, false); err == nil && len(cpuPcts) > 0 {
 		si.CPUPercent = cpuPcts[0]

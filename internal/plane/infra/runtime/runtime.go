@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -208,6 +209,7 @@ type SystemInfo struct {
 	UptimeSeconds  uint64      `json:"uptime_seconds"`
 	// Limits the runtime accepts and does not enforce.
 	MissingLimits []string `json:"missing_limits,omitempty"`
+	Rootless      bool     `json:"rootless,omitempty"`
 }
 
 type StopOptions struct {
@@ -306,5 +308,22 @@ func MapStatus(state string) ContainerStatus {
 		return StatusCreated
 	default:
 		return StatusUnknown
+	}
+}
+
+// Rootless reports whether the runtime runs without root. It asks until it got
+// an answer and counts no answer as yes, which is the careful one.
+func Rootless(rt Runtime) func(context.Context) bool {
+	var answer atomic.Pointer[bool]
+	return func(ctx context.Context) bool {
+		if known := answer.Load(); known != nil {
+			return *known
+		}
+		info, err := rt.SystemInfo(ctx)
+		if err != nil {
+			return true
+		}
+		answer.Store(&info.Rootless)
+		return info.Rootless
 	}
 }

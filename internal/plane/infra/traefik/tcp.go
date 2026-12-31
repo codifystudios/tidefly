@@ -15,6 +15,7 @@ type TCPConfig struct {
 	Routers  map[string]TCPRouter  `json:"routers"`
 	Services map[string]TCPService `json:"services"`
 
+	Middlewares       map[string]Middleware          `json:"middlewares,omitempty"`
 	ServersTransports map[string]TCPServersTransport `json:"serversTransports,omitempty"`
 }
 
@@ -22,6 +23,7 @@ type TCPRouter struct {
 	Rule        string   `json:"rule"`
 	Service     string   `json:"service"`
 	EntryPoints []string `json:"entryPoints"`
+	Middlewares []string `json:"middlewares,omitempty"`
 	TLS         *TLS     `json:"tls"`
 }
 
@@ -91,4 +93,21 @@ func (p *Provider) addTCPRoute(
 		TLS:         &TLS{CertResolver: tls.CertResolver, Options: tcpOptions},
 	}
 	return nil
+}
+
+// allowTCP limits who may use the route, if there is one.
+func allowTCP(cfg *TCPConfig, id, name string, allow []string) {
+	if cfg == nil {
+		return
+	}
+	router, ok := cfg.Routers[id]
+	if !ok {
+		return
+	}
+	if cfg.Middlewares == nil {
+		cfg.Middlewares = map[string]Middleware{}
+	}
+	cfg.Middlewares[name] = Middleware{IPAllowList: &IPAllowList{SourceRange: allow}}
+	router.Middlewares = []string{name}
+	cfg.Routers[id] = router
 }

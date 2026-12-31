@@ -2,6 +2,8 @@ package manifest
 
 import (
 	"context"
+	"fmt"
+	"net/netip"
 	"strconv"
 	"strings"
 
@@ -15,6 +17,49 @@ type ExposeChange struct {
 	Protocol string `json:"protocol,omitempty" enum:"http,tcp"`
 	Port     int    `json:"port,omitempty" minimum:"1" maximum:"65535"`
 	Domain   string `json:"domain,omitempty" maxLength:"253"`
+	// Allow replaces the allowed addresses; an empty list opens to all. Left
+	// out, they stay.
+	Allow []string `json:"allow,omitzero" required:"false" maxItems:"50"`
+}
+
+// labelExposeAllow remembers the allowed addresses of a closed service, so that
+// opening it again does not open it to all.
+const labelExposeAllow = "tidefly.expose.allow"
+
+const maxAllowed = 50
+
+// CheckAllow returns the addresses as networks in their plain form.
+func CheckAllow(list []string) ([]string, error) {
+	if len(list) > maxAllowed {
+		return nil, fmt.Errorf("%w: at most %d allowed addresses", ErrInvalidManifest, maxAllowed)
+	}
+	out := make([]string, 0, len(list))
+	for _, entry := range list {
+		entry = strings.TrimSpace(entry)
+		if addr, err := netip.ParseAddr(entry); err == nil && addr.Zone() == "" {
+			out = append(out, netip.PrefixFrom(addr, addr.BitLen()).String())
+			continue
+		}
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %q is not an IP address or network", ErrInvalidManifest, entry)
+		}
+		out = append(out, prefix.Masked().String())
+	}
+	return out, nil
+}
+
+// ClientsHidden reports whether the proxy sees another address than that of the
+// client, as with a rootless runtime. A list of addresses cannot work there.
+type ClientsHidden func(context.Context) bool
+
+// refuseAllow keeps a list of addresses away from a proxy that cannot check it.
+func (h *Handler) refuseAllow(ctx context.Context, allow []string) error {
+	if len(allow) > 0 && h.hidden != nil && h.hidden(ctx) {
+		return huma409("allowed addresses do not work with a rootless runtime: " +
+			"the proxy does not see where a connection comes from")
+	}
+	return nil
 }
 
 // CloseExpose takes the public route away.
@@ -32,6 +77,10 @@ func (m *ServiceManifest) CloseExpose() {
 	if e.Protocol != "" {
 		m.Metadata.Labels[template.LabelExposeProtocol] = e.Protocol
 	}
+	delete(m.Metadata.Labels, labelExposeAllow)
+	if len(e.Allow) > 0 {
+		m.Metadata.Labels[labelExposeAllow] = strings.Join(e.Allow, ",")
+	}
 	m.Spec.Expose = nil
 }
 
@@ -44,6 +93,9 @@ func (m *ServiceManifest) OpenExpose(c ExposeChange) {
 		if resolved, err := Resolve(m); err == nil {
 			e.Port = resolved.Expose.Port
 		}
+		if before := m.Metadata.Labels[labelExposeAllow]; before != "" {
+			e.Allow = strings.Split(before, ",")
+		}
 		m.Spec.Expose = e
 	}
 	if c.Port > 0 {
@@ -51,6 +103,9 @@ func (m *ServiceManifest) OpenExpose(c ExposeChange) {
 	}
 	if c.Protocol != "" {
 		e.Protocol = c.Protocol
+	}
+	if c.Allow != nil {
+		e.Allow = c.Allow
 	}
 	if c.Domain != "" {
 		e.Domain = strings.ToLower(c.Domain)

@@ -65,6 +65,11 @@ func Normalize(data []byte) (string, error) {
 		if err := checkEnv(s.Spec.Container.Env); err != nil {
 			return "", err
 		}
+		if x := s.Spec.Expose; x != nil && x.Allow != nil {
+			if x.Allow, err = CheckAllow(x.Allow); err != nil {
+				return "", err
+			}
+		}
 	}
 	normalized, err := json.Marshal(out)
 	return string(normalized), err

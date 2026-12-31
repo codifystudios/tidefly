@@ -98,6 +98,13 @@ A running service is opened and closed under **Access** on the page of one of it
 containers. Closing takes the route away and frees the name; on a worker it
 replaces the containers.
 
+**Allowed addresses** on the same tab limit a service to single addresses or networks, such as
+`203.0.113.7` or `2001:db8::/32`; without any, everyone may connect. The list stays when the
+service is closed and opened again. Traefik compares the address the connection comes from, so
+behind another proxy or a CDN that is the address of the proxy. This does not work with a rootless
+runtime, which hides that address: Tidefly refuses the list there. CrowdSec and the rate limit see
+the same hidden address in that case, so they cannot tell clients apart.
+
 Anyone who knows a name can connect, and names with certificates are public.
 Expose only what asks for a password. The CrowdSec bouncer and the rate limit
 apply to web services, not to the others.

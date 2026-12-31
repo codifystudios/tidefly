@@ -24,6 +24,8 @@ type Provider struct {
 	dev bool
 	// link is nil where workers cannot be reached.
 	link func() (ca.Link, error)
+	// hidden is set where the proxy does not see the address of a client.
+	hidden func(context.Context) bool
 }
 
 func NewProvider(db *gorm.DB, cfg config.TraefikConfig, dev bool) *Provider {
@@ -33,6 +35,10 @@ func NewProvider(db *gorm.DB, cfg config.TraefikConfig, dev bool) *Provider {
 // ReachWorkers makes the provider route to services on workers. The routes
 // carry the key Traefik shows them, so they need a provider token.
 func (p *Provider) ReachWorkers(link func() (ca.Link, error)) { p.link = link }
+
+// HideClients makes the provider leave out routes with allowed addresses where
+// they cannot be checked: better closed than open to the wrong ones.
+func (p *Provider) HideClients(hidden func(context.Context) bool) { p.hidden = hidden }
 
 // TraefikConfig is the full dynamic configuration returned to Traefik.
 type TraefikConfig struct {
@@ -84,6 +90,11 @@ type Middleware struct {
 	RateLimit      *RateLimit      `json:"rateLimit,omitempty"`
 	Headers        *Headers        `json:"headers,omitempty"`
 	Plugin         map[string]any  `json:"plugin,omitempty"`
+	IPAllowList    *IPAllowList    `json:"ipAllowList,omitempty"`
+}
+
+type IPAllowList struct {
+	SourceRange []string `json:"sourceRange"`
 }
 
 type ForwardAuth struct {
@@ -120,6 +131,7 @@ type serviceExpose struct {
 	Domain   string
 	Port     int
 	Protocol string
+	Allow    []string
 }
 
 func extractExpose(manifestJSON string) *serviceExpose {
@@ -133,7 +145,8 @@ func extractExpose(manifestJSON string) *serviceExpose {
 				Port   int    `json:"port"`
 				TLS    bool   `json:"tls"`
 
-				Protocol string `json:"protocol"`
+				Protocol string   `json:"protocol"`
+				Allow    []string `json:"allow"`
 			} `json:"expose"`
 		} `json:"spec"`
 	}
@@ -147,6 +160,7 @@ func extractExpose(manifestJSON string) *serviceExpose {
 		Domain:   m.Spec.Expose.Domain,
 		Port:     m.Spec.Expose.Port,
 		Protocol: m.Spec.Expose.Protocol,
+		Allow:    m.Spec.Expose.Allow,
 	}
 }
 
@@ -197,10 +211,20 @@ func (p *Provider) Generate(ctx context.Context) (*TraefikConfig, error) {
 		// Tidefly or of another service.
 		routerID := "app-" + sanitize(svc.Name) + "-" + svc.ID.String()
 		serviceID := routerID + "-svc"
+		var allow string
+		if len(expose.Allow) > 0 {
+			if p.hidden != nil && p.hidden(ctx) {
+				continue
+			}
+			allow = routerID + "-allow"
+		}
 
 		if expose.Protocol == manifest.ProtocolTCP {
 			if err := p.addTCPRoute(ctx, cfg, routerID, domain, svc, expose.Port); err != nil {
 				return nil, err
+			}
+			if allow != "" {
+				allowTCP(cfg.TCP, routerID, allow, expose.Allow)
 			}
 			continue
 		}
@@ -221,11 +245,17 @@ func (p *Provider) Generate(ctx context.Context) (*TraefikConfig, error) {
 			cfg.HTTP.Services[serviceID] = Service{LoadBalancer: LoadBalancer{Servers: []Server{{URL: upstream}}}}
 		}
 
+		middlewares := p.baseMiddlewares()
+		if allow != "" {
+			cfg.HTTP.Middlewares[allow] = Middleware{IPAllowList: &IPAllowList{SourceRange: expose.Allow}}
+			// First, so that nothing else answers a stranger.
+			middlewares = append([]string{allow}, middlewares...)
+		}
 		cfg.HTTP.Routers[routerID] = Router{
 			Rule:        fmt.Sprintf("Host(`%s`)", domain),
 			Service:     serviceID,
 			EntryPoints: p.entryPoints(),
-			Middlewares: p.baseMiddlewares(),
+			Middlewares: middlewares,
 			TLS:         p.tls(),
 		}
 	}
