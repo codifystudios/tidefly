@@ -41,6 +41,7 @@ func Module() fx.Option {
 			ProvideJobServer, ProvideRiverClient, ProvideScheduler, ProvideReconciler, ProvideNodes, rollout.NewLocks,
 		)),
 		Features(),
+		webhook.UpgradeSecretsOnStart(),
 		fx.Provide(NewApp),
 	)
 }

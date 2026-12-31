@@ -25,7 +25,6 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
 	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 	"github.com/codifystudios/tidefly/internal/plane/system"
-	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 	"golang.org/x/sync/errgroup"
@@ -202,27 +201,7 @@ func (a *App) buildRouter() chi.Router {
 		},
 	))
 
-	humaConfig := huma.DefaultConfig("Tidefly API", "0.0.1-alpha.1")
-	humaConfig.Info.Description = "Container Management Platform"
-	humaConfig.DocsRenderer = huma.DocsRendererScalar
-	humaConfig.Tags = []*huma.Tag{
-		{Name: "Admin", Description: "Admin operations"},
-		{Name: "Agent", Description: "Worker agent management"},
-		{Name: "Auth", Description: "Authentication & sessions"},
-		{Name: "Backup", Description: "Backup management"},
-		{Name: "Containers", Description: "Container lifecycle"},
-		{Name: "Git", Description: "Git integrations"},
-		{Name: "Images", Description: "Container images"},
-		{Name: "Logs", Description: "Application & audit logs"},
-		{Name: "Networks", Description: "Docker networks"},
-		{Name: "Notifications", Description: "Notification management"},
-		{Name: "Projects", Description: "Project management"},
-		{Name: "System", Description: "System health & metrics"},
-		{Name: "Templates", Description: "Service templates"},
-		{Name: "Volumes", Description: "Docker volumes"},
-		{Name: "Webhooks", Description: "Webhook configuration"},
-		{Name: "Services", Description: "Manifest-based service management"},
-	}
+	humaConfig := HumaConfig()
 
 	r.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
