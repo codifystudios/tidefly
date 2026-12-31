@@ -97,6 +97,9 @@ func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*creat
 			}
 		}
 	}
+	if err := h.checkComposeSecrets(ctx, input.Body); err != nil {
+		return nil, err
+	}
 	if input.Body.GitURL != "" {
 		if err := CheckGitURL(input.Body.GitURL); err != nil {
 			return nil, huma400(err.Error())
@@ -310,6 +313,24 @@ func (h *Handler) redeploy(ctx context.Context, input *redeployInput) (*redeploy
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 // checkSecrets answers a reference to an unknown secret before a job is queued.
+// checkComposeSecrets covers a Compose file sent as such or as a stack
+// manifest. One from a repository is checked by its job.
+func (h *Handler) checkComposeSecrets(ctx context.Context, in DeployInput) error {
+	content := in.ComposeYAML
+	if in.ManifestJSON != "" {
+		var stack StackManifest
+		if err := json.Unmarshal([]byte(in.ManifestJSON), &stack); err != nil || stack.Kind != kindStack {
+			return nil
+		}
+		content = stack.Spec.Compose
+	}
+	refs, err := ComposeSecrets(content)
+	if err != nil {
+		return huma400(err.Error())
+	}
+	return h.checkSecrets(ctx, in.ProjectID, refs)
+}
+
 func (h *Handler) checkSecrets(ctx context.Context, projectID string, env []EnvVar) error {
 	err := CheckSecrets(ctx, h.db, projectID, env)
 	if errors.Is(err, ErrInvalidManifest) {

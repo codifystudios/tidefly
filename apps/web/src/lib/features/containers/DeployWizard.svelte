@@ -318,7 +318,8 @@ function backToStep1() {
 				<div>
 					<h2 class="font-semibold">docker-compose.yml</h2>
 					<p class="text-sm text-muted-foreground mt-0.5">
-						Paste your Compose file. Each service becomes a Tidefly service.
+						Paste your Compose file. Each service becomes a Tidefly service. Project secrets go into
+						a service as <code>x-tidefly-secrets</code>.
 					</p>
 				</div>
 				<textarea

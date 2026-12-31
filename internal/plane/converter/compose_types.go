@@ -17,6 +17,7 @@ type composeService struct {
 	Image          string              `yaml:"image"`
 	Ports          []composePort       `yaml:"ports"`
 	Environment    any                 `yaml:"environment"`
+	Secrets        map[string]string   `yaml:"x-tidefly-secrets"`
 	Volumes        []composeVolume     `yaml:"volumes"`
 	Restart        string              `yaml:"restart"`
 	DependsOn      any                 `yaml:"depends_on"`

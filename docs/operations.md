@@ -170,7 +170,18 @@ env:
 
 An administrator sets one on the project page, or with `PUT /api/v1/projects/{id}/secrets/db-password`.
 Members of the project see the names and use them in their services. Values are stored encrypted with `TIDEFLY_ENCRYPTION_KEY`,
-and neither the API nor the dashboard return them. Compose files cannot refer to secrets.
+and neither the API nor the dashboard return them.
+
+A service of a Compose file names its secrets in `x-tidefly-secrets`, as variable and secret. Such a
+variable replaces one of the same name in `environment`. `docker compose` ignores the field.
+
+```yaml
+services:
+  db:
+    image: postgres:17-alpine
+    x-tidefly-secrets:
+      POSTGRES_PASSWORD: db-password
+```
 
 A new value takes effect with the next deploy, redeploy or update of a service. Until then, heals and
 new replicas keep the value the service runs with, and the list of secrets marks the service. A secret

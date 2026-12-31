@@ -3,10 +3,12 @@ package manifest
 import (
 	"context"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
 
+	"gopkg.in/yaml.v3"
 	"gorm.io/gorm"
 
 	"github.com/codifystudios/tidefly/internal/plane/models"
@@ -93,4 +95,39 @@ func secretEnv(c ResolvedContainer) (env []string, hidden []string, err error) {
 		env = append(env, e.Name+"="+value)
 	}
 	return env, hidden, nil
+}
+
+// SecretVariables reads the x-tidefly-secrets of a Compose service, which maps
+// variable names to secrets of the project.
+func SecretVariables(refs map[string]string) ([]EnvVar, error) {
+	env := make([]EnvVar, 0, len(refs))
+	for _, name := range slices.Sorted(maps.Keys(refs)) {
+		if refs[name] == "" {
+			return nil, fmt.Errorf("%w: env %q: name a secret", ErrInvalidManifest, name)
+		}
+		env = append(env, EnvVar{Name: name, Secret: refs[name]})
+	}
+	return env, checkEnv(env)
+}
+
+// ComposeSecrets returns the secret variables of all services of a Compose
+// file, so that a deployment can be refused before its job runs.
+func ComposeSecrets(content string) ([]EnvVar, error) {
+	var file struct {
+		Services map[string]struct {
+			Secrets map[string]string `yaml:"x-tidefly-secrets"`
+		} `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(content), &file); err != nil {
+		return nil, fmt.Errorf("%w: compose: %w", ErrInvalidManifest, err)
+	}
+	var all []EnvVar
+	for _, name := range slices.Sorted(maps.Keys(file.Services)) {
+		env, err := SecretVariables(file.Services[name].Secrets)
+		if err != nil {
+			return nil, fmt.Errorf("service %q: %w", name, err)
+		}
+		all = append(all, env...)
+	}
+	return all, nil
 }

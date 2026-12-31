@@ -47,7 +47,10 @@ func convertCompose(input ConvertInput) (*Result, error) {
 		}
 
 		name := dnsName(stackName + "-" + svcName)
-		env := parseComposeEnv(svc.Environment)
+		env, err := composeEnv(svc)
+		if err != nil {
+			return nil, fmt.Errorf("compose converter: service %q: %w", svcName, err)
+		}
 		volumes, err := parseComposeVolumes(svc.Volumes, stackName)
 		if err != nil {
 			return nil, fmt.Errorf("compose converter: service %q: %w", svcName, err)
@@ -121,6 +124,20 @@ func convertCompose(input ConvertInput) (*Result, error) {
 
 	runOnce(manifests, cf.Services, stackName)
 	return &Result{Manifests: manifests}, nil
+}
+
+// composeEnv is the environment of a service. A project secret replaces a
+// variable of the same name.
+func composeEnv(svc composeService) ([]manifest.EnvVar, error) {
+	secrets, err := manifest.SecretVariables(svc.Secrets)
+	if err != nil {
+		return nil, err
+	}
+	env := slices.DeleteFunc(parseComposeEnv(svc.Environment), func(e manifest.EnvVar) bool {
+		_, secret := svc.Secrets[e.Name]
+		return secret
+	})
+	return append(env, secrets...), nil
 }
 
 func parseComposeEnv(raw any) []manifest.EnvVar {
