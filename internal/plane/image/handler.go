@@ -8,6 +8,7 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/access"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"gorm.io/gorm"
 )
@@ -20,6 +21,12 @@ type Handler struct {
 
 func NewHandler(rt runtime.Runtime, db *gorm.DB, bus *eventbus.Bus) *Handler {
 	return &Handler{runtime: rt, bus: bus, access: access.NewStore(db)}
+}
+
+// tagged reports whether ref names one of the tags, however either is written.
+func tagged(tags []string, ref string) bool {
+	full := nodes.ImageRef(ref)
+	return slices.ContainsFunc(tags, func(tag string) bool { return nodes.ImageRef(tag) == full })
 }
 
 type imageContainerRef struct {
@@ -61,14 +68,14 @@ func (h *Handler) list(ctx context.Context, _ *struct{}) (*listOutput, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list containers: %w", err)
 	}
-	used := make(map[string]bool)
+	var used []string
 	for _, c := range cs {
 		if scope.Container(c.Labels, c.Networks) {
-			used[c.Image] = true
+			used = append(used, c.Image)
 		}
 	}
 	list = slices.DeleteFunc(list, func(img runtime.Image) bool {
-		return !slices.ContainsFunc(img.Tags, func(tag string) bool { return used[tag] })
+		return !slices.ContainsFunc(used, func(ref string) bool { return tagged(img.Tags, ref) })
 	})
 	return &listOutput{Body: list}, nil
 }
@@ -120,11 +127,8 @@ outer:
 		if access.IsInternal(ct.Labels) || !scope.Container(ct.Labels, ct.Networks) {
 			continue
 		}
-		for _, tag := range matchedTags {
-			if ct.Image == tag || strings.HasPrefix(ct.Image, tag) {
-				refs = append(refs, imageContainerRef{ID: ct.ID, Name: ct.Name})
-				break
-			}
+		if tagged(matchedTags, ct.Image) {
+			refs = append(refs, imageContainerRef{ID: ct.ID, Name: ct.Name})
 		}
 	}
 	return &containersOutput{Body: refs}, nil
