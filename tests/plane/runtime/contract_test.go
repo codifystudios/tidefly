@@ -440,38 +440,62 @@ func checkEvents(t *testing.T, seen <-chan runtime.ContainerEvent, d *runtime.Co
 	}
 }
 
+// Under cgroups the kernel can kill a process so fast that the runtime never
+// learns why: Docker did in 2 of 100 runs, with no event and no OOMKilled. So
+// one of a few containers has to be reported.
 func checkOOM(ctx context.Context, t *testing.T, rt runtime.Runtime, seen <-chan runtime.ContainerEvent) {
 	t.Helper()
 	if !limited() || overWorker() {
 		return
 	}
-	const name = "vt-contract-oom"
-	err := rt.CreateContainer(ctx, runtime.ContainerSpec{
-		Name: name, Image: image, Network: network, Restart: "no",
-		Args:      []string{"sh", "-c", "sleep 1; tail /dev/zero"},
-		Resources: runtime.Resources{Memory: 16 << 20},
-	})
-	if err != nil {
-		t.Fatal(err)
+	const name, tries = "vt-contract-oom", 3
+	for try := 1; ; try++ {
+		err := rt.CreateContainer(ctx, runtime.ContainerSpec{
+			Name: name, Image: image, Network: network, Restart: "no",
+			Args:      []string{"sh", "-c", "sleep 1; tail /dev/zero"},
+			Resources: runtime.Resources{Memory: 16 << 20},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		reported, others := awaitOOM(seen, name)
+		if reported {
+			return
+		}
+		d, err := rt.GetContainer(ctx, name)
+		if err != nil {
+			t.Fatalf("running out of memory is not reported, events %v: %v", others, err)
+		}
+		t.Logf("attempt %d: events %v, %s with exit code %d", try, others, d.Status, d.ExitCode)
+		if try == tries {
+			t.Errorf("running out of memory is not reported in %d attempts", tries)
+			return
+		}
+		if err := rt.DeleteContainer(ctx, name, true); err != nil {
+			t.Fatal(err)
+		}
 	}
+}
+
+// awaitOOM waits for the report, but not long past the end of the container.
+func awaitOOM(seen <-chan runtime.ContainerEvent, name string) (bool, []runtime.ContainerEventType) {
 	var others []runtime.ContainerEventType
-	for timer := time.After(30 * time.Second); ; {
+	timer := time.After(30 * time.Second)
+	for {
 		select {
 		case e := <-seen:
 			if e.Name != name {
 				continue
 			}
 			if e.Type == runtime.EventOOM {
-				return
+				return true, nil
 			}
 			others = append(others, e.Type)
-		case <-timer:
-			d, err := rt.GetContainer(ctx, name)
-			if err != nil {
-				t.Fatalf("running out of memory is not reported, events %v: %v", others, err)
+			if e.Type == runtime.EventDie {
+				timer = time.After(5 * time.Second)
 			}
-			t.Errorf("running out of memory is not reported, events %v, %s with exit code %d", others, d.Status, d.ExitCode)
-			return
+		case <-timer:
+			return false, others
 		}
 	}
 }
