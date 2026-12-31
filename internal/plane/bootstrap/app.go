@@ -9,6 +9,8 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/agent"
 	"github.com/codifystudios/tidefly/internal/plane/auth"
+	"github.com/codifystudios/tidefly/internal/plane/dbaccess"
+	"github.com/codifystudios/tidefly/internal/plane/gateway"
 	"github.com/codifystudios/tidefly/internal/plane/httpx"
 	"github.com/codifystudios/tidefly/internal/plane/infra/ingress"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
@@ -40,6 +42,7 @@ type App struct {
 	jwtSvc          *auth.JWTService
 	tokenStore      *auth.TokenStore
 	traefikProvider *traefikprovider.Provider
+	databases       *dbaccess.Manager
 	jobServer       *jobs.Server
 	notifSvc        *notification.Service
 	notifierSvc     *notification.Notifier
@@ -74,6 +77,7 @@ func NewApp(
 	rec *reconciler.Reconciler,
 	n *nodes.Nodes,
 	routes FeatureRoutes,
+	databases *dbaccess.Manager,
 ) *App {
 	app := &App{
 		cfg:             cfg,
@@ -83,6 +87,7 @@ func NewApp(
 		jwtSvc:          jwtSvc,
 		tokenStore:      tokenStore,
 		traefikProvider: traefikProv,
+		databases:       databases,
 		notifSvc:        notifSvc,
 		jobServer:       jobServer,
 		notifierSvc:     notifierSvc,
@@ -230,6 +235,8 @@ func (a *App) buildRouter() chi.Router {
 		a.log.Warn("traefik", "no TRAEFIK_PROVIDER_TOKEN, the routes are open to the private network; see docs/operations.md")
 	}
 	r.Get("/api/v1/internal/traefik-config", middleware2.DirectPrivate(a.traefikProvider.Handler()))
+	// The gateways of databases, each with a token of its own.
+	r.Get(gateway.Path, middleware2.DirectPrivate(a.databases.Handler()))
 
 	// Traefik ForwardAuth — validiert Bearer ODER Refresh-Cookie. Bei fehlender
 	// Browser-Session → Redirect auf die Tidefly-Login-Seite.

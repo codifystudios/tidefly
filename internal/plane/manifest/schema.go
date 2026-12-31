@@ -111,13 +111,17 @@ type ExposeSpec struct {
 	WWW    bool   `json:"www,omitempty" yaml:"www,omitempty"`
 	// Protocol is http, the default, or tcp for anything else. A tcp service is
 	// reached over TLS by its domain only.
-	Protocol string `json:"protocol,omitempty" yaml:"protocol,omitempty" enum:"http,tcp"`
+	Protocol string `json:"protocol,omitempty" yaml:"protocol,omitempty" enum:"http,tcp,mysql"`
 	// Allow holds the addresses and networks that may connect. Empty means all.
 	Allow []string `json:"allow,omitempty" yaml:"allow,omitempty" maxItems:"50"`
 }
 
 // ProtocolTCP marks a service that does not speak HTTP.
 const ProtocolTCP = "tcp"
+
+// ProtocolMySQL marks a MySQL or MariaDB database. Traefik cannot route it, so
+// it gets a gateway and a port of its own.
+const ProtocolMySQL = "mysql"
 
 // HealthSpec defines how a service's health is checked.
 // Without Test, HTTP or TCP the healthcheck of the image applies, if it has one.

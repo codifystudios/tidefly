@@ -17,6 +17,8 @@ type serviceView struct {
 	Service models.Service `json:"service"`
 	Runtime *RuntimeView   `json:"runtime,omitempty"`
 	Drift   *DriftView     `json:"drift,omitempty"`
+	// Database is set for a database that is opened or still being closed.
+	Database *DatabaseAccess `json:"database,omitempty"`
 }
 
 // ── List ──────────────────────────────────────────────────────────────────────
@@ -62,7 +64,13 @@ func (h *Handler) get(ctx context.Context, input *getInput) (*getOutput, error) 
 		return nil, err
 	}
 	rt, drift := h.mgr.Views().Build(ctx, svc)
-	return &getOutput{Body: serviceView{Service: *svc, Runtime: rt, Drift: drift}}, nil
+	view := serviceView{Service: *svc, Runtime: rt, Drift: drift}
+	if h.databases != nil {
+		if a := h.databases.Access(svc.ID.String()); a.State != AccessClosed {
+			view.Database = &a
+		}
+	}
+	return &getOutput{Body: view}, nil
 }
 
 // ── Create ────────────────────────────────────────────────────────────────────
@@ -161,7 +169,7 @@ func (h *Handler) expose(ctx context.Context, in *DeployInput) error {
 			in.Domain = h.baseDomain.name(ctx, name)
 		}
 	}
-	if in.Protocol != ProtocolTCP {
+	if in.Protocol != ProtocolTCP && in.Protocol != ProtocolMySQL {
 		return nil
 	}
 	if in.Domain == "" {
@@ -438,6 +446,11 @@ func (h *Handler) completeExpose(
 	}
 	if err := h.refuseAllow(ctx, m.Spec.Expose.Allow); err != nil {
 		return change, err
+	}
+	if m.Spec.Expose.Protocol == ProtocolMySQL && h.databases != nil {
+		if why := h.databases.Refusal(svc); why != "" {
+			return change, huma409(why)
+		}
 	}
 	if m.Spec.Expose.Domain == "" {
 		m.Spec.Expose.Domain = h.baseDomain.name(ctx, svc.Name)

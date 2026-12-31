@@ -190,7 +190,7 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 		expose.Port = detectPort(image)
 	}
 	r.Expose = expose
-	r.Exposed = m.Spec.Expose != nil
+	r.Exposed = m.Spec.Expose != nil && m.Spec.Expose.Protocol != ProtocolMySQL
 
 	health := ResolvedHealth{
 		Interval:     defaults.Interval,
@@ -325,8 +325,8 @@ func validate(m *ServiceManifest) error {
 		}
 	}
 
-	if e := m.Spec.Expose; e != nil && e.Protocol != "" && e.Protocol != "http" && e.Protocol != ProtocolTCP {
-		return fmt.Errorf("manifest: invalid expose protocol %q — must be http or tcp", e.Protocol)
+	if e := m.Spec.Expose; e != nil && e.Protocol != "" && e.Protocol != "http" && e.Protocol != ProtocolTCP && e.Protocol != ProtocolMySQL {
+		return fmt.Errorf("manifest: invalid expose protocol %q — must be http, tcp or mysql", e.Protocol)
 	}
 
 	if s := m.Spec.Scaling; s != nil {

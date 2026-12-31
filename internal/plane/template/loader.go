@@ -67,7 +67,10 @@ func parse(files fs.FS, name string) (*Template, error) {
 	}
 	t.Category = path.Dir(name)
 	t.Exposable = exposeOf(t.Spec) != nil
-	t.TCP = exposeOf(t.Spec)["protocol"] == "tcp"
+	t.Protocol = "http"
+	if p, ok := exposeOf(t.Spec)["protocol"].(string); ok {
+		t.Protocol = p
+	}
 	t.Manifest, err = marshal(t.Spec)
 	return &t, err
 }

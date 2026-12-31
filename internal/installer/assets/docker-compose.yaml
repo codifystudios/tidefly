@@ -115,6 +115,8 @@ services:
       RUNTIME_SOCKET: /var/run/docker.sock
     volumes:
       - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
+      # The certificates Traefik got, for the gateways of databases.
+      - traefik_data:/traefik:ro
     networks:
       - tidefly_internal
       - tidefly_proxy

@@ -23,7 +23,7 @@ import (
 // Module provides the manifest feature to Fx.
 func Module() fx.Option {
 	return fx.Module("manifest", fx.Provide(
-		httpx.AsRoutes(func(db *gorm.DB, queue *river.Client[pgx.Tx], log *logger.Logger, gitSvc *git.Service, loader *template.Loader, rt runtime.Runtime, agents *agent.Client, ing ingress.Adapter, cfg *config.Config) httpx.Routes {
+		httpx.AsRoutes(func(db *gorm.DB, queue *river.Client[pgx.Tx], log *logger.Logger, gitSvc *git.Service, loader *template.Loader, rt runtime.Runtime, agents *agent.Client, ing ingress.Adapter, cfg *config.Config, databases Databases) httpx.Routes {
 			h := NewHandler(db, queue, log, gitSvc, loader, nodes.New(db, rt, agents), ing, func(ctx context.Context) string {
 				if !cfg.Traefik.Enabled {
 					return ""
@@ -31,6 +31,7 @@ func Module() fx.Option {
 				return hosts.Base(ctx, db, cfg.Traefik.BaseDomain)
 			})
 			h.HideClients(runtime.Rootless(rt))
+			h.ReachDatabases(databases)
 			return httpx.Routes{Name: "manifest", Mount: func(r *httpx.Router) { h.RegisterRoutes(r.API, r.Member) }}
 		}),
 	))

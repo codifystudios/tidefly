@@ -5,8 +5,11 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/codifystudios/tidefly/internal/plane/bootstrap"
+	"github.com/codifystudios/tidefly/internal/plane/gateway"
 	"github.com/codifystudios/tidefly/internal/plane/selfupdate"
 	"go.uber.org/fx"
 )
@@ -18,6 +21,19 @@ func main() {
 	// configuration and must not start anything else.
 	if len(os.Args) > 1 && os.Args[1] == selfupdate.Flag {
 		if !selfupdate.Finish() {
+			os.Exit(1)
+		}
+		return
+	}
+
+	// And it is the gateway of a database, in a container that has nothing but
+	// its token.
+	if len(os.Args) > 1 && os.Args[1] == gateway.Flag {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		err := gateway.Run(ctx)
+		stop()
+		if err != nil {
+			_, _ = fmt.Fprintf(os.Stderr, "fatal: %v\n", err)
 			os.Exit(1)
 		}
 		return

@@ -90,7 +90,7 @@ type DeployInput struct {
 	Domain           string `json:"domain,omitempty"`
 	Port             int    `json:"port,omitempty"`
 	Expose           bool   `json:"expose,omitempty"`
-	Protocol         string `json:"protocol,omitempty" enum:"http,tcp" doc:"Of an exposed service from image, git_url or dockerfile."`
+	Protocol         string `json:"protocol,omitempty" enum:"http,tcp,mysql" doc:"Of an exposed service from image, git_url or dockerfile."`
 	Branch           string `json:"branch,omitempty"`
 	GitIntegrationID string `json:"git_integration_id,omitempty"`
 	Replicas         int    `json:"replicas,omitempty"`

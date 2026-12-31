@@ -183,8 +183,12 @@ func (d *Runtime) CreateContainer(ctx context.Context, spec runtime.ContainerSpe
 			return fmt.Errorf("container port: %w", err)
 		}
 		host := netip.IPv4Unspecified()
-		if p.Loopback {
+		switch {
+		case p.Loopback:
 			host = netip.AddrFrom4([4]byte{127, 0, 0, 1})
+		case p.IPv6:
+			// No address stands for all of them, as `80:80` does.
+			host = netip.Addr{}
 		}
 		portBindings[cp] = []dockernetwork.PortBinding{{HostIP: host, HostPort: p.HostPort}}
 		exposedPorts[cp] = struct{}{}

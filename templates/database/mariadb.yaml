@@ -3,7 +3,7 @@ name: MariaDB
 icon: mariadb
 description: A community-developed fork of MySQL with extra features and performance improvements.
 tags: [database, sql, mysql-compatible, self-hosted]
-versions: ["11.8", "11.4", "11.2"]
+versions: ["11.8", "11.4"]
 default_version: "11.8"
 docs_url: https://mariadb.org/documentation/
 min_tidefly: 0.1.0
@@ -41,6 +41,12 @@ fields:
     generated: true
     store_hash: true
     show_plaintext_once: true
+  - key: domain
+    label: Domain
+    type: string
+    placeholder: db.example.com
+    required: true
+    generated: false
 manifest:
   apiVersion: tidefly/v1
   kind: service
@@ -64,6 +70,11 @@ manifest:
       volumes:
         - name: '{service_name}_data'
           mountPath: /var/lib/mysql
+    expose:
+      port: 3306
+      domain: '{domain}'
+      tls: true
+      protocol: mysql
     health:
       test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
       interval: 5s

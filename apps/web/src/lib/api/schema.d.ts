@@ -1722,6 +1722,11 @@ export interface components {
             /** @enum {string} */
             role: "admin" | "member";
         };
+        DatabaseAccess: {
+            address?: string;
+            /** @enum {string} */
+            state: "closed" | "closing" | "waiting_certificate" | "starting" | "open" | "database_down" | "database_without_tls" | "failed";
+        };
         DeployInput: {
             /**
              * Format: uri
@@ -1749,7 +1754,7 @@ export interface components {
              * @description Of an exposed service from image, git_url or dockerfile.
              * @enum {string}
              */
-            protocol?: "http" | "tcp";
+            protocol?: "http" | "tcp" | "mysql";
             /** Format: int64 */
             replicas?: number;
             stack_name?: string;
@@ -1835,7 +1840,7 @@ export interface components {
             /** Format: int64 */
             port?: number;
             /** @enum {string} */
-            protocol?: "http" | "tcp";
+            protocol?: "http" | "tcp" | "mysql";
         };
         GetConfigOutputBody: {
             /**
@@ -2385,6 +2390,7 @@ export interface components {
              * @example https://example.com/schemas/ServiceView.json
              */
             readonly $schema?: string;
+            database?: components["schemas"]["DatabaseAccess"];
             drift?: components["schemas"]["DriftView"];
             runtime?: components["schemas"]["RuntimeView"];
             service: components["schemas"]["Service"];
@@ -2556,9 +2562,10 @@ export interface components {
             min_tidefly?: string;
             name: string;
             official: boolean;
+            /** @enum {string} */
+            protocol: "http" | "tcp" | "mysql";
             slug: string;
             tags?: string[] | null;
-            tcp: boolean;
             versions: string[] | null;
         };
         TemplateField: {
