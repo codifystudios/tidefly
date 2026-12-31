@@ -55,6 +55,7 @@ func (w *DeployWorker) Work(ctx context.Context, job *river.Job[DeployArgs]) err
 		Domain:       p.Domain,
 		Port:         p.Port,
 		Expose:       p.Expose,
+		Protocol:     p.Protocol,
 		Branch:       p.Branch,
 		GitToken:     token,
 		Replicas:     p.Replicas,
@@ -122,6 +123,13 @@ func (w *DeployWorker) deploy(
 	if err != nil {
 		w.h.markFailed(svc, err)
 		return err
+	}
+
+	// The way from the plane to a worker is not encrypted yet (#114).
+	if resolved.Exposed && resolved.Expose.Protocol == manifest.ProtocolTCP && svc.WorkerID != "" {
+		err := fmt.Errorf("%w: %s", manifest.ErrDomainRefused, manifest.TCPOnWorker)
+		w.h.markFailed(svc, err)
+		return river.JobCancel(err)
 	}
 
 	public := resolved.Exposed || svc.ProjectID == ""

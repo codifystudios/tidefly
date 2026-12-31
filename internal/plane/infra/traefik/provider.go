@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/platform/config"
 	"gorm.io/gorm"
@@ -31,6 +32,9 @@ func NewProvider(db *gorm.DB, cfg config.TraefikConfig, dev bool) *Provider {
 // TraefikConfig is the full dynamic configuration returned to Traefik.
 type TraefikConfig struct {
 	HTTP HTTPConfig `json:"http"`
+	// TCP is left out when empty: Traefik refuses a config with empty maps.
+	TCP *TCPConfig `json:"tcp,omitempty"`
+	TLS *TLSConfig `json:"tls,omitempty"`
 }
 
 type HTTPConfig struct {
@@ -50,6 +54,7 @@ type Router struct {
 
 type TLS struct {
 	CertResolver string `json:"certResolver,omitempty"`
+	Options      string `json:"options,omitempty"`
 }
 
 type Service struct {
@@ -103,8 +108,9 @@ type Headers struct {
 
 // serviceExpose extracts expose config from ManifestJSON.
 type serviceExpose struct {
-	Domain string
-	Port   int
+	Domain   string
+	Port     int
+	Protocol string
 }
 
 func extractExpose(manifestJSON string) *serviceExpose {
@@ -117,6 +123,8 @@ func extractExpose(manifestJSON string) *serviceExpose {
 				Domain string `json:"domain"`
 				Port   int    `json:"port"`
 				TLS    bool   `json:"tls"`
+
+				Protocol string `json:"protocol"`
 			} `json:"expose"`
 		} `json:"spec"`
 	}
@@ -127,8 +135,9 @@ func extractExpose(manifestJSON string) *serviceExpose {
 		return nil
 	}
 	return &serviceExpose{
-		Domain: m.Spec.Expose.Domain,
-		Port:   m.Spec.Expose.Port,
+		Domain:   m.Spec.Expose.Domain,
+		Port:     m.Spec.Expose.Port,
+		Protocol: m.Spec.Expose.Protocol,
 	}
 }
 
@@ -179,6 +188,11 @@ func (p *Provider) Generate(ctx context.Context) (*TraefikConfig, error) {
 		// Tidefly or of another service.
 		routerID := "app-" + sanitize(svc.Name) + "-" + svc.ID.String()
 		serviceID := routerID + "-svc"
+
+		if expose.Protocol == manifest.ProtocolTCP {
+			p.addTCPRoute(cfg, routerID, domain, svc, expose.Port)
+			continue
+		}
 
 		var servers []Server
 		if svc.WorkerID != "" {

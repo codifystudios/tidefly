@@ -25,6 +25,7 @@ type InfoOutput struct {
 	Body struct {
 		runtime.SystemInfo
 		TideflyVersion string `json:"tidefly_version"`
+		BaseDomain     string `json:"base_domain" doc:"Domain under which services get names, empty without a proxy."`
 	}
 }
 
@@ -58,6 +59,7 @@ func (h *Handler) info(ctx context.Context, _ *InfoInput) (*InfoOutput, error) {
 	out := &InfoOutput{}
 	out.Body.SystemInfo = info
 	out.Body.TideflyVersion = version.Version
+	out.Body.BaseDomain = h.domain(ctx)
 	return out, nil
 }
 

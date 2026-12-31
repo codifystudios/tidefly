@@ -1,11 +1,13 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { CheckIcon, CopyIcon, LoaderIcon } from "@lucide/svelte";
+import { createQuery } from "@tanstack/svelte-query";
 import { useQueryClient } from "@tanstack/svelte-query";
 import { getContext } from "svelte";
 
 import { ApiError } from "#lib/api/client.ts";
 import { servicesApi } from "#lib/api/v1/manifest/index.ts";
+import { systemApi } from "#lib/api/v1/system/index.ts";
 import { templatesApi } from "#lib/api/v1/templates/index.ts";
 import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
 import type { ServiceTemplate, TemplateField, TemplateSummary } from "#lib/api/v1/types/index.ts";
@@ -41,6 +43,17 @@ let credentials = $state<Record<string, string>>({});
 let copiedKey = $state<string | null>(null);
 let expose = $state(false);
 
+const systemQuery = createQuery(() => ({
+	queryKey: ["system-info"],
+	queryFn: () => systemApi.info(),
+}));
+// The name the service gets if none is entered.
+const suggested = $derived(
+	systemQuery.data?.base_domain && fields.service_name
+		? `${fields.service_name.trim().toLowerCase()}.${systemQuery.data.base_domain}`
+		: ""
+);
+
 $effect(() => {
 	if (projectId === "" && visibleProjects.length === 1) {
 		projectId = visibleProjects[0].id;
@@ -61,7 +74,7 @@ const isValid = $derived(
 			.every((f: TemplateField) => !f.required || String(fields[f.key] ?? "").trim() !== "") &&
 		(!expose ||
 			(selected.fields ?? [])
-				.filter((f: TemplateField) => f.key === "domain" || f.key === "port")
+				.filter((f: TemplateField) => (f.key === "domain" && !suggested) || f.key === "port")
 				.every((f: TemplateField) => !f.required || String(fields[f.key] ?? "").trim() !== ""))
 );
 
@@ -71,6 +84,7 @@ async function selectTemplate(slug: string) {
 	loadingDetail = true;
 	try {
 		selected = await templatesApi.get(slug);
+		expose = false;
 		selectedVersion = selected.default_version ?? selected.versions?.[0] ?? "latest";
 		fields = Object.fromEntries(
 			(selected.fields ?? [])
@@ -101,6 +115,8 @@ async function deploy() {
 			expose,
 		});
 		credentials = result.credentials ?? {};
+		const host = fields.domain?.trim() || suggested;
+		if (expose && host) deployedUrl = selected.tcp ? `${host}:443` : `https://${host}`;
 		deployedName = selected.name;
 		step = "done";
 	} catch (e) {
@@ -132,6 +148,7 @@ function reset() {
 		<TemplatePicker {summaries} loading={loadingDetail} onSelect={selectTemplate} />
 	{:else if step === "configure" && selected}
 		<TemplateConfigureForm
+			{suggested}
 			{selected}
 			{selectedVersion}
 			{fields}
@@ -175,7 +192,9 @@ function reset() {
 
 		{#if deployedUrl}
 			<div class="bg-card border rounded-xl overflow-hidden">
-				<div class="px-4 py-3 border-b text-sm font-medium">Public URL</div>
+				<div class="px-4 py-3 border-b text-sm font-medium">
+					{selected?.tcp ? "Address (connect with TLS)" : "Public URL"}
+				</div>
 				<div class="p-4 flex items-center gap-3">
 					<span class="font-mono text-sm flex-1 truncate">{deployedUrl}</span>
 					<button

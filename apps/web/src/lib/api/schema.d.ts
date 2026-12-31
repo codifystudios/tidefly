@@ -1728,6 +1728,11 @@ export interface components {
             /** Format: int64 */
             port?: number;
             project_id?: string;
+            /**
+             * @description Of an exposed service from image, git_url or dockerfile.
+             * @enum {string}
+             */
+            protocol?: "http" | "tcp";
             /** Format: int64 */
             replicas?: number;
             stack_name?: string;
@@ -1860,6 +1865,8 @@ export interface components {
             readonly $schema?: string;
             api_version: string;
             architecture: string;
+            /** @description Domain under which services get names, empty without a proxy. */
+            base_domain: string;
             /** Format: int64 */
             container_count: number;
             /** Format: double */
@@ -2509,6 +2516,7 @@ export interface components {
             default_version: string;
             description: string;
             docs_url?: string;
+            exposable: boolean;
             fields: components["schemas"]["TemplateField"][] | null;
             icon: string;
             manifest?: unknown;
@@ -2517,6 +2525,7 @@ export interface components {
             official: boolean;
             slug: string;
             tags?: string[] | null;
+            tcp: boolean;
             versions: string[] | null;
         };
         TemplateField: {

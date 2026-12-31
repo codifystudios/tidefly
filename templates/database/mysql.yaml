@@ -41,16 +41,6 @@ fields:
     generated: true
     store_hash: true
     show_plaintext_once: true
-  - key: expose
-    label: Expose externally via TLS
-    type: boolean
-    default: false
-    required: false
-  - key: external_port
-    label: External Port
-    type: port
-    required: false
-    depends_on: expose
 manifest:
   apiVersion: tidefly/v1
   kind: service

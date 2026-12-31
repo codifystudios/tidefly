@@ -2,6 +2,7 @@ package template_test
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -40,7 +41,7 @@ func TestBuiltInTemplates(t *testing.T) {
 				t.Error("name, description and default_version are required")
 			}
 			for _, version := range tmpl.Versions {
-				res, err := tmpl.Resolve(values(tmpl), version)
+				res, err := tmpl.Resolve(values(tmpl), version, tmpl.Exposable)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -71,6 +72,44 @@ func TestBuiltInTemplates(t *testing.T) {
 	}
 }
 
+func TestExpose(t *testing.T) {
+	loader, err := template.NewLoader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	exposed := func(slug string, vars map[string]string, expose bool) (*manifest.ExposeSpec, error) {
+		tmpl, err := loader.Get(slug)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := tmpl.Resolve(vars, "", expose)
+		if err != nil {
+			return nil, err
+		}
+		var m manifest.ServiceManifest
+		if err := json.Unmarshal([]byte(res.ManifestJSON), &m); err != nil {
+			t.Fatal(err)
+		}
+		return m.Spec.Expose, nil
+	}
+	domain := map[string]string{"service_name": "a", "domain": "a.example.com"}
+
+	if e, err := exposed("whoami", domain, true); err != nil || e == nil || e.Domain != "a.example.com" {
+		t.Errorf("exposed: %+v, %v", e, err)
+	}
+	if e, err := exposed("whoami", domain, false); err != nil || e != nil {
+		t.Errorf("not exposed: %+v, %v", e, err)
+	}
+	for name, vars := range map[string]map[string]string{"no domain": {}, "an empty domain": {"domain": ""}} {
+		if _, err := exposed("whoami", vars, true); !errors.Is(err, template.ErrExpose) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := exposed("mysql", domain, true); !errors.Is(err, template.ErrExpose) {
+		t.Errorf("a database: %v", err)
+	}
+}
+
 const minimal = `slug: app
 name: App
 fields: []
@@ -89,7 +128,7 @@ func TestValuesCannotChangeTheStructure(t *testing.T) {
 		t.Fatal(err)
 	}
 	const value = `a", "labels": {"x": "y`
-	res, err := tmpl.Resolve(map[string]string{"name": value}, "")
+	res, err := tmpl.Resolve(map[string]string{"name": value}, "", false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1076,6 +1076,14 @@
           "project_id": {
             "type": "string"
           },
+          "protocol": {
+            "description": "Of an exposed service from image, git_url or dockerfile.",
+            "enum": [
+              "http",
+              "tcp"
+            ],
+            "type": "string"
+          },
           "replicas": {
             "format": "int64",
             "type": "integer"
@@ -1409,6 +1417,10 @@
           "architecture": {
             "type": "string"
           },
+          "base_domain": {
+            "description": "Domain under which services get names, empty without a proxy.",
+            "type": "string"
+          },
           "container_count": {
             "format": "int64",
             "type": "integer"
@@ -1486,6 +1498,7 @@
         },
         "required": [
           "tidefly_version",
+          "base_domain",
           "runtime_type",
           "version",
           "api_version",
@@ -3362,6 +3375,9 @@
           "docs_url": {
             "type": "string"
           },
+          "exposable": {
+            "type": "boolean"
+          },
           "fields": {
             "items": {
               "$ref": "#/components/schemas/TemplateField"
@@ -3396,6 +3412,9 @@
               "null"
             ]
           },
+          "tcp": {
+            "type": "boolean"
+          },
           "versions": {
             "items": {
               "type": "string"
@@ -3415,7 +3434,9 @@
           "versions",
           "default_version",
           "official",
-          "fields"
+          "fields",
+          "exposable",
+          "tcp"
         ],
         "type": "object"
       },

@@ -11,6 +11,7 @@ type Props = {
 	selectedVersion: string;
 	fields: Record<string, string>;
 	expose: boolean;
+	suggested: string;
 	projectId: string;
 	projects: Project[];
 	isPendingProjects: boolean;
@@ -29,6 +30,7 @@ let {
 	selectedVersion,
 	fields,
 	expose,
+	suggested,
 	projectId,
 	projects,
 	isPendingProjects,
@@ -137,67 +139,73 @@ const selectedProject = $derived(projects.find((p) => p.id === projectId));
 			{/if}
 		</div>
 
-		<!-- Expose toggle -->
-		<button
-			onclick={onExposeToggle}
-			class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all {expose
-				? 'border-primary bg-primary/5'
-				: 'border-border hover:border-primary/40'}"
-		>
-			<span
-				class="size-8 rounded-lg flex items-center justify-center shrink-0 {expose
-					? 'bg-primary text-primary-foreground'
-					: 'bg-muted text-muted-foreground'}"
+		{#if selected.exposable}
+			<!-- Expose toggle -->
+			<button
+				onclick={onExposeToggle}
+				class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all {expose
+					? 'border-primary bg-primary/5'
+					: 'border-border hover:border-primary/40'}"
 			>
-				<GlobeIcon class="size-4" />
-			</span>
-			<span class="flex-1">
-				<span class="text-sm font-medium block">Expose via Traefik</span>
-				<span class="text-xs text-muted-foreground">
-					Create a public HTTPS route for this service
+				<span
+					class="size-8 rounded-lg flex items-center justify-center shrink-0 {expose
+						? 'bg-primary text-primary-foreground'
+						: 'bg-muted text-muted-foreground'}"
+				>
+					<GlobeIcon class="size-4" />
 				</span>
-			</span>
-			{#if expose}<CheckIcon class="size-4 text-primary shrink-0" />{/if}
-		</button>
+				<span class="flex-1">
+					<span class="text-sm font-medium block">Expose via Traefik</span>
+					<span class="text-xs text-muted-foreground">
+						{selected.tcp
+							? "Reach it from outside over TLS, on port 443"
+							: "Create a public HTTPS route for this service"}
+					</span>
+				</span>
+				{#if expose}<CheckIcon class="size-4 text-primary shrink-0" />{/if}
+			</button>
 
-		{#if expose}
-			<div class="grid grid-cols-2 gap-4">
-				{#each exposeFields as f (f.key)}
-					{#if f.type === "port"}
-						<div class="space-y-1.5">
-							<label class="text-xs font-medium" for={f.key}>
-								{f.label}
-								{#if f.required}<span class="text-destructive ml-0.5">*</span>{/if}
-							</label>
-							<PortInput
-								value={parseInt(fields[f.key] ?? String(f.default ?? "0"), 10)}
-								onchange={(v) => onFieldChange(f.key, String(v))}
-								label={f.label}
-								required={f.required}
-							/>
-						</div>
-					{:else}
-						<div class="space-y-1.5">
-							<label class="text-xs font-medium" for={f.key}>
-								{f.label}
-								{#if f.required}
-									<span class="text-destructive ml-0.5">*</span>
-								{:else}
-									<span class="text-muted-foreground text-xs">(optional)</span>
-								{/if}
-							</label>
-							<input
-								id={f.key}
-								type="text"
-								placeholder={f.placeholder ?? String(f.default ?? "")}
-								value={fields[f.key]}
-								oninput={(e) => onFieldChange(f.key, (e.target as HTMLInputElement).value)}
-								class="w-full px-3 py-2 text-sm bg-muted/50 border rounded-lg focus:outline-none focus:ring-1 focus:ring-ring font-mono"
-							/>
-						</div>
-					{/if}
-				{/each}
-			</div>
+			{#if expose}
+				<div class="grid grid-cols-2 gap-4">
+					{#each exposeFields as f (f.key)}
+						{#if f.type === "port"}
+							<div class="space-y-1.5">
+								<label class="text-xs font-medium" for={f.key}>
+									{f.label}
+									{#if f.required}<span class="text-destructive ml-0.5">*</span>{/if}
+								</label>
+								<PortInput
+									value={parseInt(fields[f.key] ?? String(f.default ?? "0"), 10)}
+									onchange={(v) => onFieldChange(f.key, String(v))}
+									label={f.label}
+									required={f.required}
+								/>
+							</div>
+						{:else}
+							<div class="space-y-1.5">
+								<label class="text-xs font-medium" for={f.key}>
+									{f.label}
+									{#if f.required && !(f.key === "domain" && suggested)}
+										<span class="text-destructive ml-0.5">*</span>
+									{:else}
+										<span class="text-muted-foreground text-xs">(optional)</span>
+									{/if}
+								</label>
+								<input
+									id={f.key}
+									type="text"
+									placeholder={
+										(f.key === "domain" && suggested) || f.placeholder || String(f.default ?? "")
+									}
+									value={fields[f.key]}
+									oninput={(e) => onFieldChange(f.key, (e.target as HTMLInputElement).value)}
+									class="w-full px-3 py-2 text-sm bg-muted/50 border rounded-lg focus:outline-none focus:ring-1 focus:ring-ring font-mono"
+								/>
+							</div>
+						{/if}
+					{/each}
+				</div>
+			{/if}
 		{/if}
 
 		<!-- Other fields -->

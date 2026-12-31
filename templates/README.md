@@ -55,6 +55,12 @@ manifest:
       strategy: recreate
 ```
 
+A template that serves web traffic has `spec.expose` with `port` and
+`domain: "{domain}"`, and a required field `domain`. The user decides at the
+deploy whether the service gets a public HTTPS route; without `spec.expose`
+the switch is not shown. A service that does not speak HTTP adds
+`protocol: tcp`; it is then reached over TLS on port 443.
+
 `{key}` takes the value of the field `key`, `{version}` the chosen version.
 Quote a text that starts with `{`. The manifest takes the
 fields of a [service manifest](../internal/plane/manifest/schema.go) you write

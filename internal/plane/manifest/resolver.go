@@ -95,10 +95,11 @@ type ResolvedContainer struct {
 }
 
 type ResolvedExpose struct {
-	Port   int
-	Domain string
-	TLS    bool
-	WWW    bool
+	Protocol string
+	Port     int
+	Domain   string
+	TLS      bool
+	WWW      bool
 }
 
 type ResolvedHealth struct {
@@ -180,6 +181,7 @@ func Resolve(m *ServiceManifest) (*ResolvedManifest, error) {
 		expose.Domain = m.Spec.Expose.Domain
 		expose.TLS = m.Spec.Expose.TLS
 		expose.WWW = m.Spec.Expose.WWW
+		expose.Protocol = m.Spec.Expose.Protocol
 	}
 	if expose.Port == 0 {
 		expose.Port = detectPort(image)
@@ -318,6 +320,10 @@ func validate(m *ServiceManifest) error {
 				return fmt.Errorf("manifest: spec.container.build.context git URL is invalid")
 			}
 		}
+	}
+
+	if e := m.Spec.Expose; e != nil && e.Protocol != "" && e.Protocol != "http" && e.Protocol != ProtocolTCP {
+		return fmt.Errorf("manifest: invalid expose protocol %q — must be http or tcp", e.Protocol)
 	}
 
 	if s := m.Spec.Scaling; s != nil {

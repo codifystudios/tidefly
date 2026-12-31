@@ -37,6 +37,7 @@ type ConvertInput struct {
 	Domain       string
 	Port         int
 	Expose       bool
+	Protocol     string
 	Env          []manifest.EnvVar
 	Replicas     int
 	Strategy     string

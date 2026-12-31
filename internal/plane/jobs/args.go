@@ -17,6 +17,7 @@ type DeployArgs struct {
 	Domain       string `json:"domain,omitempty"`
 	Port         int    `json:"port,omitempty"`
 	Expose       bool   `json:"expose,omitempty"`
+	Protocol     string `json:"protocol,omitempty"`
 	Branch       string `json:"branch,omitempty"`
 	Replicas     int    `json:"replicas,omitempty"`
 	Strategy     string `json:"strategy,omitempty"`

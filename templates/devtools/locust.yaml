@@ -22,10 +22,10 @@ fields:
     required: true
     generated: false
   - key: domain
-    label: Domain (optional)
+    label: Domain
     type: string
     placeholder: locust.example.com
-    required: false
+    required: true
     generated: false
 manifest:
   apiVersion: tidefly/v1

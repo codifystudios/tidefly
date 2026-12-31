@@ -66,6 +66,8 @@ func parse(files fs.FS, name string) (*Template, error) {
 		return nil, errors.New("manifest is missing")
 	}
 	t.Category = path.Dir(name)
+	t.Exposable = exposeOf(t.Spec) != nil
+	t.TCP = exposeOf(t.Spec)["protocol"] == "tcp"
 	t.Manifest, err = marshal(t.Spec)
 	return &t, err
 }

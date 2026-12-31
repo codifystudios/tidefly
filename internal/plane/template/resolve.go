@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"strings"
@@ -19,9 +20,16 @@ type ResolveResult struct {
 	Credentials map[string]string
 }
 
+// ErrExpose means that the template cannot be exposed as asked.
+var ErrExpose = errors.New("expose")
+
 // Resolve fills the placeholders of the manifest with vars and the version, and
-// generates the credentials that vars does not give.
-func (t *Template) Resolve(vars map[string]string, version string) (*ResolveResult, error) {
+// generates the credentials that vars does not give. Without expose the service
+// gets no public route; with it vars or the template have to give the domain.
+func (t *Template) Resolve(vars map[string]string, version string, expose bool) (*ResolveResult, error) {
+	if expose && !t.Exposable {
+		return nil, fmt.Errorf("%w: %s cannot be exposed yet", ErrExpose, t.Name)
+	}
 	credentials := make(map[string]string)
 	all := make(map[string]string, len(vars)+1)
 	maps.Copy(all, vars)
@@ -50,11 +58,27 @@ func (t *Template) Resolve(vars map[string]string, version string) (*ResolveResu
 	}
 	// The values are filled into the parsed manifest, so that none of them can
 	// add to its structure.
-	manifest, err := marshal(fill(t.Spec, strings.NewReplacer(pairs...)))
+	// fill copies, so the template itself stays as it is.
+	spec := fill(t.Spec, strings.NewReplacer(pairs...)).(map[string]any)
+	if !expose {
+		if s, ok := spec["spec"].(map[string]any); ok {
+			delete(s, "expose")
+		}
+	} else if domain, _ := exposeOf(spec)["domain"].(string); domain == "" || strings.Contains(domain, "{") {
+		return nil, fmt.Errorf("%w: a domain is required", ErrExpose)
+	}
+	manifest, err := marshal(spec)
 	if err != nil {
 		return nil, err
 	}
 	return &ResolveResult{ManifestJSON: string(manifest), Credentials: credentials}, nil
+}
+
+// exposeOf returns spec.expose of a manifest, or nil.
+func exposeOf(manifest map[string]any) map[string]any {
+	spec, _ := manifest["spec"].(map[string]any)
+	expose, _ := spec["expose"].(map[string]any)
+	return expose
 }
 
 // fill returns a copy of v with the placeholders of its strings replaced.

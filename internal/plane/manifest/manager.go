@@ -41,6 +41,7 @@ type deployArgs struct {
 	Domain       string   `json:"domain,omitempty"`
 	Port         int      `json:"port,omitempty"`
 	Expose       bool     `json:"expose,omitempty"`
+	Protocol     string   `json:"protocol,omitempty"`
 	Branch       string   `json:"branch,omitempty"`
 	Replicas     int      `json:"replicas,omitempty"`
 	Strategy     string   `json:"strategy,omitempty"`
@@ -86,6 +87,7 @@ type DeployInput struct {
 	Domain           string `json:"domain,omitempty"`
 	Port             int    `json:"port,omitempty"`
 	Expose           bool   `json:"expose,omitempty"`
+	Protocol         string `json:"protocol,omitempty" enum:"http,tcp" doc:"Of an exposed service from image, git_url or dockerfile."`
 	Branch           string `json:"branch,omitempty"`
 	GitIntegrationID string `json:"git_integration_id,omitempty"`
 	Replicas         int    `json:"replicas,omitempty"`
@@ -252,7 +254,8 @@ func (m *Manager) Create(ctx context.Context, input DeployInput) (*CreateResult,
 		ServiceID: svc.ID.String(), ManifestJSON: input.ManifestJSON, Image: input.Image,
 		ComposeYAML: input.ComposeYAML, Dockerfile: input.Dockerfile, GitURL: input.GitURL,
 		Name: input.Name, StackName: input.StackName, ProjectID: input.ProjectID,
-		Domain: input.Domain, Port: input.Port, Expose: input.Expose, Branch: input.Branch,
+		Domain: input.Domain, Port: input.Port, Expose: input.Expose, Protocol: input.Protocol,
+		Branch:   input.Branch,
 		Replicas: input.Replicas, Strategy: input.Strategy, Env: input.Env,
 	}, &river.InsertOpts{Queue: "critical"}); err != nil {
 		m.db.Delete(svc)

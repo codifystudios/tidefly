@@ -34,16 +34,12 @@ fields:
     generated: true
     store_hash: true
     show_plaintext_once: true
-  - key: expose
-    label: Expose externally via TLS
-    type: boolean
-    default: false
-    required: false
-  - key: external_port
-    label: External Port
-    type: port
-    required: false
-    depends_on: expose
+  - key: domain
+    label: Domain
+    type: string
+    placeholder: db.example.com
+    required: true
+    generated: false
 manifest:
   apiVersion: tidefly/v1
   kind: service
@@ -67,6 +63,11 @@ manifest:
           mountPath: /data/db
         - name: '{service_name}_config'
           mountPath: /data/configdb
+    expose:
+      port: 27017
+      domain: '{domain}'
+      tls: true
+      protocol: tcp
     health:
       test: [CMD, mongosh, --eval, db.adminCommand('ping')]
       interval: 10s
