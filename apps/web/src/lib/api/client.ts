@@ -34,7 +34,7 @@ export const tokenStore = {
 // ── Refresh ───────────────────────────────────────────────────────────────────
 // Singleton promise — prevents multiple parallel refresh calls.
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
 	if (_refreshPromise) return _refreshPromise;
 
 	_refreshPromise = (async () => {
@@ -73,6 +73,9 @@ async function request<T>(
 	fetchFn: Fetch = fetch,
 	_retry = true
 ): Promise<T> {
+	// A page may load data before anything else has fetched the token.
+	if (!_accessToken) await refreshAccessToken();
+
 	const headers: Record<string, string> = {
 		"Content-Type": "application/json",
 		...(init.headers as Record<string, string>),

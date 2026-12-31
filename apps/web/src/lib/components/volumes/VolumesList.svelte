@@ -40,17 +40,21 @@ let deleteTarget = $state<Volume | null>(null);
 const volumes = $derived((ctx.data?.volumes ?? []).filter((v) => !deletedNames.has(v.name)));
 const isPending = $derived(ctx.isPending);
 
+// Not reactive: an answer must not start the lookups again.
+const asked = new Set<string>();
+
 $effect(() => {
-	volumes.forEach((v) => {
-		if (usedBy[v.name] === undefined) fetchContainers(v.name);
-	});
+	for (const v of volumes) {
+		if (!asked.has(v.name)) fetchContainers(v.name);
+		asked.add(v.name);
+	}
 });
 
 async function fetchContainers(volumeName: string) {
 	try {
 		usedBy[volumeName] = await volumesApi.containers(volumeName);
 	} catch {
-		usedBy[volumeName] = [];
+		// Unknown usage keeps the delete button locked.
 	}
 }
 
@@ -168,7 +172,9 @@ const table = createSvelteTable({
 							</Table.Cell>
 							<Table.Cell class="px-4 py-3">
 								{#if isAdmin}
-									{#if containers.length > 0}
+									{#if !usedBy[v.name]}
+										<Trash2Icon class="size-3 m-2 text-muted-foreground opacity-30" />
+									{:else if containers.length > 0}
 										<Tooltip.Root>
 											<Tooltip.Trigger>
 												<Button

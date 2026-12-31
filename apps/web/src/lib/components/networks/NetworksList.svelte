@@ -30,9 +30,13 @@ const networks = $derived(
 	(query.data ?? []).filter((n) => n.name.toLowerCase().includes(filter.toLowerCase()))
 );
 
+// Not reactive: an answer must not start the lookups again.
+const asked = new Set<string>();
+
 $effect(() => {
 	for (const n of query.data ?? []) {
-		if (usedBy[n.id] === undefined) fetchContainers(n.id);
+		if (!asked.has(n.id)) fetchContainers(n.id);
+		asked.add(n.id);
 	}
 });
 
@@ -40,7 +44,7 @@ async function fetchContainers(id: string) {
 	try {
 		usedBy[id] = await networksApi.containers(id);
 	} catch {
-		usedBy[id] = [];
+		// Unknown usage keeps the delete button locked.
 	}
 }
 </script>
@@ -112,7 +116,9 @@ async function fetchContainers(id: string) {
 							</Table.Cell>
 							<Table.Cell class="px-4 py-3">
 								{#if isAdmin}
-									{#if containers.length > 0}
+									{#if !usedBy[network.id]}
+										<Trash2Icon class="size-3 m-2 text-muted-foreground opacity-30" />
+									{:else if containers.length > 0}
 										<Tooltip.Root>
 											<Tooltip.Trigger>
 												<Button

@@ -1,17 +1,15 @@
 <script lang="ts">
 import { goto } from "$app/navigation";
 import { SearchIcon, Trash2Icon } from "@lucide/svelte";
-import { createMutation } from "@tanstack/svelte-query";
+import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
 import {
 	type ColumnDef,
 	type ColumnFiltersState,
 	getCoreRowModel,
 	getFilteredRowModel,
 } from "@tanstack/table-core";
-import { getContext } from "svelte";
 
 import { imagesApi } from "#lib/api/v1/images/index.js";
-import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
 import type { Image } from "#lib/api/v1/types/images.js";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Badge } from "#lib/components/ui/badge/index.js";
@@ -21,16 +19,17 @@ import * as Table from "#lib/components/ui/table/index.js";
 import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 import { auth } from "#lib/stores/auth.svelte.ts";
 
-const ctx = getContext<{ data: DashboardOverview | undefined; isPending: boolean }>("dashboard");
 const isAdmin = $derived(auth.user?.role === "admin");
 
-let deletedIds = $state<Set<string>>(new Set());
+const queryClient = useQueryClient();
+const query = createQuery(() => ({
+	queryKey: ["images"],
+	queryFn: () => imagesApi.list(),
+}));
 
 const deleteMutation = createMutation(() => ({
 	mutationFn: ({ id, force }: { id: string; force: boolean }) => imagesApi.delete(id, force),
-	onSuccess: (_, { id }) => {
-		deletedIds = new Set([...deletedIds, id]);
-	},
+	onSuccess: () => queryClient.invalidateQueries({ queryKey: ["images"] }),
 }));
 
 let globalFilter = $state("");
@@ -38,20 +37,23 @@ let columnFilters = $state<ColumnFiltersState>([]);
 let usedBy = $state<Record<string, { id: string; name: string }[]>>({});
 let deleteTarget = $state<Image | null>(null);
 
-const images = $derived((ctx.data?.images ?? []).filter((i) => !deletedIds.has(i.id)));
-const isPending = $derived(ctx.isPending);
+const images = $derived(query.data ?? []);
+
+// Not reactive: an answer must not start the lookups again.
+const asked = new Set<string>();
 
 $effect(() => {
-	images.forEach((img) => {
-		if (usedBy[img.id] === undefined) fetchContainers(img.id);
-	});
+	for (const img of images) {
+		if (!asked.has(img.id)) fetchContainers(img.id);
+		asked.add(img.id);
+	}
 });
 
 async function fetchContainers(imageId: string) {
 	try {
 		usedBy[imageId] = await imagesApi.containers(imageId);
 	} catch {
-		usedBy[imageId] = [];
+		// Unknown usage keeps the delete button locked.
 	}
 }
 
@@ -103,6 +105,15 @@ const table = createSvelteTable({
 </script>
 
 <div class="space-y-4">
+	<div>
+		<h1 class="text-lg font-semibold">Images</h1>
+		<p class="text-sm text-muted-foreground">{images.length} total</p>
+	</div>
+
+	{#if query.isError || deleteMutation.isError}
+		<p class="text-sm text-destructive">{(query.error ?? deleteMutation.error)?.message}</p>
+	{/if}
+
 	<div class="relative max-w-xs">
 		<SearchIcon class="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
 		<input
@@ -114,7 +125,7 @@ const table = createSvelteTable({
 	</div>
 
 	<div class="bg-card border rounded-xl overflow-hidden">
-		{#if isPending}
+		{#if query.isPending}
 			{#each Array(4) as _, i (i)}
 				<div class="px-4 py-3 border-b flex items-center gap-4 animate-pulse">
 					<div class="flex-1 space-y-1.5">
@@ -186,7 +197,9 @@ const table = createSvelteTable({
 							</Table.Cell>
 							<Table.Cell class="px-4 py-3">
 								{#if isAdmin}
-									{#if containers.length > 0}
+									{#if !usedBy[img.id]}
+										<Trash2Icon class="size-3 m-2 text-muted-foreground opacity-30" />
+									{:else if containers.length > 0}
 										<Tooltip.Root>
 											<Tooltip.Trigger>
 												<Button

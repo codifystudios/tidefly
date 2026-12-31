@@ -1,4 +1,4 @@
-import { tokenStore } from "#lib/api/client.js";
+import { refreshAccessToken, tokenStore } from "#lib/api/client.js";
 import { authApi } from "#lib/api/v1/auth/index.ts";
 import type { LoginPayload, User } from "#lib/api/v1/types/index.ts";
 
@@ -37,28 +37,10 @@ function createAuthStore() {
 		async init() {
 			if (initialized) return;
 			loading = true;
-			try {
-				const res = await fetch("/api/v1/auth/refresh", {
-					method: "POST",
-					credentials: "include",
-				});
-				if (res.ok) {
-					const data = await res.json();
-					tokenStore.set(data.access_token);
-					hasToken = true;
-				} else {
-					tokenStore.clear();
-					hasToken = false;
-					user = null;
-				}
-			} catch {
-				tokenStore.clear();
-				hasToken = false;
-				user = null;
-			} finally {
-				loading = false;
-				initialized = true;
-			}
+			hasToken = (tokenStore.get() ?? (await refreshAccessToken())) !== null;
+			if (!hasToken) user = null;
+			loading = false;
+			initialized = true;
 		},
 		async refresh() {
 			loading = true;
