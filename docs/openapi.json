@@ -1853,7 +1853,7 @@
             ]
           },
           "user": {
-            "$ref": "#/components/schemas/User"
+            "$ref": "#/components/schemas/CurrentUserResponse"
           },
           "version": {
             "$ref": "#/components/schemas/VersionInfo"
@@ -3867,57 +3867,6 @@
         },
         "required": [
           "ports"
-        ],
-        "type": "object"
-      },
-      "User": {
-        "additionalProperties": false,
-        "properties": {
-          "active": {
-            "type": "boolean"
-          },
-          "created_at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "force_password_change": {
-            "type": "boolean"
-          },
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "project_members": {
-            "items": {
-              "$ref": "#/components/schemas/ProjectMember"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "role": {
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "email",
-          "name",
-          "role",
-          "active",
-          "force_password_change",
-          "created_at",
-          "updated_at"
         ],
         "type": "object"
       },

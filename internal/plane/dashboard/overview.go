@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/codifystudios/tidefly/internal/plane/access"
+	"github.com/codifystudios/tidefly/internal/plane/auth"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/middleware"
 	"github.com/codifystudios/tidefly/internal/plane/models"
@@ -28,29 +29,30 @@ type overviewOutput struct {
 }
 
 type overviewBody struct {
-	User          *models.User           `json:"user"`
-	Projects      []models.Project       `json:"projects"`
-	Notifications []models.Notification  `json:"notifications"`
-	Containers    []runtime.Container    `json:"containers"`
-	Unreachable   []string               `json:"unreachable_servers,omitempty" doc:"Workers whose containers are missing"`
-	Images        []runtime.Image        `json:"images"`
-	Networks      []overviewNetwork      `json:"networks"`
-	Volumes       []runtime.Volume       `json:"volumes"`
-	Settings      *models.SystemSettings `json:"settings,omitempty"`
-	SystemInfo    *systemInfoSnapshot    `json:"system_info,omitempty"`
-	Version       *system.VersionInfo    `json:"version,omitempty"`
+	User          *auth.CurrentUserResponse `json:"user"`
+	Projects      []models.Project          `json:"projects"`
+	Notifications []models.Notification     `json:"notifications"`
+	Containers    []runtime.Container       `json:"containers"`
+	Unreachable   []string                  `json:"unreachable_servers,omitempty" doc:"Workers whose containers are missing"`
+	Images        []runtime.Image           `json:"images"`
+	Networks      []overviewNetwork         `json:"networks"`
+	Volumes       []runtime.Volume          `json:"volumes"`
+	Settings      *models.SystemSettings    `json:"settings,omitempty"`
+	SystemInfo    *systemInfoSnapshot       `json:"system_info,omitempty"`
+	Version       *system.VersionInfo       `json:"version,omitempty"`
 }
 
 // ── Fetch helpers ─────────────────────────────────────────────────────────────
 
-func (h *Handler) fetchUser(ctx context.Context, userID string, mu *sync.Mutex, out **models.User, setErr func(error)) {
+func (h *Handler) fetchUser(ctx context.Context, userID string, mu *sync.Mutex, out **auth.CurrentUserResponse, setErr func(error)) {
 	var u models.User
-	if err := h.db.WithContext(ctx).Where("id = ?", userID).First(&u).Error; err != nil {
+	if err := h.db.WithContext(ctx).Preload("ProjectMembers").Where("id = ?", userID).First(&u).Error; err != nil {
 		setErr(err)
 		return
 	}
 	mu.Lock()
-	*out = &u
+	current := auth.ToCurrentUserResponse(&u)
+	*out = &current
 	mu.Unlock()
 }
 
@@ -207,7 +209,7 @@ func (h *Handler) overview(ctx context.Context, _ *struct{}) (*overviewOutput, e
 		wg       sync.WaitGroup
 		firstErr error
 
-		user          *models.User
+		user          *auth.CurrentUserResponse
 		projects      []models.Project
 		notifications []models.Notification
 		containers    []runtime.Container
