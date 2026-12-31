@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # =============================================================================
 # Tidefly Agent Installer
-# Supports: Docker, Podman (rootful + rootless)
+# Supports: rootful Docker and Podman with nftables
 # =============================================================================
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh \
@@ -14,6 +14,9 @@ TAG="${TIDEFLY_VERSION:-latest}"
 CONTAINER_NAME="tidefly-agent"
 CONFIG_DIR="/etc/tidefly-agent"
 ENV_FILE="$CONFIG_DIR/.env"
+RULES_FILE="$CONFIG_DIR/firewall.nft"
+# The ports of containers on a worker, see internal/plane/nodes.
+WORKER_PORTS="20000-29999"
 COMPOSE_FILE="$CONFIG_DIR/docker-compose.yml"
 
 # ── Colors ────────────────────────────────────────────────────────────────────
@@ -36,6 +39,11 @@ elif command -v podman > /dev/null 2>&1 && podman info > /dev/null 2>&1; then
   if [ "$(id -u)" -eq 0 ]; then
     SOCKET="/run/podman/podman.sock"
   fi
+  # Podman serves its API only if the socket is on.
+  if [ ! -S "$SOCKET" ] && command -v systemctl > /dev/null 2>&1; then
+    systemctl enable --now podman.socket > /dev/null 2>&1 || true
+  fi
+  [ -S "$SOCKET" ] || error "No Podman socket at $SOCKET. Start it: systemctl enable --now podman.socket"
 else
   error "Docker or Podman is required. Install one first:
   Docker: https://docs.docker.com/engine/install/
@@ -46,7 +54,9 @@ info "Using runtime: $RUNTIME"
 
 # ── Validate required inputs ──────────────────────────────────────────────────
 [ -n "${PLANE_ENDPOINT:-}" ] || error "PLANE_ENDPOINT is required (e.g. plane.example.com:7443)"
-[ -n "${PLANE_TOKEN:-}" ]    || error "PLANE_TOKEN is required — generate one in Tidefly UI → Servers → Add Server"
+# A registered worker needs no new token to be set up again.
+[ -n "${PLANE_TOKEN:-}" ] || [ -f "$CONFIG_DIR/client.crt" ] \
+  || error "PLANE_TOKEN is required — generate one in Tidefly UI → Servers → Add Server"
 
 # ── Create config dir ─────────────────────────────────────────────────────────
 mkdir -p "$CONFIG_DIR"
@@ -89,7 +99,7 @@ else
     AGENT_ID="$(od -An -tx1 /dev/urandom | head -4 | tr -d ' \n' | sed 's/\(.\{8\}\)\(.\{4\}\)\(.\{4\}\)\(.\{4\}\)\(.\{12\}\).*/\1-\2-\3-\4-\5/')"
   fi
 
-  AGENT_NAME="${AGENT_NAME:-$(hostname)}"
+  AGENT_NAME="${AGENT_NAME:-$(uname -n)}"
   RUNTIME_SOCKET="$SOCKET"
 
   cat > "$ENV_FILE" << EOF
@@ -104,7 +114,7 @@ AGENT_ENV_FILE=${ENV_FILE}
 
 # ── Plane Connection ───────────────────────────────────────────
 PLANE_ENDPOINT=${PLANE_ENDPOINT}
-PLANE_TOKEN=${PLANE_TOKEN}
+PLANE_TOKEN=${PLANE_TOKEN:-}
 PLANE_HTTP_ENDPOINT=${PLANE_HTTP_ENDPOINT:-}
 
 # ── Certificate Paths ──────────────────────────────────────────
@@ -123,6 +133,88 @@ EOF
   success "Config written to $ENV_FILE"
 fi
 
+# ── Let only the plane reach the worker ports ─────────────────────────────────
+# A table of its own, ahead of the address translation of Docker and Podman.
+write_rules() {
+  v4="" v6=""
+  for a in $1; do
+    case "$a" in
+      *:*) v6="${v6:+$v6, }$a" ;;
+      *)   v4="${v4:+$v4, }$a" ;;
+    esac
+  done
+  {
+    echo "table inet tidefly_agent"
+    echo "delete table inet tidefly_agent"
+    echo "table inet tidefly_agent {"
+    echo "  chain workers {"
+    echo "    type filter hook prerouting priority mangle; policy accept;"
+    echo '    iif "lo" accept'
+    echo "    ct state established,related accept"
+    echo "    fib daddr type != local accept"
+    echo "    meta l4proto != { tcp, udp } accept"
+    echo "    th dport != $WORKER_PORTS accept"
+    if [ -n "$v4" ]; then echo "    ip saddr { $v4 } accept"; fi
+    if [ -n "$v6" ]; then echo "    ip6 saddr { $v6 } accept"; fi
+    echo "    drop"
+    echo "  }"
+    echo "}"
+  } > "$RULES_FILE.new"
+}
+
+# Sets ALLOWED, or OPEN to the reason the ports stay open.
+restrict_ports() {
+  ALLOWED="" OPEN=""
+  addresses="${PLANE_ADDRESSES:-$(sed -n 's/^PLANE_ADDRESSES=//p' "$ENV_FILE")}"
+  addresses="$(echo "$addresses" | tr ',' ' ')"
+  if [ -n "${PLANE_ADDRESSES:-}" ]; then
+    tmp_env="$(mktemp)"
+    grep -v '^PLANE_ADDRESSES=' "$ENV_FILE" > "$tmp_env" || true
+    echo "PLANE_ADDRESSES=${PLANE_ADDRESSES}" >> "$tmp_env"
+    mv "$tmp_env" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+  fi
+
+  nft="$(command -v nft)" || { OPEN="nft is not installed"; return; }
+  if [ -z "$addresses" ]; then
+    host="${PLANE_ENDPOINT%:*}"
+    host="${host#[}"
+    host="${host%]}"
+    addresses="$(getent ahosts "$host" | awk '{print $1}' | sort -u | tr '\n' ' ')"
+    [ -n "$addresses" ] || { OPEN="$host does not resolve"; return; }
+  fi
+
+  write_rules "$addresses"
+  # A refused file must not replace the one that loads at boot.
+  "$nft" -f "$RULES_FILE.new" || { OPEN="nft refused $RULES_FILE.new"; return; }
+  mv "$RULES_FILE.new" "$RULES_FILE"
+  ALLOWED="${addresses% }"
+
+  command -v systemctl > /dev/null 2>&1 || { OPEN="without systemd the rules are gone after a reboot"; return; }
+  cat > /etc/systemd/system/tidefly-agent-firewall.service << EOF
+[Unit]
+Description=Tidefly Agent firewall
+After=nftables.service
+Before=docker.service podman-restart.service tidefly-agent.service
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=$nft -f $RULES_FILE
+ExecReload=$nft -f $RULES_FILE
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  systemctl daemon-reload
+  systemctl enable tidefly-agent-firewall > /dev/null 2>&1 \
+    && systemctl restart tidefly-agent-firewall \
+    || OPEN="the unit tidefly-agent-firewall does not start, the rules are gone after a reboot"
+}
+restrict_ports
+
 # ── Write docker-compose.yml ──────────────────────────────────────────────────
 cat > "$COMPOSE_FILE" << EOF
 services:
@@ -133,7 +225,7 @@ services:
     env_file:
       - ${ENV_FILE}
     volumes:
-      - ${SOCKET}:/var/run/docker.sock
+      - ${SOCKET}:${SOCKET}
       - ${CONFIG_DIR}:${CONFIG_DIR}
     network_mode: host
 EOF
@@ -160,7 +252,7 @@ elif command -v docker > /dev/null 2>&1 && [ "$RUNTIME" = "docker" ]; then
     --name "$CONTAINER_NAME" \
     --restart unless-stopped \
     --env-file "$ENV_FILE" \
-    -v "${SOCKET}:/var/run/docker.sock" \
+    -v "${SOCKET}:${SOCKET}" \
     -v "${CONFIG_DIR}:${CONFIG_DIR}" \
     --network host \
     "${IMAGE}:${TAG}"
@@ -169,7 +261,7 @@ else
     --name "$CONTAINER_NAME" \
     --restart unless-stopped \
     --env-file "$ENV_FILE" \
-    -v "${SOCKET}:/var/run/docker.sock" \
+    -v "${SOCKET}:${SOCKET}" \
     -v "${CONFIG_DIR}:${CONFIG_DIR}" \
     --network host \
     "${IMAGE}:${TAG}"
@@ -209,3 +301,15 @@ info "  Config:  ${ENV_FILE}"
 echo ""
 info "The agent will register with your Plane automatically."
 info "Once registered, it will appear in the Tidefly UI → Servers."
+echo ""
+if [ -n "$ALLOWED" ]; then
+  success "Ports $WORKER_PORTS accept connections from $ALLOWED only"
+fi
+if [ -n "$OPEN" ]; then
+  if [ -n "$ALLOWED" ]; then
+    warn "This does not last: $OPEN."
+  else
+    warn "Ports $WORKER_PORTS are not protected: $OPEN."
+  fi
+  warn "Restrict them yourself, see docs/operations.md."
+fi

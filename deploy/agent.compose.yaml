@@ -6,8 +6,8 @@ services:
     env_file:
       - /etc/tidefly-agent/.env
     volumes:
-      # With Podman mount its socket instead and set RUNTIME_SOCKET to it, for
-      # example /run/podman/podman.sock.
+      # With Podman mount its socket instead, for example
+      # /run/podman/podman.sock, and set RUNTIME_SOCKET to the path.
       - /var/run/docker.sock:/var/run/docker.sock
       - /etc/tidefly-agent:/etc/tidefly-agent
     network_mode: host

@@ -23,12 +23,48 @@ curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/
 
 The agent runs on Linux (amd64, arm64, armv7) and needs outbound TCP to the plane on 7443 (gRPC)
 and 8181 (registration). Its configuration is `/etc/tidefly-agent/.env`, see
-[`agent.env.example`](../deploy/agent.env.example). The agent uses the Docker API; Podman works
-only through its compatible socket.
+[`agent.env.example`](../deploy/agent.env.example). The install script runs as root and sets up
+rootful Docker or Podman; for a rootless runtime, install the agent by hand.
 
 ```sh
 docker logs -f tidefly-agent
 ```
+
+### Worker ports
+
+The plane reaches the services of a worker on ports 20000-29999. The install script lets only the
+plane connect to them, with the nftables table `tidefly_agent` in
+`/etc/tidefly-agent/firewall.nft`, loaded at boot by `tidefly-agent-firewall.service`. It takes the
+addresses of the host in `PLANE_ENDPOINT`, and says at the end if it could not protect the ports.
+Workers installed earlier stay open until you run the install command on them again; a registered
+worker needs no `PLANE_TOKEN` for that.
+
+If the plane connects from other addresses, behind NAT or over a private network, or if its address
+changes, run the install command again with `PLANE_ADDRESSES=203.0.113.10` (comma separated, ranges
+like `10.0.0.0/24` work). Where the plane and a worker share a host, the plane connects from its
+container network, so allow that range.
+
+Without the script, restrict the ports with the firewall of your provider, or load this with
+`nft -f` and keep it across reboots. Replace the address with the one of your plane. Rules of ufw and
+the `INPUT` chain do not apply to ports that rootful Docker publishes.
+
+```nft
+table inet tidefly_agent {
+  chain workers {
+    type filter hook prerouting priority mangle; policy accept;
+    iif "lo" accept
+    ct state established,related accept
+    fib daddr type != local accept
+    meta l4proto != { tcp, udp } accept
+    th dport != 20000-29999 accept
+    ip saddr { 203.0.113.10 } accept
+    drop
+  }
+}
+```
+
+Traffic from the plane to a worker is plain HTTP. Where others can read it, connect the two over a
+private network or a VPN such as WireGuard, and set `PLANE_ADDRESSES` to match.
 
 ### Certificates
 
