@@ -1,17 +1,5 @@
-export type NotificationSeverity = "FATAL" | "ERROR" | "WARN";
+import type { Schemas } from "#lib/api/typed.ts";
 
-export interface Notification {
-	id: string;
-	container_id: string;
-	container_name: string;
-	severity: NotificationSeverity;
-	message: string;
-	occurrence_count: number;
-	acknowledged_at: string | null;
-	created_at: string;
-	updated_at: string;
-}
-
-export interface NotificationCount {
-	count: number;
-}
+export type Notification = Schemas["Notification"];
+export type NotificationCount = Schemas["CountOutputBody"];
+export type NotificationSeverity = Notification["severity"];

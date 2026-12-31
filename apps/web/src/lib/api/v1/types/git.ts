@@ -1,50 +1,12 @@
-// Mirrors: backend/internal/manifest/git/types/types.go + models/git_integration.go
+import type { Schemas } from "#lib/api/typed.ts";
 
 export type GitProvider = "github" | "gitlab" | "gitea" | "bitbucket";
 export type GitAuthType = "token" | "oauth2";
 
-export interface GitIntegration {
-	id: string;
-	name: string;
-	provider: GitProvider;
-	base_url?: string;
-	auth_type: GitAuthType;
-	is_owner: boolean;
-	project_ids: string[];
-	created_at: string;
-	updated_at: string;
-}
-
-export interface GitRepository {
-	id: string;
-	name: string;
-	full_name: string;
-	description: string;
-	clone_url: string;
-	ssh_url: string;
-	private: boolean;
-	default_branch: string;
-	updated_at: string;
-}
-
-export interface GitBranch {
-	name: string;
-	commit_sha: string;
-	protected: boolean;
-}
-
-export interface CreateGitIntegrationRequest {
-	name: string;
-	provider: GitProvider;
-	base_url?: string;
-	token: string;
-	username?: string;
-}
-
-export interface ValidateGitIntegrationResponse {
-	valid: boolean;
-	error?: string;
-}
+export type GitIntegration = Schemas["IntegrationResponse"];
+export type GitRepository = Schemas["Repository"];
+export type GitBranch = Schemas["Branch"];
+export type CreateGitIntegrationRequest = Schemas["GitCreateInputBody"];
 
 export const providerMeta: Record<
 	GitProvider,

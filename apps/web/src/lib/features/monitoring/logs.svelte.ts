@@ -24,11 +24,12 @@ function createAppLogsStore() {
 		loading = true;
 		error = null;
 		try {
-			const res = await logsApi.listApp({ limit, offset, ...params });
+			const { reset: _, ...filter } = params;
+			const res = await logsApi.listApp({ limit, offset, ...filter });
 			if (params.reset || offset === 0) {
-				logs = res.logs;
+				logs = res.logs ?? [];
 			} else {
-				logs = [...logs, ...res.logs];
+				logs = [...logs, ...(res.logs ?? [])];
 			}
 			total = res.total;
 			offset = logs.length;
@@ -120,7 +121,7 @@ function createAuditLogsStore() {
 	const limit = 100;
 
 	async function load(
-		params: { user_id?: string; action?: string; success?: boolean; reset?: boolean } = {}
+		params: { user_id?: string; action?: string; success?: "true" | "false"; reset?: boolean } = {}
 	) {
 		if (params.reset) {
 			offset = 0;
@@ -129,11 +130,12 @@ function createAuditLogsStore() {
 		loading = true;
 		error = null;
 		try {
-			const res = await logsApi.listAudit({ limit, offset, ...params });
+			const { reset: _, ...filter } = params;
+			const res = await logsApi.listAudit({ limit, offset, ...filter });
 			if (params.reset || offset === 0) {
-				logs = res.logs;
+				logs = res.logs ?? [];
 			} else {
-				logs = [...logs, ...res.logs];
+				logs = [...logs, ...(res.logs ?? [])];
 			}
 			total = res.total;
 			offset = logs.length;
@@ -161,7 +163,8 @@ function createAuditLogsStore() {
 			return logs.length < total;
 		},
 		load,
-		loadMore: (params?: { user_id?: string; action?: string; success?: boolean }) => load(params),
+		loadMore: (params?: { user_id?: string; action?: string; success?: "true" | "false" }) =>
+			load(params),
 	};
 }
 

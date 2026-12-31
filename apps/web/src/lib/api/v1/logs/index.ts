@@ -1,29 +1,10 @@
-import { api } from "#lib/api/index.ts";
-import type {
-	AppLog,
-	AppLogsParams,
-	AuditLog,
-	AuditLogsParams,
-	LogsResponse,
-} from "#lib/api/v1/types/logs.js";
+import type { paths } from "#lib/api/schema.d.ts";
+import { api } from "#lib/api/typed.ts";
+
+type AppParams = paths["/api/v1/logs/app"]["get"]["parameters"]["query"];
+type AuditParams = paths["/api/v1/logs/audit"]["get"]["parameters"]["query"];
 
 export const logsApi = {
-	listApp: (params: AppLogsParams = {}) => {
-		const q = new URLSearchParams();
-		if (params.limit) q.set("limit", String(params.limit));
-		if (params.offset) q.set("offset", String(params.offset));
-		if (params.level) q.set("level", params.level);
-		if (params.component) q.set("component", params.component);
-		return api.get<LogsResponse<AppLog>>(`/api/v1/logs/app?${q}`);
-	},
-
-	listAudit: (params: AuditLogsParams = {}) => {
-		const q = new URLSearchParams();
-		if (params.limit) q.set("limit", String(params.limit));
-		if (params.offset) q.set("offset", String(params.offset));
-		if (params.user_id) q.set("user_id", params.user_id);
-		if (params.action) q.set("action", params.action);
-		if (params.success !== undefined) q.set("success", String(params.success));
-		return api.get<LogsResponse<AuditLog>>(`/api/v1/logs/audit?${q}`);
-	},
+	listApp: (query: AppParams = {}) => api.get("/api/v1/logs/app", { query }),
+	listAudit: (query: AuditParams = {}) => api.get("/api/v1/logs/audit", { query }),
 };

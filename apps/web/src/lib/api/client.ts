@@ -67,7 +67,7 @@ export async function refreshAccessToken(): Promise<string | null> {
 
 type Fetch = typeof fetch;
 
-async function request<T>(
+export async function request<T>(
 	path: string,
 	init: RequestInit = {},
 	fetchFn: Fetch = fetch,
@@ -116,16 +116,3 @@ async function request<T>(
 
 	return body as T;
 }
-
-// ── Public API ────────────────────────────────────────────────────────────────
-
-export const api = {
-	get: <T>(path: string, fetchFn?: Fetch) => request<T>(path, {}, fetchFn),
-	post: <T>(path: string, body?: unknown, fetchFn?: Fetch) =>
-		request<T>(path, { method: "POST", body: JSON.stringify(body) }, fetchFn),
-	put: <T>(path: string, body?: unknown, fetchFn?: Fetch) =>
-		request<T>(path, { method: "PUT", body: JSON.stringify(body) }, fetchFn),
-	patch: <T>(path: string, body?: unknown, fetchFn?: Fetch) =>
-		request<T>(path, { method: "PATCH", body: JSON.stringify(body) }, fetchFn),
-	delete: <T>(path: string, fetchFn?: Fetch) => request<T>(path, { method: "DELETE" }, fetchFn),
-};

@@ -52,7 +52,7 @@ $effect(() => {
 
 async function fetchContainers(imageId: string) {
 	try {
-		usedBy[imageId] = await imagesApi.containers(imageId);
+		usedBy[imageId] = (await imagesApi.containers(imageId)) ?? [];
 	} catch {
 		// Unknown usage keeps the delete button locked.
 	}
@@ -101,7 +101,9 @@ const table = createSvelteTable({
 	getCoreRowModel: getCoreRowModel(),
 	getFilteredRowModel: getFilteredRowModel(),
 	globalFilterFn: (row, _, filterValue) =>
-		row.original.tags.some((t: string) => t.toLowerCase().includes(filterValue.toLowerCase())),
+		(row.original.tags ?? []).some((t: string) =>
+			t.toLowerCase().includes(filterValue.toLowerCase())
+		),
 });
 </script>
 
@@ -160,7 +162,7 @@ const table = createSvelteTable({
 						<Table.Row class="border-b last:border-0 hover:bg-muted/30 group">
 							<Table.Cell class="px-4 py-3">
 								<div class="flex flex-wrap gap-1">
-									{#if img.tags.length === 0}
+									{#if (img.tags ?? []).length === 0}
 										<span class="text-xs text-muted-foreground font-mono">
 											{img.id.slice(7, 19)}
 										</span>
@@ -255,9 +257,9 @@ const table = createSvelteTable({
 		<AlertDialog.Header>
 			<AlertDialog.Title>Delete image?</AlertDialog.Title>
 			<AlertDialog.Description>
-				{#if deleteTarget && deleteTarget.tags.length > 0}
+				{#if deleteTarget && (deleteTarget.tags ?? []).length > 0}
 					This will permanently delete
-					<span class="font-medium text-foreground">{deleteTarget.tags[0]}</span>.
+					<span class="font-medium text-foreground">{(deleteTarget.tags ?? [])[0]}</span>.
 				{:else}
 					This will permanently delete image
 					<span class="font-mono text-foreground">{deleteTarget?.id.slice(7, 19)}</span>.

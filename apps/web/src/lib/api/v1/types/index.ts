@@ -6,7 +6,6 @@ export * from "./git.js";
 export * from "./images.js";
 export * from "./logs.js";
 export * from "./manifest.js";
-export * from "./metrics.js";
 export * from "./networks.js";
 export * from "./notifications.js";
 export * from "./projects.js";

@@ -34,7 +34,7 @@ type Service struct {
 	Name         string        `gorm:"not null;uniqueIndex"         json:"name"`
 	TemplateSlug string        `gorm:"not null;default:''"          json:"template_slug"`
 	Version      string        `gorm:"not null;default:''"          json:"version"`
-	Status       ServiceStatus `gorm:"not null;default:'deploying'" json:"status"`
+	Status       ServiceStatus `gorm:"not null;default:'deploying'" json:"status" enum:"deploying,running,stopped,restarting,failed"`
 	ProjectID    string        `gorm:"not null;index;default:''"    json:"project_id"`
 
 	// WorkerID is set when the service runs on a remote worker node.

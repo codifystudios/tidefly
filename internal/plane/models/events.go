@@ -18,7 +18,7 @@ type Notification struct {
 	ID              string               `gorm:"primaryKey;type:varchar(26)"     json:"id"`
 	ContainerID     string               `gorm:"index;not null"                  json:"container_id"`
 	ContainerName   string               `gorm:"not null"                        json:"container_name"`
-	Severity        NotificationSeverity `gorm:"type:varchar(10);not null;index" json:"severity"`
+	Severity        NotificationSeverity `gorm:"type:varchar(10);not null;index" json:"severity" enum:"INFO,WARN,ERROR,FATAL"`
 	Message         string               `gorm:"type:text;not null"              json:"message"`
 	Fingerprint     string               `gorm:"uniqueIndex;not null"            json:"-"`
 	OccurrenceCount int                  `gorm:"default:1"                       json:"occurrence_count"`
@@ -91,7 +91,7 @@ type Webhook struct {
 	Branch   string `                                  json:"branch"`
 	Provider string `gorm:"not null;default:'generic'" json:"provider"`
 
-	TriggerType WebhookTriggerType `gorm:"not null" json:"trigger_type"`
+	TriggerType WebhookTriggerType `gorm:"not null" json:"trigger_type" enum:"redeploy,deploy,update_notify"`
 
 	// Redeploy trigger
 	ServiceID *string `gorm:"index" json:"service_id,omitempty"`
@@ -103,7 +103,7 @@ type Webhook struct {
 	FieldOverrides   string  `gorm:"type:text" json:"field_overrides,omitempty"`
 
 	LastTriggeredAt *time.Time    `json:"last_triggered_at,omitempty"`
-	LastStatus      WebhookStatus `json:"last_status,omitempty"`
+	LastStatus      WebhookStatus `json:"last_status,omitempty" enum:"pending,success,failed"`
 	LastError       string        `json:"last_error,omitempty"`
 	TriggerCount    int64         `gorm:"default:0" json:"trigger_count"`
 }
@@ -122,7 +122,7 @@ type WebhookDelivery struct {
 	PushedBy  string `json:"pushed_by"`
 	RepoURL   string `json:"repo_url"`
 
-	Status   WebhookStatus `json:"status"`
+	Status   WebhookStatus `json:"status" enum:"pending,success,failed"`
 	ErrorMsg string        `json:"error_msg,omitempty"`
 	JobID    string        `json:"job_id,omitempty"`
 	Duration int64         `json:"duration_ms"`

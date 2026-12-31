@@ -42,7 +42,7 @@ $effect(() => {
 
 async function fetchContainers(id: string) {
 	try {
-		usedBy[id] = await networksApi.containers(id);
+		usedBy[id] = (await networksApi.containers(id)) ?? [];
 	} catch {
 		// Unknown usage keeps the delete button locked.
 	}

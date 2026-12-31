@@ -8,7 +8,7 @@ type CurrentUserResponse struct {
 	ID                  string          `json:"id"`
 	Email               string          `json:"email"`
 	Name                string          `json:"name"`
-	Role                models.UserRole `json:"role"`
+	Role                models.UserRole `json:"role" enum:"admin,member"`
 	ForcePasswordChange bool            `json:"force_password_change"`
 	ProjectIDs          []string        `json:"project_ids"`
 }

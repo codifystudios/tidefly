@@ -8,5 +8,5 @@ export const load: PageLoad = async ({ fetch }) => {
 		templatesApi.list(fetch),
 		projectsApi.list(fetch),
 	]);
-	return { summaries, projects };
+	return { summaries: summaries ?? [], projects };
 };

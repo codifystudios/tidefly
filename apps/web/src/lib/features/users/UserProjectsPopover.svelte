@@ -18,6 +18,7 @@ const projectsQuery = createQuery(() => ({
 	staleTime: 60_000,
 }));
 
+const projectIds = $derived(user.project_ids ?? []);
 const allProjects = $derived(projectsQuery.data ?? []);
 
 let selected = $state<Set<string>>(new Set<string>());
@@ -26,7 +27,7 @@ let triggerEl = $state<HTMLButtonElement | null>(null);
 let pos = $state({ top: 0, left: 0 });
 
 $effect(() => {
-	selected = new Set(user.project_ids);
+	selected = new Set(projectIds);
 });
 
 function openDropdown() {
@@ -76,15 +77,15 @@ function toggle(id: string) {
 }
 
 function cancel() {
-	selected = new Set(user.project_ids);
+	selected = new Set(projectIds);
 	open = false;
 }
 
 const isDirty = $derived(
-	JSON.stringify([...selected].sort()) !== JSON.stringify([...user.project_ids].sort())
+	JSON.stringify([...selected].sort()) !== JSON.stringify([...projectIds].sort())
 );
 
-const assignedCount = $derived(user.project_ids.length);
+const assignedCount = $derived(projectIds.length);
 </script>
 
 <!-- Trigger -->

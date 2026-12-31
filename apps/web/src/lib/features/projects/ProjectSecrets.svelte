@@ -22,7 +22,7 @@ const query = createQuery(() => ({
 	refetchInterval: redeploying.length > 0 ? 3000 : (false as const),
 }));
 const outdated = $derived(
-	(query.data ?? []).flatMap((s) => s.services.filter((u) => u.outdated).map((u) => u.id))
+	(query.data ?? []).flatMap((s) => (s.services ?? []).filter((u) => u.outdated).map((u) => u.id))
 );
 $effect(() => {
 	if (redeploying.some((id) => !outdated.includes(id))) {
@@ -83,7 +83,7 @@ const exists = $derived((query.data ?? []).some((s: Secret) => s.name === name.t
 					<span class="font-mono font-medium">{secret.name}</span>
 					<span class="text-muted-foreground">version {secret.version}</span>
 					<span class="text-muted-foreground truncate">
-						{secret.services.map((s) => s.name).join(", ")}
+						{(secret.services ?? []).map((s) => s.name).join(", ")}
 					</span>
 					{#if isAdmin}
 						<Button
@@ -91,14 +91,14 @@ const exists = $derived((query.data ?? []).some((s: Secret) => s.name === name.t
 							size="sm"
 							class="ml-auto"
 							aria-label="Delete {secret.name}"
-							disabled={secret.services.length > 0 || deleteMutation.isPending}
+							disabled={(secret.services ?? []).length > 0 || deleteMutation.isPending}
 							onclick={() => deleteMutation.mutate(secret.name)}
 						>
 							<Trash2Icon class="size-3.5" />
 						</Button>
 					{/if}
 				</div>
-				{#each secret.services.filter((s) => s.outdated) as service (service.id)}
+				{#each (secret.services ?? []).filter((s) => s.outdated) as service (service.id)}
 					<div
 						class="flex items-center gap-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2"
 					>

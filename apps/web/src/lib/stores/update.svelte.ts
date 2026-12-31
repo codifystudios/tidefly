@@ -1,17 +1,6 @@
-export interface ComponentVersion {
-	name: string;
-	current: string;
-	latest: string;
-	update_available: boolean;
-	changelog: string;
-	release_url: string;
-	prerelease: boolean;
-}
-
-export interface VersionInfo {
-	components: ComponentVersion[];
-	any_update_available: boolean;
-}
+import type { Schemas } from "#lib/api/typed.ts";
+export type ComponentVersion = Schemas["ComponentVersion"];
+export type VersionInfo = Schemas["VersionInfo"];
 
 export interface UpdateProgress {
 	step: string;
@@ -144,7 +133,7 @@ function createUpdateStore() {
 			return info?.components ?? [];
 		},
 		get releaseNotes() {
-			return info?.components.find((c) => c.update_available)?.changelog ?? null;
+			return info?.components?.find((c) => c.update_available)?.changelog ?? null;
 		},
 		setVersionInfo,
 		triggerUpdate,

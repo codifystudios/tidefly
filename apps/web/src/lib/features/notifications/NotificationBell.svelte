@@ -17,6 +17,8 @@ function severityClass(severity: Notification["severity"]): string {
 			return "bg-orange-500/20 text-orange-400 border-orange-500/30";
 		case "WARN":
 			return "bg-yellow-500/20 text-yellow-400 border-yellow-500/30";
+		case "INFO":
+			return "bg-blue-500/20 text-blue-400 border-blue-500/30";
 	}
 }
 
@@ -28,6 +30,8 @@ function severityDot(severity: Notification["severity"]): string {
 			return "bg-orange-500";
 		case "WARN":
 			return "bg-yellow-500";
+		case "INFO":
+			return "bg-blue-500";
 	}
 }
 
