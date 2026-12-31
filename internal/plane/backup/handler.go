@@ -182,7 +182,7 @@ type downloadURLOutput struct {
 }
 
 func (h *Handler) downloadURL(ctx context.Context, input *downloadURLInput) (*downloadURLOutput, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 64)
+	id, err := strconv.ParseUint(input.ID, 10, 0)
 	if err != nil {
 		return nil, huma.Error400BadRequest("invalid id")
 	}
@@ -215,7 +215,7 @@ type restoreOutput struct {
 }
 
 func (h *Handler) restorePostgres(ctx context.Context, input *restoreInput) (*restoreOutput, error) {
-	id, err := strconv.ParseUint(input.ID, 10, 64)
+	id, err := strconv.ParseUint(input.ID, 10, 0)
 	if err != nil {
 		return nil, huma.Error400BadRequest("invalid id")
 	}
