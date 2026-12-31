@@ -26,27 +26,14 @@ type listTemplatesOutput struct {
 }
 
 func (h *Handler) listTemplates(_ context.Context, input *listTemplatesInput) (*listTemplatesOutput, error) {
-	var (
-		summaries []Summary
-		err       error
-	)
-
+	var keep func(Summary) bool
 	switch {
 	case input.Category != "":
-		summaries, err = h.loader.ListByCategory(input.Category)
+		keep = ByCategory(input.Category)
 	case input.Tag != "":
-		summaries, err = h.loader.ListByTag(input.Tag)
-	default:
-		summaries, err = h.loader.List()
+		keep = ByTag(input.Tag)
 	}
-
-	if err != nil {
-		return nil, huma.Error503ServiceUnavailable("templates unavailable: " + err.Error())
-	}
-	if summaries == nil {
-		summaries = []Summary{}
-	}
-	return &listTemplatesOutput{Body: summaries}, nil
+	return &listTemplatesOutput{Body: h.loader.List(keep)}, nil
 }
 
 // ── Get ───────────────────────────────────────────────────────────────────────

@@ -1,240 +1,100 @@
 package template
 
 import (
-	"context"
-	"encoding/json"
+	"bytes"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"sync"
-	"time"
+	"io/fs"
+	"path"
+	"slices"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/codifystudios/tidefly/templates"
 )
 
-const (
-	defaultRepoOwner = "tidefly-oss"
-	defaultRepoName  = "tidefly-templates"
-	defaultBranch    = "main"
+// ErrNotFound means there is no template with the slug.
+var ErrNotFound = errors.New("template not found")
 
-	indexCacheTTL    = 5 * time.Minute
-	templateCacheTTL = 30 * time.Minute
-	fetchTimeout     = 15 * time.Second
-)
-
+// Loader holds the templates of this build. They are read once and not changed.
 type Loader struct {
-	owner  string
-	repo   string
-	branch string
-	client *http.Client
-
-	indexMu      sync.RWMutex
-	index        []Summary
-	indexFetched time.Time
-
-	tmplMu    sync.RWMutex
-	templates map[string]*cachedTemplate
+	all    []*Template
+	bySlug map[string]*Template
 }
 
-type cachedTemplate struct {
-	tmpl    *Template
-	fetched time.Time
+// NewLoader reads the built-in templates.
+func NewLoader() (*Loader, error) {
+	return Load(templates.Files)
 }
 
-func NewLoader() *Loader {
-	return &Loader{
-		owner:     defaultRepoOwner,
-		repo:      defaultRepoName,
-		branch:    defaultBranch,
-		client:    &http.Client{Timeout: fetchTimeout},
-		templates: make(map[string]*cachedTemplate),
-	}
-}
-
-func (l *Loader) rawURL(path string) string {
-	return fmt.Sprintf(
-		"https://raw.githubusercontent.com/%s/%s/%s/%s",
-		l.owner, l.repo, l.branch, path,
-	)
-}
-
-// ── Index ─────────────────────────────────────────────────────────────────────
-
-func (l *Loader) List() ([]Summary, error) {
-	if err := l.refreshIndexIfStale(); err != nil {
-		return nil, err
-	}
-	l.indexMu.RLock()
-	defer l.indexMu.RUnlock()
-	return l.index, nil
-}
-
-func (l *Loader) ListByCategory(category string) ([]Summary, error) {
-	all, err := l.List()
+// Load reads every <category>/<slug>.yaml of files.
+func Load(files fs.FS) (*Loader, error) {
+	names, err := fs.Glob(files, "*/*.yaml")
 	if err != nil {
 		return nil, err
 	}
-	var result []Summary
-	for _, s := range all {
-		if s.Category == category {
-			result = append(result, s)
+	l := &Loader{bySlug: make(map[string]*Template, len(names))}
+	for _, name := range names {
+		t, err := parse(files, name)
+		if err != nil {
+			return nil, fmt.Errorf("template %s: %w", name, err)
 		}
-	}
-	return result, nil
-}
-
-func (l *Loader) ListByTag(tag string) ([]Summary, error) {
-	all, err := l.List()
-	if err != nil {
-		return nil, err
-	}
-	var result []Summary
-	for _, s := range all {
-		for _, t := range s.Tags {
-			if t == tag {
-				result = append(result, s)
-				break
-			}
+		if _, ok := l.bySlug[t.Slug]; ok {
+			return nil, fmt.Errorf("template %s: slug %q is used twice", name, t.Slug)
 		}
+		l.all = append(l.all, t)
+		l.bySlug[t.Slug] = t
 	}
-	return result, nil
+	return l, nil
 }
 
-func (l *Loader) refreshIndexIfStale() error {
-	l.indexMu.RLock()
-	stale := time.Since(l.indexFetched) > indexCacheTTL
-	l.indexMu.RUnlock()
-	if !stale {
-		return nil
-	}
-	return l.fetchIndex()
-}
-
-func (l *Loader) fetchIndex() error {
-	ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, l.rawURL("index.json"), nil)
-	if err != nil {
-		return err
-	}
-
-	resp, err := l.client.Do(req)
-	if err != nil {
-		return fmt.Errorf("fetch index.json: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fetch index.json: HTTP %d", resp.StatusCode)
-	}
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return fmt.Errorf("read index.json: %w", err)
-	}
-
-	var summaries []Summary
-	if err := json.Unmarshal(data, &summaries); err != nil {
-		return fmt.Errorf("parse index.json: %w", err)
-	}
-
-	l.indexMu.Lock()
-	l.index = summaries
-	l.indexFetched = time.Now()
-	l.indexMu.Unlock()
-
-	return nil
-}
-
-// ── Individual templates ───────────────────────────────────────────────────────
-
-func (l *Loader) Get(slug string) (*Template, error) {
-	l.tmplMu.RLock()
-	cached, ok := l.templates[slug]
-	l.tmplMu.RUnlock()
-
-	if ok && time.Since(cached.fetched) < templateCacheTTL {
-		return cached.tmpl, nil
-	}
-
-	return l.fetchTemplate(slug)
-}
-
-func (l *Loader) fetchTemplate(slug string) (*Template, error) {
-	// Find the path from the index — category/slug.json
-	summary, err := l.findSummary(slug)
-	if err != nil {
-		return nil, fmt.Errorf("template %q not found in index", slug)
-	}
-
-	path := summary.Category + "/" + slug + ".json"
-	ctx, cancel := context.WithTimeout(context.Background(), fetchTimeout)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, l.rawURL(path), nil)
+func parse(files fs.FS, name string) (*Template, error) {
+	data, err := fs.ReadFile(files, name)
 	if err != nil {
 		return nil, err
 	}
-
-	resp, err := l.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("fetch template %q: %w", slug, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("template %q not found", slug)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("fetch template %q: HTTP %d", slug, resp.StatusCode)
-	}
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read template %q: %w", slug, err)
-	}
-
 	var t Template
-	if err := json.Unmarshal(data, &t); err != nil {
-		return nil, fmt.Errorf("parse template %q: %w", slug, err)
-	}
-	if t.Slug == "" {
-		t.Slug = slug
-	}
-
-	l.tmplMu.Lock()
-	l.templates[slug] = &cachedTemplate{tmpl: &t, fetched: time.Now()}
-	l.tmplMu.Unlock()
-
-	return &t, nil
-}
-
-func (l *Loader) findSummary(slug string) (*Summary, error) {
-	if err := l.refreshIndexIfStale(); err != nil {
+	d := yaml.NewDecoder(bytes.NewReader(data))
+	d.KnownFields(true)
+	if err := d.Decode(&t); err != nil {
 		return nil, err
 	}
-	l.indexMu.RLock()
-	defer l.indexMu.RUnlock()
-	for i := range l.index {
-		if l.index[i].Slug == slug {
-			return &l.index[i], nil
+	if want := path.Base(name); t.Slug+".yaml" != want {
+		return nil, fmt.Errorf("slug %q does not match the file name %q", t.Slug, want)
+	}
+	if t.Spec == nil {
+		return nil, errors.New("manifest is missing")
+	}
+	t.Category = path.Dir(name)
+	t.Manifest, err = marshal(t.Spec)
+	return &t, err
+}
+
+// List returns the templates that keep accepts, ordered by category and slug.
+func (l *Loader) List(keep func(Summary) bool) []Summary {
+	out := []Summary{}
+	for _, t := range l.all {
+		if s := t.ToSummary(); keep == nil || keep(s) {
+			out = append(out, s)
 		}
 	}
-	return nil, fmt.Errorf("not found")
+	return out
 }
 
-func (l *Loader) InvalidateTemplate(slug string) {
-	l.tmplMu.Lock()
-	delete(l.templates, slug)
-	l.tmplMu.Unlock()
+// ByCategory and ByTag select templates for List.
+func ByCategory(category string) func(Summary) bool {
+	return func(s Summary) bool { return s.Category == category }
 }
 
-func (l *Loader) InvalidateAll() {
-	l.indexMu.Lock()
-	l.index = nil
-	l.indexFetched = time.Time{}
-	l.indexMu.Unlock()
+func ByTag(tag string) func(Summary) bool {
+	return func(s Summary) bool { return slices.Contains(s.Tags, tag) }
+}
 
-	l.tmplMu.Lock()
-	l.templates = make(map[string]*cachedTemplate)
-	l.tmplMu.Unlock()
+// Get returns the template with the slug.
+func (l *Loader) Get(slug string) (*Template, error) {
+	t, ok := l.bySlug[slug]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return t, nil
 }

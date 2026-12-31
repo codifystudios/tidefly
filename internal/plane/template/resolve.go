@@ -5,88 +5,88 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strings"
 )
 
-// ResolveResult holds the resolved manifest JSON and any generated credentials.
+// ResolveResult holds the resolved manifest and any generated credentials.
 type ResolveResult struct {
-	// ManifestJSON is the fully resolved ServiceManifest JSON ready to deploy.
+	// ManifestJSON is the service manifest ready to deploy.
 	ManifestJSON string
 
-	// Credentials holds generated plaintext values for credential fields.
-	// Only populated for fields with generated=true + show_plaintext_once=true.
-	// Key = field key, value = plaintext credential.
+	// Credentials holds generated plaintext values of fields with
+	// show_plaintext_once, by field key.
 	Credentials map[string]string
 }
 
-// Resolve applies field values to the template manifest, generates credentials,
-// and returns the resolved manifest JSON.
-//
-// vars contains user-provided field values (key → value).
-// version is the selected template version (replaces {version}).
+// Resolve fills the placeholders of the manifest with vars and the version, and
+// generates the credentials that vars does not give.
 func (t *Template) Resolve(vars map[string]string, version string) (*ResolveResult, error) {
-	if len(t.Manifest) == 0 {
-		return nil, fmt.Errorf("template %q has no manifest — use legacy YAML container format", t.Slug)
-	}
-
-	// ── 1. Generate credentials ───────────────────────────────────────────────
 	credentials := make(map[string]string)
-	allVars := make(map[string]string, len(vars))
-	for k, v := range vars {
-		allVars[k] = v
-	}
+	all := make(map[string]string, len(vars)+1)
+	maps.Copy(all, vars)
 
 	for _, f := range t.Fields {
-		if f.Type != "credential" {
+		if f.Type != "credential" || all[f.Key] != "" || !f.Generated {
 			continue
 		}
-		if val, ok := allVars[f.Key]; ok && val != "" {
-			// User provided a value — use it
-			continue
+		cred, err := generateCredential()
+		if err != nil {
+			return nil, fmt.Errorf("generate credential for %q: %w", f.Key, err)
 		}
-		if f.Generated {
-			cred, err := generateCredential()
-			if err != nil {
-				return nil, fmt.Errorf("generate credential for %q: %w", f.Key, err)
-			}
-			allVars[f.Key] = cred
-			if f.ShowPlaintextOnce {
-				credentials[f.Key] = cred
-			}
+		all[f.Key] = cred
+		if f.ShowPlaintextOnce {
+			credentials[f.Key] = cred
 		}
 	}
-
-	// ── 2. Set version ────────────────────────────────────────────────────────
 	if version == "" {
 		version = t.DefaultVersion
 	}
-	allVars["version"] = version
+	all["version"] = version
 
-	// ── 3. Interpolate manifest JSON ──────────────────────────────────────────
-	raw := string(t.Manifest)
-	raw = interpolateString(raw, allVars)
-
-	// ── 4. Validate it's still valid JSON ─────────────────────────────────────
-	var check map[string]any
-	if err := json.Unmarshal([]byte(raw), &check); err != nil {
-		return nil, fmt.Errorf("resolved manifest is invalid JSON: %w", err)
+	pairs := make([]string, 0, 2*len(all))
+	for k, v := range all {
+		pairs = append(pairs, "{"+k+"}", v)
 	}
-
-	return &ResolveResult{
-		ManifestJSON: raw,
-		Credentials:  credentials,
-	}, nil
+	// The values are filled into the parsed manifest, so that none of them can
+	// add to its structure.
+	manifest, err := marshal(fill(t.Spec, strings.NewReplacer(pairs...)))
+	if err != nil {
+		return nil, err
+	}
+	return &ResolveResult{ManifestJSON: string(manifest), Credentials: credentials}, nil
 }
 
-// interpolateString replaces all {key} placeholders with values from vars.
-func interpolateString(s string, vars map[string]string) string {
-	for k, v := range vars {
-		s = strings.ReplaceAll(s, "{"+k+"}", v)
+// fill returns a copy of v with the placeholders of its strings replaced.
+func fill(v any, r *strings.Replacer) any {
+	switch v := v.(type) {
+	case string:
+		return r.Replace(v)
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, item := range v {
+			out[k] = fill(item, r)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = fill(item, r)
+		}
+		return out
 	}
-	return s
+	return v
 }
 
-// generateCredential creates a random 32-byte hex credential.
+func marshal(v any) (json.RawMessage, error) {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return nil, fmt.Errorf("manifest: %w", err)
+	}
+	return data, nil
+}
+
+// generateCredential creates a random credential of 48 hex digits.
 func generateCredential() (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {

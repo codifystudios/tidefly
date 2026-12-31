@@ -8,7 +8,6 @@ type Config struct {
 	Auth       AuthConfig
 	SMTP       SMTPConfig
 	Runtime    RuntimeConfig
-	Templates  TemplatesConfig
 	Logger     LoggerConfig
 	LogWatcher LogWatcherConfig
 	Jobs       JobsConfig
@@ -46,11 +45,6 @@ type SMTPConfig struct {
 type RuntimeConfig struct {
 	Type       string
 	SocketPath string
-}
-
-type TemplatesConfig struct {
-	Dir     string
-	RepoURL string
 }
 
 type TraefikConfig struct {

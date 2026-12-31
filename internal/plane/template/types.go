@@ -4,76 +4,40 @@ import "encoding/json"
 
 // Template is the full parsed template including manifest and fields.
 type Template struct {
-	Slug           string          `json:"slug"`
-	Name           string          `json:"name"`
-	Category       string          `json:"category"`
-	Icon           string          `json:"icon"`
-	Description    string          `json:"description"`
-	Tags           []string        `json:"tags,omitempty"`
-	Versions       []string        `json:"versions"`
-	DefaultVersion string          `json:"default_version"`
-	DocsURL        string          `json:"docs_url,omitempty"`
-	MinTidefly     string          `json:"min_tidefly,omitempty"`
-	Official       bool            `json:"official"`
-	Fields         []TemplateField `json:"fields"`
+	Slug           string          `json:"slug" yaml:"slug"`
+	Name           string          `json:"name" yaml:"name"`
+	Category       string          `json:"category" yaml:"-"`
+	Icon           string          `json:"icon" yaml:"icon"`
+	Description    string          `json:"description" yaml:"description"`
+	Tags           []string        `json:"tags,omitempty" yaml:"tags,omitempty"`
+	Versions       []string        `json:"versions" yaml:"versions"`
+	DefaultVersion string          `json:"default_version" yaml:"default_version"`
+	DocsURL        string          `json:"docs_url,omitempty" yaml:"docs_url,omitempty"`
+	MinTidefly     string          `json:"min_tidefly,omitempty" yaml:"min_tidefly,omitempty"`
+	Official       bool            `json:"official" yaml:"official"`
+	Fields         []TemplateField `json:"fields" yaml:"fields"`
 
-	// Manifest is the raw ServiceManifest JSON with {placeholder} fields.
-	Manifest json.RawMessage `json:"manifest,omitempty"`
-
-	// Containers is kept for backwards compatibility with old YAML templates.
-	Containers []TemplateContainer `json:"containers,omitempty"`
+	// Manifest is Spec as JSON, with its {placeholders}.
+	Manifest json.RawMessage `json:"manifest,omitempty" yaml:"-"`
+	Spec     map[string]any  `json:"-" yaml:"manifest"`
 }
 
 type TemplateField struct {
-	Key               string           `json:"key"`
-	Label             string           `json:"label"`
-	Type              string           `json:"type"` // string|port|credential|boolean|select
-	Default           any              `json:"default,omitempty"`
-	Placeholder       string           `json:"placeholder,omitempty"`
-	Required          bool             `json:"required"`
-	Generated         bool             `json:"generated"`
-	StoreHash         bool             `json:"store_hash,omitempty"`
-	ShowPlaintextOnce bool             `json:"show_plaintext_once,omitempty"`
-	DependsOn         string           `json:"depends_on,omitempty"`
-	Hint              string           `json:"hint,omitempty"`
-	Options           []TemplateOption `json:"options,omitempty"`
+	Key               string           `json:"key" yaml:"key"`
+	Label             string           `json:"label" yaml:"label"`
+	Type              string           `json:"type" yaml:"type" enum:"string,port,credential,boolean,select"`
+	Default           any              `json:"default,omitempty" yaml:"default,omitempty"`
+	Placeholder       string           `json:"placeholder,omitempty" yaml:"placeholder,omitempty"`
+	Required          bool             `json:"required" yaml:"required"`
+	Generated         bool             `json:"generated" yaml:"generated"`
+	StoreHash         bool             `json:"store_hash,omitempty" yaml:"store_hash,omitempty"`
+	ShowPlaintextOnce bool             `json:"show_plaintext_once,omitempty" yaml:"show_plaintext_once,omitempty"`
+	DependsOn         string           `json:"depends_on,omitempty" yaml:"depends_on,omitempty"`
+	Hint              string           `json:"hint,omitempty" yaml:"hint,omitempty"`
+	Options           []TemplateOption `json:"options,omitempty" yaml:"options,omitempty"`
 }
 
 type TemplateOption struct {
-	Value string `json:"value"`
-	Label string `json:"label"`
-}
-
-// ── Legacy container format ───────────────────────────────────────────────────
-
-type TemplateContainer struct {
-	Name        string               `json:"name"`
-	Image       string               `json:"image"`
-	ImagePodman string               `json:"image_podman,omitempty"`
-	Restart     string               `json:"restart,omitempty"`
-	Command     string               `json:"command,omitempty"`
-	Env         map[string]string    `json:"env,omitempty"`
-	Ports       []TemplatePort       `json:"ports,omitempty"`
-	Volumes     []TemplateVolume     `json:"volumes,omitempty"`
-	Healthcheck *TemplateHealthcheck `json:"healthcheck,omitempty"`
-	Labels      map[string]string    `json:"labels,omitempty"`
-}
-
-type TemplatePort struct {
-	Host      string `json:"host"`
-	Container int    `json:"container"`
-	Protocol  string `json:"protocol,omitempty"`
-}
-
-type TemplateVolume struct {
-	Name  string `json:"name"`
-	Mount string `json:"mount"`
-}
-
-type TemplateHealthcheck struct {
-	Test        []string `json:"test"`
-	Interval    string   `json:"interval,omitempty"`
-	Timeout     string   `json:"timeout,omitempty"`
-	Retries     int      `json:"retries"`
-	StartPeriod string   `json:"start_period,omitempty"`
+	Value string `json:"value" yaml:"value"`
+	Label string `json:"label" yaml:"label"`
 }

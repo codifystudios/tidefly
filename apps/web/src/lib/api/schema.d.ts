@@ -2469,7 +2469,6 @@ export interface components {
              */
             readonly $schema?: string;
             category: string;
-            containers?: components["schemas"]["TemplateContainer"][] | null;
             default_version: string;
             description: string;
             docs_url?: string;
@@ -2483,22 +2482,6 @@ export interface components {
             tags?: string[] | null;
             versions: string[] | null;
         };
-        TemplateContainer: {
-            command?: string;
-            env?: {
-                [key: string]: string;
-            };
-            healthcheck?: components["schemas"]["TemplateHealthcheck"];
-            image: string;
-            image_podman?: string;
-            labels?: {
-                [key: string]: string;
-            };
-            name: string;
-            ports?: components["schemas"]["TemplatePort"][] | null;
-            restart?: string;
-            volumes?: components["schemas"]["TemplateVolume"][] | null;
-        };
         TemplateField: {
             default?: unknown;
             depends_on?: string;
@@ -2511,29 +2494,12 @@ export interface components {
             required: boolean;
             show_plaintext_once?: boolean;
             store_hash?: boolean;
-            type: string;
-        };
-        TemplateHealthcheck: {
-            interval?: string;
-            /** Format: int64 */
-            retries: number;
-            start_period?: string;
-            test: string[] | null;
-            timeout?: string;
+            /** @enum {string} */
+            type: "string" | "port" | "credential" | "boolean" | "select";
         };
         TemplateOption: {
             label: string;
             value: string;
-        };
-        TemplatePort: {
-            /** Format: int64 */
-            container: number;
-            host: string;
-            protocol?: string;
-        };
-        TemplateVolume: {
-            mount: string;
-            name: string;
         };
         TestConnectionOutputBody: {
             /**

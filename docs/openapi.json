@@ -3289,15 +3289,6 @@
           "category": {
             "type": "string"
           },
-          "containers": {
-            "items": {
-              "$ref": "#/components/schemas/TemplateContainer"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
           "default_version": {
             "type": "string"
           },
@@ -3364,64 +3355,6 @@
         ],
         "type": "object"
       },
-      "TemplateContainer": {
-        "additionalProperties": false,
-        "properties": {
-          "command": {
-            "type": "string"
-          },
-          "env": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "healthcheck": {
-            "$ref": "#/components/schemas/TemplateHealthcheck"
-          },
-          "image": {
-            "type": "string"
-          },
-          "image_podman": {
-            "type": "string"
-          },
-          "labels": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "name": {
-            "type": "string"
-          },
-          "ports": {
-            "items": {
-              "$ref": "#/components/schemas/TemplatePort"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "restart": {
-            "type": "string"
-          },
-          "volumes": {
-            "items": {
-              "$ref": "#/components/schemas/TemplateVolume"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "name",
-          "image"
-        ],
-        "type": "object"
-      },
       "TemplateField": {
         "additionalProperties": false,
         "properties": {
@@ -3463,6 +3396,13 @@
             "type": "boolean"
           },
           "type": {
+            "enum": [
+              "string",
+              "port",
+              "credential",
+              "boolean",
+              "select"
+            ],
             "type": "string"
           }
         },
@@ -3472,38 +3412,6 @@
           "type",
           "required",
           "generated"
-        ],
-        "type": "object"
-      },
-      "TemplateHealthcheck": {
-        "additionalProperties": false,
-        "properties": {
-          "interval": {
-            "type": "string"
-          },
-          "retries": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "start_period": {
-            "type": "string"
-          },
-          "test": {
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "timeout": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "test",
-          "retries"
         ],
         "type": "object"
       },
@@ -3520,42 +3428,6 @@
         "required": [
           "value",
           "label"
-        ],
-        "type": "object"
-      },
-      "TemplatePort": {
-        "additionalProperties": false,
-        "properties": {
-          "container": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "host": {
-            "type": "string"
-          },
-          "protocol": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "host",
-          "container"
-        ],
-        "type": "object"
-      },
-      "TemplateVolume": {
-        "additionalProperties": false,
-        "properties": {
-          "mount": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "mount"
         ],
         "type": "object"
       },
