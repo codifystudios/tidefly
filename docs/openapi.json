@@ -1204,7 +1204,7 @@
             "enum": [
               "github",
               "gitlab",
-              "gitea-forgejo",
+              "gitea",
               "bitbucket"
             ],
             "type": "string"

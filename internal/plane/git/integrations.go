@@ -16,7 +16,7 @@ type listOutput struct {
 type gitCreateInput struct {
 	Body struct {
 		Name     string `json:"name"               minLength:"1" maxLength:"255"`
-		Provider string `json:"provider"           enum:"github,gitlab,gitea-forgejo,bitbucket"`
+		Provider string `json:"provider"           enum:"github,gitlab,gitea,bitbucket"`
 		BaseURL  string `json:"base_url,omitempty"`
 		Token    string `json:"token"              minLength:"1"`
 		Username string `json:"username,omitempty" maxLength:"255"`
