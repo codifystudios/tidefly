@@ -33,6 +33,9 @@ func clone(gitURL, branch, token string) (dir string, cleanup func(), err error)
 	if branch == "" {
 		branch = "main"
 	}
+	if err := manifest.CheckGitURL(gitURL); err != nil {
+		return "", nil, err
+	}
 	// The image of the plane has no temporary directory of its own.
 	if err := os.MkdirAll(os.TempDir(), 0o1777); err != nil {
 		return "", nil, fmt.Errorf("ensure temp dir: %w", err)

@@ -3,6 +3,9 @@ package converter_test
 import (
 	"context"
 	"errors"
+	"net/http/cgi"
+	"net/http/httptest"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -15,7 +18,8 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 )
 
-// repository returns the path of a Git repository with the files on main.
+// repository serves a Git repository with the files on main and returns its
+// address.
 func repository(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -38,7 +42,16 @@ func repository(t *testing.T, files map[string]string) string {
 	if _, err := tree.Commit("init", &gogit.CommitOptions{Author: &object.Signature{Name: "t"}}); err != nil {
 		t.Fatal(err)
 	}
-	return dir
+	git, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git is not installed")
+	}
+	srv := httptest.NewServer(&cgi.Handler{
+		Path: git, Args: []string{"http-backend"},
+		Env: []string{"GIT_PROJECT_ROOT=" + dir, "GIT_HTTP_EXPORT_ALL=1"},
+	})
+	t.Cleanup(srv.Close)
+	return srv.URL + "/.git"
 }
 
 func TestVariablesReachTheService(t *testing.T) {
@@ -66,5 +79,23 @@ func TestVariablesOfARepositoryWithComposeFileAreRefused(t *testing.T) {
 	})
 	if !errors.Is(err, manifest.ErrInvalidManifest) {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestPathsOfThePlaneAreNotCloned(t *testing.T) {
+	dir := t.TempDir()
+	for _, url := range []string{dir, "file://" + dir, "repo", "../repo", "git://example.com/r"} {
+		_, err := converter.New().Convert(context.Background(), converter.ConvertInput{GitURL: url})
+		if !errors.Is(err, manifest.ErrInvalidManifest) {
+			t.Errorf("%s: err = %v", url, err)
+		}
+		if _, err := converter.BuildGitContext(url, "main", "", "Dockerfile"); !errors.Is(err, manifest.ErrInvalidManifest) {
+			t.Errorf("%s: context err = %v", url, err)
+		}
+	}
+	for _, url := range []string{"https://example.com/r.git", "http://git.lan/r", "ssh://git@example.com/r", "git@example.com:o/r.git"} {
+		if err := manifest.CheckGitURL(url); err != nil {
+			t.Errorf("%s: %v", url, err)
+		}
 	}
 }

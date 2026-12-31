@@ -97,6 +97,11 @@ func (h *Handler) create(ctx context.Context, input *serviceCreateInput) (*creat
 			}
 		}
 	}
+	if input.Body.GitURL != "" {
+		if err := CheckGitURL(input.Body.GitURL); err != nil {
+			return nil, huma400(err.Error())
+		}
+	}
 	if err := CheckDeployEnv(input.Body); err != nil {
 		return nil, huma400(err.Error())
 	}
