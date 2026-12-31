@@ -17,7 +17,11 @@ type Handler struct {
 	log          *applogger.Logger
 	templateLd   *template.Loader
 	baseDomain   BaseDomain
+	hidden       ClientsHidden
 }
+
+// HideClients tells the handler when the proxy cannot see client addresses.
+func (h *Handler) HideClients(hidden ClientsHidden) { h.hidden = hidden }
 
 func NewHandler(
 	db *gorm.DB,

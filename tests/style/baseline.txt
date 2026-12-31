@@ -1,8 +1,6 @@
 # Existing violations: PATH MAX_ALLOWED.
 # Generated code is exempt; only growth beyond these numbers fails.
-file internal/installer/pages/start.go 594
 file tests/plane/runtime/contract_test.go 729
-folder internal/installer/pages 17
 folder internal/plane/admin 9
 folder internal/plane/agent 15
 folder internal/plane/container 10

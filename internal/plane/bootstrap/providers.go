@@ -109,10 +109,11 @@ func ProvideRuntime(cfg *config.Config, db *gorm.DB) (runtime.Runtime, error) {
 }
 
 func ProvideTraefikProvider(
-	cfg *config.Config, db *gorm.DB, caService *ca.Service, log *applogger.Logger,
+	cfg *config.Config, db *gorm.DB, caService *ca.Service, log *applogger.Logger, rt runtime.Runtime,
 ) *traefikprovider.Provider {
 	provider := traefikprovider.NewProvider(db, cfg.Traefik, cfg.IsDevelopment())
 	provider.ReachWorkers(caService.IngressLink(workerlink.ClientName))
+	provider.HideClients(runtime.Rootless(rt))
 	if cfg.Traefik.Enabled && cfg.Traefik.ProviderToken == "" {
 		log.Warnw("traefik", "no provider token, services on workers are not routed")
 	}

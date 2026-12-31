@@ -117,6 +117,16 @@
     "ExposeSpec": {
       "additionalProperties": false,
       "properties": {
+        "allow": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "domain": {
           "type": "string"
         },

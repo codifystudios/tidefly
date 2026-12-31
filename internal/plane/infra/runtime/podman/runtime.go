@@ -52,7 +52,8 @@ func (p *Runtime) SystemInfo(ctx context.Context) (runtime.SystemInfo, error) {
 		si.Version, si.APIVersion, si.OS, si.Architecture = ver.Version, ver.APIVersion, ver.Os, ver.Arch
 	}
 	// Root can always delegate; the list only holds what is in use by now.
-	if info.Host.Security.Rootless {
+	si.Rootless = info.Host.Security.Rootless
+	if si.Rootless {
 		has := func(controller string) bool { return slices.Contains(info.Host.CgroupControllers, controller) }
 		si.MissingLimits = runtime.MissingLimits(has("memory"), has("cpu"))
 	}
