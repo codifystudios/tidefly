@@ -9,6 +9,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/notification"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 	"gorm.io/gorm"
 )
 
@@ -18,14 +19,14 @@ const buildTimeout = 30 * time.Minute
 type WebhookWorker struct {
 	river.WorkerDefaults[WebhookArgs]
 	db       *gorm.DB
-	redeploy func(ctx context.Context, serviceID string) error
+	redeploy func(ctx context.Context, row *rivertype.JobRow, serviceID string) error
 	notify   func(ctx context.Context, wh models.Webhook)
 }
 
 // NewWebhookWorker wires the actions a webhook can trigger.
 func NewWebhookWorker(
 	db *gorm.DB,
-	redeploy func(context.Context, string) error,
+	redeploy func(context.Context, *rivertype.JobRow, string) error,
 	notify func(context.Context, models.Webhook),
 ) *WebhookWorker {
 	return &WebhookWorker{db: db, redeploy: redeploy, notify: notify}
@@ -42,7 +43,7 @@ func (w *WebhookWorker) Work(ctx context.Context, job *river.Job[WebhookArgs]) e
 	}
 
 	start := time.Now()
-	err := w.run(ctx, wh)
+	err := w.run(ctx, job.JobRow, wh)
 
 	status, msg := models.WebhookStatusSuccess, ""
 	if err != nil {
@@ -62,7 +63,7 @@ func (w *WebhookWorker) Work(ctx context.Context, job *river.Job[WebhookArgs]) e
 	return saved
 }
 
-func (w *WebhookWorker) run(ctx context.Context, wh models.Webhook) error {
+func (w *WebhookWorker) run(ctx context.Context, row *rivertype.JobRow, wh models.Webhook) error {
 	switch wh.TriggerType {
 	case models.WebhookTriggerRedeploy:
 		if wh.ServiceID == nil || *wh.ServiceID == "" {
@@ -74,7 +75,7 @@ func (w *WebhookWorker) run(ctx context.Context, wh models.Webhook) error {
 		if err != nil {
 			return fmt.Errorf("service %s of this project: %w", *wh.ServiceID, err)
 		}
-		if err := w.redeploy(ctx, svc.ID.String()); err != nil {
+		if err := w.redeploy(ctx, row, svc.ID.String()); err != nil {
 			return fmt.Errorf("redeploy %s: %w", svc.Name, err)
 		}
 		return nil
@@ -86,8 +87,10 @@ func (w *WebhookWorker) run(ctx context.Context, wh models.Webhook) error {
 	}
 }
 
-func (h *ServiceWorkers) redeploy(ctx context.Context, serviceID string) error {
-	job := &river.Job[RedeployArgs]{Args: RedeployArgs{ServiceID: serviceID}}
+// redeploy runs in the place of the webhook job, whose position among the other
+// changes of the service it keeps.
+func (h *ServiceWorkers) redeploy(ctx context.Context, row *rivertype.JobRow, serviceID string) error {
+	job := &river.Job[RedeployArgs]{JobRow: row, Args: RedeployArgs{ServiceID: serviceID}}
 	return (&RedeployWorker{h: h}).Work(ctx, job)
 }
 
