@@ -190,6 +190,7 @@ func (h *Handler) syncManifest(ctx context.Context, serviceID string, input *upd
 	if input.Body.DeployStrategy != "" {
 		raw.Spec.Scaling.Strategy = input.Body.DeployStrategy
 	}
+	setRestart(raw.Spec.Scaling, input.Body.RestartPolicy, input.Body.MaxRetries)
 	if as := input.Body.Autoscaling; as != nil {
 		raw.Spec.Scaling.Autoscaling = &manifest.AutoscalingSpec{
 			Enabled: as.Enabled, Metric: as.Metric, Target: int(as.Target),
@@ -201,6 +202,22 @@ func (h *Handler) syncManifest(ctx context.Context, serviceID string, input *upd
 		return
 	}
 	h.db.Model(&svc).Update("manifest_json", string(updated))
+}
+
+// setRestart stores a restart policy of the runtime in the words of a
+// manifest; empty keeps the stored one.
+func setRestart(s *manifest.ScalingSpec, policy string, retries int) {
+	switch policy {
+	case "":
+		return
+	case "no":
+		s.Restart, retries = "never", 0
+	case "on-failure":
+		s.Restart = policy
+	default:
+		s.Restart, retries = "always", 0
+	}
+	s.MaxRestarts = retries
 }
 
 // setLimits stores the limits of a container; 0 means none.

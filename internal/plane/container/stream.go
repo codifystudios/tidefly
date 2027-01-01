@@ -39,8 +39,7 @@ func (h *Handler) Logs(w http.ResponseWriter, r *http.Request) {
 		Follow: true, Tail: tail, Since: since, Timestamps: timestamps,
 	})
 	if err != nil {
-		_, _ = fmt.Fprintf(w, "event: error\ndata: {\"error\":\"%s\"}\n\n", err.Error())
-		flusher.Flush()
+		sendError(w, flusher, err)
 		return
 	}
 	defer func() {
@@ -109,8 +108,7 @@ func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
 		case <-ticker.C:
 			stats, err := t.rt.ContainerStats(ctx, t.ID)
 			if err != nil {
-				_, _ = fmt.Fprintf(w, "event: error\ndata: {\"error\":\"%s\"}\n\n", err.Error())
-				flusher.Flush()
+				sendError(w, flusher, err)
 				return
 			}
 			data, _ := json.Marshal(statsOf(stats))
@@ -120,6 +118,13 @@ func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+}
+
+// sendError ends a stream with what went wrong.
+func sendError(w io.Writer, flusher http.Flusher, err error) {
+	data, _ := json.Marshal(map[string]string{"error": err.Error()})
+	_, _ = fmt.Fprintf(w, "event: error\ndata: %s\n\n", data)
+	flusher.Flush()
 }
 
 // ── Stats parsing ─────────────────────────────────────────────────────────────
