@@ -2,19 +2,12 @@
 import { goto } from "$app/navigation";
 import { SearchIcon, Trash2Icon } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
-import {
-	type ColumnDef,
-	type ColumnFiltersState,
-	getCoreRowModel,
-	getFilteredRowModel,
-} from "@tanstack/table-core";
 
 import { imagesApi } from "#lib/api/v1/images/index.js";
 import type { Image } from "#lib/api/v1/types/images.js";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Badge } from "#lib/components/ui/badge/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
-import { createSvelteTable, FlexRender } from "#lib/components/ui/data-table/index.js";
 import * as Table from "#lib/components/ui/table/index.js";
 import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 import { auth } from "#lib/features/auth/auth.svelte.ts";
@@ -33,8 +26,7 @@ const deleteMutation = createMutation(() => ({
 	onSuccess: () => queryClient.invalidateQueries({ queryKey: ["images"] }),
 }));
 
-let globalFilter = $state("");
-let columnFilters = $state<ColumnFiltersState>([]);
+let search = $state("");
 let usedBy = $state<Record<string, { id: string; name: string }[]>>({});
 let deleteTarget = $state<Image | null>(null);
 
@@ -71,40 +63,13 @@ function formatDate(iso: string) {
 	});
 }
 
-const columns: ColumnDef<Image>[] = [
-	{ accessorKey: "tags", header: "Tag" },
-	{ id: "usedBy", header: "Used by" },
-	{ accessorKey: "size", header: "Size" },
-	{ accessorKey: "created", header: "Created" },
-	{ id: "actions", header: "Actions" },
-];
-
-const table = createSvelteTable({
-	get data() {
-		return images;
-	},
-	columns,
-	state: {
-		get globalFilter() {
-			return globalFilter;
-		},
-		get columnFilters() {
-			return columnFilters;
-		},
-	},
-	onGlobalFilterChange: (updater) => {
-		globalFilter = typeof updater === "function" ? updater(globalFilter) : updater;
-	},
-	onColumnFiltersChange: (updater) => {
-		columnFilters = typeof updater === "function" ? updater(columnFilters) : updater;
-	},
-	getCoreRowModel: getCoreRowModel(),
-	getFilteredRowModel: getFilteredRowModel(),
-	globalFilterFn: (row, _, filterValue) =>
-		(row.original.tags ?? []).some((t: string) =>
-			t.toLowerCase().includes(filterValue.toLowerCase())
-		),
-});
+const headers = ["Tag", "Used by", "Size", "Created", "Actions"];
+const shown = $derived(
+	images.filter(
+		(image) =>
+			!search || (image.tags ?? []).some((tag) => tag.toLowerCase().includes(search.toLowerCase()))
+	)
+);
 </script>
 
 <div class="space-y-4">
@@ -122,7 +87,7 @@ const table = createSvelteTable({
 		<input
 			type="text"
 			placeholder="Search images..."
-			bind:value={globalFilter}
+			bind:value={search}
 			class="w-full pl-8 pr-3 py-1.5 text-sm bg-muted/50 border rounded-lg focus:outline-none focus:ring-1 focus:ring-ring"
 		/>
 	</div>
@@ -140,24 +105,16 @@ const table = createSvelteTable({
 		{:else}
 			<Table.Root>
 				<Table.Header>
-					{#each table.getHeaderGroups() as hg (hg.id)}
-						<Table.Row class="border-b hover:bg-transparent">
-							{#each hg.headers as header (header.id)}
-								<Table.Head class="text-xs font-medium text-muted-foreground h-9 px-4">
-									{#if !header.isPlaceholder}
-										<FlexRender
-											content={header.column.columnDef.header}
-											context={header.getContext()}
-										/>
-									{/if}
-								</Table.Head>
-							{/each}
-						</Table.Row>
-					{/each}
+					<Table.Row class="border-b hover:bg-transparent">
+						{#each headers as title (title)}
+							<Table.Head class="text-xs font-medium text-muted-foreground h-9 px-4">
+								{title}
+							</Table.Head>
+						{/each}
+					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each table.getRowModel().rows as row (row.id)}
-						{@const img = row.original}
+					{#each shown as img (img.id)}
 						{@const containers = usedBy[img.id] ?? []}
 						<Table.Row class="border-b last:border-0 hover:bg-muted/30 group">
 							<Table.Cell class="px-4 py-3">
@@ -234,7 +191,7 @@ const table = createSvelteTable({
 					{:else}
 						<Table.Row>
 							<Table.Cell
-								colspan={columns.length}
+								colspan={headers.length}
 								class="py-12 text-center text-sm text-muted-foreground"
 							>
 								No images found

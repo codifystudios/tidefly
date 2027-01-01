@@ -2,12 +2,6 @@
 import { goto } from "$app/navigation";
 import { HardDriveIcon, SearchIcon, Trash2Icon } from "@lucide/svelte";
 import { createMutation } from "@tanstack/svelte-query";
-import {
-	type ColumnDef,
-	type ColumnFiltersState,
-	getCoreRowModel,
-	getFilteredRowModel,
-} from "@tanstack/table-core";
 import { getContext } from "svelte";
 
 import type { DashboardOverview } from "#lib/api/v1/types/dashboard.js";
@@ -15,7 +9,6 @@ import type { Volume } from "#lib/api/v1/types/index.ts";
 import { volumesApi } from "#lib/api/v1/volumes/index.ts";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
-import { createSvelteTable, FlexRender } from "#lib/components/ui/data-table/index.js";
 import * as Table from "#lib/components/ui/table/index.js";
 import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 import { auth } from "#lib/features/auth/auth.svelte.ts";
@@ -32,8 +25,7 @@ const deleteMutation = createMutation(() => ({
 	},
 }));
 
-let globalFilter = $state("");
-let columnFilters = $state<ColumnFiltersState>([]);
+let search = $state("");
 let usedBy = $state<Record<string, { id: string; name: string }[]>>({});
 let deleteTarget = $state<Volume | null>(null);
 
@@ -66,38 +58,14 @@ function formatDate(iso: string) {
 	});
 }
 
-const columns: ColumnDef<Volume>[] = [
-	{ accessorKey: "name", header: "Name" },
-	{ id: "usedBy", header: "Used by" },
-	{ accessorKey: "driver", header: "Driver" },
-	{ accessorKey: "mountpath", header: "Mountpath" },
-	{ accessorKey: "created_at", header: "Created" },
-	{ id: "actions", header: "Actions" },
-];
-
-const table = createSvelteTable({
-	get data() {
-		return volumes;
-	},
-	columns,
-	state: {
-		get globalFilter() {
-			return globalFilter;
-		},
-		get columnFilters() {
-			return columnFilters;
-		},
-	},
-	onGlobalFilterChange: (updater) => {
-		globalFilter = typeof updater === "function" ? updater(globalFilter) : updater;
-	},
-	onColumnFiltersChange: (updater) => {
-		columnFilters = typeof updater === "function" ? updater(columnFilters) : updater;
-	},
-	getCoreRowModel: getCoreRowModel(),
-	getFilteredRowModel: getFilteredRowModel(),
-	globalFilterFn: "includesString",
-});
+const headers = ["Name", "Used by", "Driver", "Mountpath", "Created", "Actions"];
+const shown = $derived(
+	volumes.filter((v) =>
+		[v.name, v.driver, v.mountpath].some((text) =>
+			(text ?? "").toLowerCase().includes(search.toLowerCase())
+		)
+	)
+);
 </script>
 
 <div class="space-y-4">
@@ -106,7 +74,7 @@ const table = createSvelteTable({
 		<input
 			type="text"
 			placeholder="Search volumes..."
-			bind:value={globalFilter}
+			bind:value={search}
 			class="w-full pl-8 pr-3 py-1.5 text-sm bg-muted/50 border rounded-lg focus:outline-none focus:ring-1 focus:ring-ring"
 		/>
 	</div>
@@ -124,24 +92,16 @@ const table = createSvelteTable({
 		{:else}
 			<Table.Root>
 				<Table.Header>
-					{#each table.getHeaderGroups() as hg (hg.id)}
-						<Table.Row class="border-b hover:bg-transparent">
-							{#each hg.headers as header (header.id)}
-								<Table.Head class="text-xs font-medium text-muted-foreground h-9 px-4">
-									{#if !header.isPlaceholder}
-										<FlexRender
-											content={header.column.columnDef.header}
-											context={header.getContext()}
-										/>
-									{/if}
-								</Table.Head>
-							{/each}
-						</Table.Row>
-					{/each}
+					<Table.Row class="border-b hover:bg-transparent">
+						{#each headers as title (title)}
+							<Table.Head class="text-xs font-medium text-muted-foreground h-9 px-4">
+								{title}
+							</Table.Head>
+						{/each}
+					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each table.getRowModel().rows as row (row.id)}
-						{@const v = row.original}
+					{#each shown as v (v.name)}
 						{@const containers = usedBy[v.name] ?? []}
 						<Table.Row class="border-b last:border-0 hover:bg-muted/30 group">
 							<Table.Cell class="px-4 py-3 font-mono text-sm font-medium">{v.name}</Table.Cell>
@@ -205,7 +165,7 @@ const table = createSvelteTable({
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={columns.length} class="py-12 text-center">
+							<Table.Cell colspan={headers.length} class="py-12 text-center">
 								<HardDriveIcon class="size-8 mx-auto mb-2 text-muted-foreground opacity-30" />
 								<p class="text-sm text-muted-foreground">No volumes found</p>
 							</Table.Cell>

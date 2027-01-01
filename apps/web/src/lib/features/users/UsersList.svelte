@@ -10,13 +10,6 @@ import {
 	UserIcon,
 } from "@lucide/svelte";
 import { createMutation, createQuery, useQueryClient } from "@tanstack/svelte-query";
-import {
-	type ColumnDef,
-	getCoreRowModel,
-	getFilteredRowModel,
-	getSortedRowModel,
-	type SortingState,
-} from "@tanstack/table-core";
 import { toast } from "svelte-sonner";
 
 import { adminApi } from "#lib/api/v1/admin/index.ts";
@@ -24,7 +17,6 @@ import type { AdminUser, UserRole } from "#lib/api/v1/types/index.ts";
 import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js";
 import { Badge } from "#lib/components/ui/badge/index.js";
 import { Button } from "#lib/components/ui/button/index.js";
-import { createSvelteTable, FlexRender } from "#lib/components/ui/data-table/index.js";
 import * as Table from "#lib/components/ui/table/index.js";
 import * as Tooltip from "#lib/components/ui/tooltip/index.js";
 import { auth } from "#lib/features/auth/auth.svelte.ts";
@@ -44,47 +36,14 @@ const users = $derived(query.data?.users ?? []);
 
 // ── Table ─────────────────────────────────────────────────────────────────
 
-let globalFilter = $state("");
-let sorting = $state<SortingState>([]);
+let search = $state("");
 
-const columns: ColumnDef<AdminUser>[] = [
-	{ accessorKey: "name", header: "Name" },
-	{ accessorKey: "email", header: "Email" },
-	{ accessorKey: "role", header: "Role" },
-	{ id: "projects", header: "Projects" },
-	{ accessorKey: "created_at", header: "Created" },
-	{ id: "status", header: "Status" },
-	{ id: "actions", header: "" },
-];
-
-const table = createSvelteTable({
-	get data() {
-		return users;
-	},
-	columns,
-	state: {
-		get globalFilter() {
-			return globalFilter;
-		},
-		get sorting() {
-			return sorting;
-		},
-	},
-	onGlobalFilterChange: (u) => {
-		globalFilter = typeof u === "function" ? u(globalFilter) : u;
-	},
-	onSortingChange: (u) => {
-		sorting = typeof u === "function" ? u(sorting) : u;
-	},
-	getCoreRowModel: getCoreRowModel(),
-	getFilteredRowModel: getFilteredRowModel(),
-	getSortedRowModel: getSortedRowModel(),
-	globalFilterFn: (row, _, value) => {
-		const u = row.original;
-		const v = value.toLowerCase();
-		return u.name.toLowerCase().includes(v) || u.email.toLowerCase().includes(v);
-	},
-});
+const headers = ["Name", "Email", "Role", "Projects", "Created", "Status", ""];
+const shown = $derived(
+	users.filter((u) =>
+		[u.name, u.email].some((text) => text.toLowerCase().includes(search.toLowerCase()))
+	)
+);
 
 // ── Dialogs ───────────────────────────────────────────────────────────────
 
@@ -138,7 +97,7 @@ function formatDate(iso: string) {
 			<input
 				type="text"
 				placeholder="Search users..."
-				bind:value={globalFilter}
+				bind:value={search}
 				class="w-full pl-8 pr-3 py-1.5 text-sm bg-muted/50 border rounded-lg focus:outline-none focus:ring-1 focus:ring-ring"
 			/>
 		</div>
@@ -169,24 +128,16 @@ function formatDate(iso: string) {
 		{:else}
 			<Table.Root class="w-full table-auto">
 				<Table.Header>
-					{#each table.getHeaderGroups() as hg (hg.id)}
-						<Table.Row class="border-b hover:bg-transparent">
-							{#each hg.headers as header (header.id)}
-								<Table.Head class="text-xs font-medium text-muted-foreground h-9 px-4">
-									{#if !header.isPlaceholder}
-										<FlexRender
-											content={header.column.columnDef.header}
-											context={header.getContext()}
-										/>
-									{/if}
-								</Table.Head>
-							{/each}
-						</Table.Row>
-					{/each}
+					<Table.Row class="border-b hover:bg-transparent">
+						{#each headers as title (title)}
+							<Table.Head class="text-xs font-medium text-muted-foreground h-9 px-4">
+								{title}
+							</Table.Head>
+						{/each}
+					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each table.getRowModel().rows as row (row.id)}
-						{@const u = row.original}
+					{#each shown as u (u.id)}
 						<Table.Row class="border-b last:border-0 hover:bg-muted/30 group">
 							<!-- Name -->
 							<Table.Cell class="px-4 py-3">
@@ -337,7 +288,7 @@ function formatDate(iso: string) {
 					{:else}
 						<Table.Row>
 							<Table.Cell
-								colspan={columns.length}
+								colspan={headers.length}
 								class="py-12 text-center text-sm text-muted-foreground"
 							>
 								No users found
