@@ -24,6 +24,14 @@ func (s *Store) Find(id string) (*models.WorkerNode, bool) {
 	return &w, true
 }
 
+// Removed says whether the worker was deleted for good.
+func (s *Store) Removed(id string) bool {
+	var n int64
+	err := s.db.Unscoped().Model(&models.WorkerNode{}).
+		Where("id = ? AND deleted_at IS NOT NULL", id).Count(&n).Error
+	return err == nil && n > 0
+}
+
 // Save overwrites a worker that registers again.
 func (s *Store) Save(w *models.WorkerNode) error {
 	if err := s.db.Save(w).Error; err != nil {

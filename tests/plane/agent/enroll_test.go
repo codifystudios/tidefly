@@ -87,6 +87,33 @@ func TestReEnrollment(t *testing.T) {
 	}
 }
 
+// A server that was removed for good can be added again, as another worker: its
+// old certificate stays refused.
+func TestRemovedServerComesBackAsNewWorker(t *testing.T) {
+	svc, certs := setup(t)
+	id := uuid.NewString()
+	if _, err := register(t, svc, certs, id); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Revoke(id, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Delete(id); err != nil {
+		t.Fatal(err)
+	}
+	token, err := certs.CreateRegistrationToken(uuid.NewString(), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker, _, err := svc.Register(agent.WorkerRegisterInput{Token: token.Token, WorkerID: id, Name: "w"})
+	if err != nil {
+		t.Fatalf("refused after removal: %v", err)
+	}
+	if worker.ID == id {
+		t.Error("the removed ID is in use again")
+	}
+}
+
 func TestRenewCertRejectsOldProof(t *testing.T) {
 	svc, certs := setup(t)
 	id := uuid.NewString()
