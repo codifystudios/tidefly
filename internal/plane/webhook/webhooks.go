@@ -248,6 +248,10 @@ func (h *Handler) deliveries(ctx context.Context, input *deliveriesInput) (*deli
 	if _, err := h.store.CheckProjectAccess(ctx, input.PID); err != nil {
 		return nil, err
 	}
+	// The webhook has to be one of this project.
+	if _, err := h.store.Load(ctx, input.ID, input.PID); err != nil {
+		return nil, err
+	}
 	deliveries, err := h.store.Deliveries(ctx, input.ID)
 	if err != nil {
 		return nil, err
