@@ -3,10 +3,13 @@
 package testkit
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -128,7 +131,7 @@ func (r *Runtime) list(method string, internal bool) ([]runtime.Container, error
 	for _, c := range r.containers {
 		if internal || c.Labels[runtime.LabelInternal] != runtime.LabelTrue {
 			item := c.Container
-			item.Networks, item.Mounts = slices.Clone(c.Networks), c.Mounts
+			item.Networks, item.Mounts, item.Ports = slices.Clone(c.Networks), c.Mounts, c.Ports
 			out = append(out, item)
 		}
 	}
@@ -180,7 +183,10 @@ func (r *Runtime) CreateContainer(_ context.Context, spec runtime.ContainerSpec)
 		c.Health = "healthy"
 	}
 	for _, p := range spec.Ports {
-		c.Ports = append(c.Ports, runtime.Port{ContainerPort: uint16(p.ContainerPort), Protocol: p.Protocol})
+		host, _ := strconv.ParseUint(p.HostPort, 10, 16)
+		c.Ports = append(c.Ports, runtime.Port{
+			HostPort: uint16(host), ContainerPort: uint16(p.ContainerPort), Protocol: p.Protocol,
+		})
 	}
 	for _, v := range spec.Volumes {
 		c.Mounts = append(c.Mounts, runtime.Mount{Volume: v.Name, Destination: v.Mount, RW: !v.ReadOnly})
@@ -260,7 +266,13 @@ func (r *Runtime) ContainerLogs(_ context.Context, id string, _ runtime.LogOptio
 	if _, err := r.find(id); err != nil {
 		return nil, err
 	}
-	return io.NopCloser(strings.NewReader("ready to accept connections\n")), nil
+	return io.NopCloser(bytes.NewReader(frame("ready to accept connections\n"))), nil
+}
+
+// frame puts the header the runtimes send before a line of stdout.
+func frame(line string) []byte {
+	head := binary.BigEndian.AppendUint32([]byte{1, 0, 0, 0}, uint32(len(line)))
+	return append(head, line...)
 }
 
 func (r *Runtime) ContainerStats(_ context.Context, id string) (runtime.Stats, error) {

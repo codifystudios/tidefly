@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,9 +22,11 @@ import (
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
+	"github.com/codifystudios/tidefly/internal/plane/agent"
 	"github.com/codifystudios/tidefly/internal/plane/bootstrap"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/jobs"
+	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 )
 
 // Plane is a running plane with a database of its own.
@@ -33,7 +38,13 @@ type Plane struct {
 	// Handler is the router of the plane.
 	Handler http.Handler
 
-	jobs *jobs.Server
+	jobs       *jobs.Server
+	agents     *agent.Server
+	reconciler *reconciler.Reconciler
+	// Port the workers connect to, and what serves them once one does.
+	agentPort string
+	workers   sync.Once
+	address   string
 }
 
 const providerToken = "provider-token"
@@ -43,6 +54,7 @@ const providerToken = "provider-token"
 func Start(t *testing.T) *Plane {
 	t.Helper()
 	dsn := database(t)
+	agentPort := freePort(t)
 	for key, value := range map[string]string{
 		"APP_ENV": "test", "APP_PORT": "0", "DATABASE_URL": dsn,
 		"APP_SECRET_KEY":         "test-secret-key-for-ci-only-32chars",
@@ -54,7 +66,7 @@ func Start(t *testing.T) *Plane {
 		"INSTANCE_URL": "https://dashboard.apps.test", "LOGWATCHER_ENABLED": "false",
 		// Nothing is sent: the name never resolves.
 		"SMTP_HOST": "smtp.invalid", "SMTP_PORT": "465", "SMTP_TLS": "tls", "SMTP_FROM": "noreply@example.com",
-		"AGENT_GRPC_PORT": "0",
+		"AGENT_GRPC_PORT": agentPort,
 		// Nothing leaves the machine: lookups of releases and images fail.
 		"HTTP_PROXY": "http://127.0.0.1:1", "HTTPS_PROXY": "http://127.0.0.1:1",
 	} {
@@ -65,11 +77,13 @@ func Start(t *testing.T) *Plane {
 		app    *bootstrap.App
 		worker *jobs.Server
 		db     *gorm.DB
+		agents *agent.Server
+		rec    *reconciler.Reconciler
 	)
 	container := fx.New(
 		bootstrap.Module(), fx.NopLogger,
 		fx.Decorate(func(runtime.Runtime) runtime.Runtime { return fake }),
-		fx.Populate(&app, &worker, &db),
+		fx.Populate(&app, &worker, &db, &agents, &rec),
 	)
 	if err := container.Err(); err != nil {
 		t.Fatalf("assemble the plane: %v", err)
@@ -94,10 +108,39 @@ func Start(t *testing.T) *Plane {
 			_ = sql.Close()
 		}
 	})
-	p := &Plane{t: t, Runtime: fake, DB: db, Handler: app.Handler(), jobs: worker}
+	p := &Plane{
+		t: t, Runtime: fake, DB: db, Handler: app.Handler(),
+		jobs: worker, agents: agents, reconciler: rec, agentPort: agentPort,
+	}
 	p.Client = newClient(t, p.Handler)
 	p.Client.setup()
 	return p
+}
+
+// freePort returns a port nobody listens on at the moment.
+func freePort(t *testing.T) string {
+	t.Helper()
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = l.Close() }()
+	return strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
+}
+
+// Reconcile runs the control loop until ok, as its rounds would over time.
+func (p *Plane) Reconcile(what string, ok func() bool) {
+	p.t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- p.reconciler.Run(ctx) }()
+	defer func() {
+		cancel()
+		if err := <-done; err != nil {
+			p.t.Errorf("reconcile: %v", err)
+		}
+	}()
+	p.Eventually(what, ok)
 }
 
 // database creates an empty database beside the one of DATABASE_URL, so that no

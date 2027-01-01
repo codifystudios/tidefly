@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/codifystudios/tidefly/internal/agent/config"
+	containers "github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
@@ -33,15 +34,24 @@ type Agent struct {
 }
 
 func New(cfg *config.Config, version string) (*Agent, error) {
-	id := cfg.Agent.ID
-	if id == "" {
-		id = uuid.New().String()
-	}
 	rt, err := NewRuntimeClient(cfg.Runtime.Type, cfg.Runtime.SocketPath)
 	if err != nil {
 		return nil, err
 	}
-	return &Agent{cfg: cfg, version: version, id: id, rt: rt}, nil
+	return newAgent(cfg, version, rt), nil
+}
+
+// NewWith returns an agent for a runtime that is there already.
+func NewWith(cfg *config.Config, version string, rt containers.Runtime) *Agent {
+	return newAgent(cfg, version, &RuntimeClient{rt: rt})
+}
+
+func newAgent(cfg *config.Config, version string, rt *RuntimeClient) *Agent {
+	id := cfg.Agent.ID
+	if id == "" {
+		id = uuid.New().String()
+	}
+	return &Agent{cfg: cfg, version: version, id: id, rt: rt}
 }
 
 func (a *Agent) Run(ctx context.Context) error {
