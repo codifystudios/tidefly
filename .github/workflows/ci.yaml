@@ -304,6 +304,7 @@ jobs:
         run: pnpm --filter web run generate && git diff --exit-code -- apps/web/src/lib/api/schema.d.ts
       - run: pnpm --filter web run lint
       - run: pnpm --filter web run check
+      - run: pnpm --filter web run test
       - run: pnpm --filter web run build
 
   # The one check the main branch has to require: it fails if any job did.

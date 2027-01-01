@@ -51,6 +51,15 @@ TEST_RUNTIME=podman go test ./tests/plane/runtime ./tests/agent ./tests/plane/se
 `scripts/test-podman.sh v5.8` (also `v6.2`, `-rootless`) and `scripts/test-docker-rootless.sh` run
 them against other versions inside a privileged container. CI runs all of them.
 
+## Dashboard
+
+The tests of the dashboard are in `apps/web/tests`. They mount components and
+answer their requests, without a running plane:
+
+```bash
+pnpm --filter web run test
+```
+
 ## API changes
 
 The dashboard takes its request and response types from the API description.
