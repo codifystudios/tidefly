@@ -114,6 +114,8 @@ func (h *Handler) stop(ctx context.Context, input *stopInput) (*stopOutput, erro
 		Action: logger.AuditContainerStop, ResourceID: t.ID, Success: err == nil,
 	})
 	if err != nil {
+		// It still runs, and the reconciler has to keep looking after it.
+		h.setStatus(t, models.ServiceStatusRunning)
 		return nil, fmt.Errorf("stop container: %w", err)
 	}
 	h.publishContainerEvent(ctx, t, eventbus.EventContainerUpdated)
