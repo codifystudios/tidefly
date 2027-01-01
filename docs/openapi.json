@@ -3920,6 +3920,10 @@
             "type": "string"
           },
           "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
             "type": "string"
           }
         },

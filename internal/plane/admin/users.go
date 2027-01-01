@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/codifystudios/tidefly/internal/plane/middleware"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
 )
@@ -87,7 +88,7 @@ type updateUserInput struct {
 	ID   string `path:"id"`
 	Body struct {
 		Name   *string          `json:"name,omitempty"`
-		Role   *models.UserRole `json:"role,omitempty"`
+		Role   *models.UserRole `json:"role,omitempty" enum:"admin,member"`
 		Active *bool            `json:"active,omitempty"`
 	}
 }
@@ -97,6 +98,10 @@ type updateUserOutput struct {
 }
 
 func (h *Handler) updateUser(ctx context.Context, input *updateUserInput) (*updateUserOutput, error) {
+	if role, active := input.Body.Role, input.Body.Active; isSelf(ctx, input.ID) &&
+		(role != nil && *role != models.RoleAdmin || active != nil && !*active) {
+		return nil, huma409("you cannot take away your own access")
+	}
 	u, changes, err := h.users.Update(input.ID, input.Body.Name, input.Body.Role, input.Body.Active)
 	h.log.Audit(ctx, logger.AuditEntry{
 		Action:     logger.AuditAdminUserUpdate,
@@ -110,6 +115,13 @@ func (h *Handler) updateUser(ctx context.Context, input *updateUserInput) (*upda
 	return &updateUserOutput{Body: toUserResponse(&u)}, nil
 }
 
+// isSelf reports whether the account is the one of the caller. Nobody removes
+// their own access, so that an administrator is always left.
+func isSelf(ctx context.Context, id string) bool {
+	u := middleware.UserFromHumaCtx(ctx)
+	return u != nil && u.UserID == id
+}
+
 // ── DeleteUser ────────────────────────────────────────────────────────────────
 
 type deleteUserInput struct {
@@ -117,6 +129,9 @@ type deleteUserInput struct {
 }
 
 func (h *Handler) deleteUser(ctx context.Context, input *deleteUserInput) (*struct{}, error) {
+	if isSelf(ctx, input.ID) {
+		return nil, huma409("you cannot delete your own account")
+	}
 	u, err := h.users.Delete(input.ID)
 	h.log.Audit(ctx, logger.AuditEntry{
 		Action:     logger.AuditAdminUserDelete,
