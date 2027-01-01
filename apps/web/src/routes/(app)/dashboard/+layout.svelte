@@ -154,8 +154,11 @@ function getUserInitials(user: User | null | undefined) {
 									<p class="text-muted-foreground truncate text-xs">{auth.user?.email ?? ""}</p>
 								</div>
 								<DropdownMenu.Separator />
-								<DropdownMenu.Item onSelect={() => goto("/dashboard/settings")}>
-									<UserIcon class="mr-2 size-4" /> Profile
+								<DropdownMenu.Item
+									onSelect={() => goto(isAdmin ? "/dashboard/settings" : "/change-password")}
+								>
+									<UserIcon class="mr-2 size-4" />
+									{isAdmin ? "Profile" : "Change password"}
 								</DropdownMenu.Item>
 								<DropdownMenu.Separator />
 								<DropdownMenu.Label class="text-muted-foreground px-3 py-1 text-xs font-normal">

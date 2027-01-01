@@ -46,19 +46,21 @@ async function submit() {
 			</div>
 			<h1 class="text-xl font-semibold">Set a new password</h1>
 			<p class="text-sm text-muted-foreground">
-				Your account requires a password change before continuing.
+				{auth.mustChangePassword
+					? "Your account requires a password change before continuing."
+					: "Choose a new password for your account."}
 			</p>
 		</div>
 
 		<div class="rounded-xl border bg-card divide-y">
 			<div class="px-5 py-5 space-y-4">
 				<div class="space-y-1.5">
-					<Label for="current-password">Current (temporary) password</Label>
+					<Label for="current-password">Current password</Label>
 					<Input
 						id="current-password"
 						type="password"
 						bind:value={currentPassword}
-						placeholder="Enter temporary password"
+						placeholder="Enter your current password"
 						autocomplete="current-password"
 					/>
 				</div>

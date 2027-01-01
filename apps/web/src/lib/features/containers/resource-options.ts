@@ -29,7 +29,7 @@ export const restartPolicies: {
 		value: "unless-stopped",
 		label: "Unless Stopped",
 		desc: "Recommended default",
-		detail: "Restarts automatically unless you explicitly stopped it. Best for most manifest.",
+		detail: "Restarts automatically unless you explicitly stopped it. Best for most services.",
 	},
 ];
 
