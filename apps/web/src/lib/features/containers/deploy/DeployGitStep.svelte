@@ -81,9 +81,12 @@ function selectIntegration(id: string) {
 }
 
 function selectRepo(repo: GitRepository) {
+	// The path names the repository; on GitLab the name is a title, and the
+	// owner may be a group inside a group.
+	const path = repo.full_name.split("/");
 	gitRepo = {
-		owner: repo.full_name.split("/")[0],
-		name: repo.name,
+		owner: path.slice(0, -1).join("/"),
+		name: path[path.length - 1],
 		fullName: repo.full_name,
 		defaultBranch: repo.default_branch,
 		cloneUrl: repo.clone_url,
