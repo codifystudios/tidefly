@@ -38,7 +38,7 @@ type registerOutput struct {
 }
 
 func (h *Handler) register(_ context.Context, input *workerRegisterInput) (*registerOutput, error) {
-	_, bundle, err := h.svc.Register(WorkerRegisterInput{
+	worker, bundle, err := h.svc.Register(WorkerRegisterInput{
 		Token:        input.Body.Token,
 		WorkerID:     input.Body.WorkerID,
 		Name:         input.Body.Name,
@@ -61,7 +61,8 @@ func (h *Handler) register(_ context.Context, input *workerRegisterInput) (*regi
 	}
 
 	out := &registerOutput{}
-	out.Body.WorkerID = input.Body.WorkerID
+	// A server removed before gets another ID than the one it asked with.
+	out.Body.WorkerID = worker.ID
 	out.Body.CertPEM = bundle.CertPEM
 	out.Body.KeyPEM = bundle.KeyPEM
 	out.Body.CACertPEM = bundle.CACertPEM
