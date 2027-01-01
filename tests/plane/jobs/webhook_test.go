@@ -9,6 +9,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 )
 
 func TestWebhookWorker(t *testing.T) {
@@ -43,7 +44,7 @@ func TestWebhookWorker(t *testing.T) {
 
 			calls := 0
 			w := jobs.NewWebhookWorker(db,
-				func(context.Context, string) error { calls++; return tt.deploy },
+				func(context.Context, *rivertype.JobRow, string) error { calls++; return tt.deploy },
 				func(context.Context, models.Webhook) {},
 			)
 			err := w.Work(context.Background(), &river.Job[jobs.WebhookArgs]{
