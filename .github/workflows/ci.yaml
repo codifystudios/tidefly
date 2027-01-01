@@ -260,7 +260,7 @@ jobs:
           merge-multiple: true
           path: profiles
       # Raise the floor with the tests, up to 80.
-      - run: scripts/coverage.sh 56.0 profiles/*.txt
+      - run: scripts/coverage.sh 69.0 profiles/*.txt
 
   # A release builds the images, this tells before that they still can.
   images:
