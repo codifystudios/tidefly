@@ -46,6 +46,7 @@ func parse() *Config {
 			Name:    name,
 			Version: viper.GetString("AGENT_VERSION"),
 			EnvFile: viper.GetString("AGENT_ENV_FILE"),
+			Address: viper.GetString("AGENT_ADDRESS"),
 		},
 		Plane: PlaneConfig{
 			Endpoint:    viper.GetString("PLANE_ENDPOINT"),

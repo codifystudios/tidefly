@@ -9,7 +9,9 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/netip"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -41,7 +43,12 @@ type Server struct {
 	registry  *Registry
 	grpcSrv   *grpc.Server
 	port      string
+	hidden    func(context.Context) bool
 }
+
+// HideClients says whether the runtime of the plane hides the addresses
+// connections come from.
+func (s *Server) HideClients(hidden func(context.Context) bool) { s.hidden = hidden }
 
 func NewServer(db *gorm.DB, caService *ca.Service, bus *eventbus.Bus, port string) *Server {
 	if port == "" {
@@ -211,7 +218,12 @@ func (s *Server) handleHello(stream proto.AgentService_ConnectServer, conn *Work
 		return status.Error(codes.InvalidArgument, "expected AgentHello as first message")
 	}
 
-	worker.MarkConnected(ip, hello.Hello.AgentVersion)
+	hidden := s.hidden != nil && s.hidden(stream.Context())
+	address := Address(hello.Hello.Address, hello.Hello.LocalAddress, ip, hidden)
+	if hello.Hello.Address != "" && address != hello.Hello.Address {
+		slog.Warn("agent server: AGENT_ADDRESS is no address or name", "worker_id", worker.ID)
+	}
+	worker.MarkConnected(address, hello.Hello.AgentVersion)
 	worker.OS = hello.Hello.Os
 	worker.Arch = hello.Hello.Arch
 	worker.RuntimeType = hello.Hello.RuntimeType
@@ -366,6 +378,25 @@ func appendUnique(list []string, v string) []string {
 		}
 	}
 	return append(list, v)
+}
+
+var hostName = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9.-]{0,62}[a-zA-Z0-9])?$`)
+
+// Address returns where the plane reaches a worker. given is what was set on
+// the worker, local the address the worker reaches the plane from, and peer the
+// one its connection comes from. A plane on a rootless runtime sees an address
+// of its own network as peer, so hidden says to take local instead.
+func Address(given, local, peer string, hidden bool) string {
+	// It ends up in the address Traefik connects to.
+	// A zone may hold any text.
+	if ip, err := netip.ParseAddr(given); err == nil && ip.Zone() == "" || hostName.MatchString(given) {
+		return given
+	}
+	ip, err := netip.ParseAddr(local)
+	if hidden && err == nil && ip.Zone() == "" && !ip.IsLoopback() && !ip.IsUnspecified() && !ip.IsLinkLocalUnicast() {
+		return local
+	}
+	return peer
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────────
