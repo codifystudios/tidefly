@@ -10,6 +10,8 @@
 
 <p align="center">
   <a href="https://github.com/codifystudios/tidefly/actions/workflows/ci.yaml"><img src="https://github.com/codifystudios/tidefly/actions/workflows/ci.yaml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="https://codecov.io/gh/codifystudios/tidefly"><img src="https://codecov.io/gh/codifystudios/tidefly/branch/main/graph/badge.svg" alt="Coverage" /></a>
+  <a href="https://pkg.go.dev/github.com/codifystudios/tidefly"><img src="https://pkg.go.dev/badge/github.com/codifystudios/tidefly.svg" alt="Go Reference" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="AGPL-3.0" /></a>
 </p>
 
