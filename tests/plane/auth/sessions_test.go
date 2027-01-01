@@ -226,7 +226,7 @@ func TestRefreshRotationLogoutAndLogoutAll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := call(t, r, http.MethodPost, "/api/v1/auth/logout", "", "", second); got.Code != http.StatusOK {
+	if got := call(t, r, http.MethodPost, "/api/v1/auth/logout", "", "", second); got.Code != http.StatusNoContent {
 		t.Fatalf("logout: status = %d", got.Code)
 	}
 	if got := call(t, r, http.MethodPost, "/api/v1/auth/refresh", "", "", second); got.Code != http.StatusUnauthorized {
@@ -241,7 +241,7 @@ func TestRefreshRotationLogoutAndLogoutAll(t *testing.T) {
 	if err := tokens.StoreRefreshToken(context.Background(), third, u.ID); err != nil {
 		t.Fatal(err)
 	}
-	if got := call(t, r, http.MethodPost, "/api/v1/auth/logout-all", "", access); got.Code != http.StatusOK {
+	if got := call(t, r, http.MethodPost, "/api/v1/auth/logout-all", "", access); got.Code != http.StatusNoContent {
 		t.Fatalf("logout-all: status = %d", got.Code)
 	}
 	if got := call(t, r, http.MethodPost, "/api/v1/auth/refresh", "", "", &http.Cookie{Name: auth.RefreshCookieName(), Value: third}); got.Code != http.StatusUnauthorized {
