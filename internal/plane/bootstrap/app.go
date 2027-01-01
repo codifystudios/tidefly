@@ -206,6 +206,9 @@ func (a *App) serveHTTP(ctx context.Context, r http.Handler) error {
 	return nil
 }
 
+// Handler returns the routes of the application without serving them.
+func (a *App) Handler() http.Handler { return a.buildRouter() }
+
 func (a *App) buildRouter() chi.Router {
 	r := chi.NewRouter()
 
