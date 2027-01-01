@@ -2705,7 +2705,8 @@ export interface components {
             readonly $schema?: string;
             active?: boolean;
             name?: string;
-            role?: string;
+            /** @enum {string} */
+            role?: "admin" | "member";
         };
         UsedPortEntry: {
             container_id: string;
