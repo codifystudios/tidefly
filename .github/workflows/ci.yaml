@@ -165,6 +165,9 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -193,9 +196,9 @@ jobs:
         run: |
           case "$TARGET" in
             docker)
-              TEST_RUNTIME=docker TEST_PRUNE=1 go test -p 1 -count=1 -v -run '^(TestContract|TestStreamLogs|TestSwap|TestPrune)$' ./tests/plane/runtime ./tests/agent ./tests/plane/selfupdate
+              TEST_RUNTIME=docker TEST_PRUNE=1 go test -p 1 -count=1 -v -coverpkg=./internal/... -coverprofile=runtime.txt -run '^(TestContract|TestStreamLogs|TestSwap|TestPrune)$' ./tests/plane/runtime ./tests/agent ./tests/plane/selfupdate
               # The same contract over the calls a plane sends to a worker.
-              TEST_RUNTIME=docker TEST_RUNTIME_REMOTE=1 go test -count=1 -v -run TestContract ./tests/plane/runtime
+              TEST_RUNTIME=docker TEST_RUNTIME_REMOTE=1 go test -count=1 -v -coverpkg=./internal/... -coverprofile=remote.txt -run TestContract ./tests/plane/runtime
               ;;
             docker-rootless) 
               # Ubuntu keeps user namespaces from unprivileged processes.
@@ -204,6 +207,14 @@ jobs:
               ;;
             *) scripts/test-podman.sh "$TARGET" ;;
           esac
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        if: matrix.target == 'docker'
+        with:
+          flags: runtime
+          files: runtime.txt,remote.txt
+          disable_search: true
+          use_oidc: true
+          fail_ci_if_error: false
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' && matrix.target == 'docker'
         with:
