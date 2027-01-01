@@ -1,7 +1,7 @@
 # Style guide
 
 Go code follows the [Uber Go Style Guide](https://github.com/uber-go/guide). This page lists what
-we add to it. It applies to every Codify Studios project; the stack section applies to
+we add to it. It applies to every codifystudios project; the stack section applies to
 applications, not to libraries.
 
 Existing code that predates a rule is brought in line when it is touched, see the

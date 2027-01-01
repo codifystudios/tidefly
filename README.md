@@ -71,5 +71,5 @@ Podman project.
 ---
 
 <p align="center">
-  Made with ❤️ by <a href="https://github.com/codifystudios">codifyStudios</a>
+  Made with ❤️ by <a href="https://github.com/codifystudios">codifystudios</a>
 </p>

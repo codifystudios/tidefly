@@ -26,6 +26,17 @@ A new service template is one YAML file and needs no Go: see
 - A new behaviour and a fixed bug come with a test, under `tests/`.
 - Keep a pull request to one topic and branch from `main`.
 
+## Using AI
+
+AI tools are welcome, as long as you understand the code you send. You are its author:
+
+- Read every line before you open the pull request, and be able to say why it is there.
+- Run it. A test that was only compiled, or skipped because there was no database, does not count.
+- Say under "How it was tested" what you really ran.
+- Answer review comments yourself, from what you know about the change.
+
+We may close a pull request that does not meet this.
+
 ## Before you open the pull request
 
 ```sh
