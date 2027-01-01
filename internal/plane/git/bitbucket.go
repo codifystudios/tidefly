@@ -48,10 +48,6 @@ func NewBitbucket(username, appPassword string) *Bitbucket {
 	return &Bitbucket{username: username, appPassword: appPassword, client: &http.Client{Timeout: 15 * time.Second}}
 }
 
-func (b *Bitbucket) GetInfo() ProviderInfo {
-	return ProviderInfo{Type: ProviderBitbucket, DisplayName: "Bitbucket", BaseURL: "https://bitbucket.org"}
-}
-
 func (b *Bitbucket) ValidateCredentials(ctx context.Context) error {
 	req, err := b.newRequest(ctx, http.MethodGet, "https://api.bitbucket.org/2.0/user")
 	if err != nil {
@@ -101,37 +97,6 @@ func (b *Bitbucket) ListRepositories(ctx context.Context) ([]Repository, error) 
 		}
 	}
 	return repos, nil
-}
-
-func (b *Bitbucket) GetRepository(ctx context.Context, owner, name string) (*Repository, error) {
-	req, err := b.newRequest(
-		ctx,
-		http.MethodGet,
-		fmt.Sprintf("https://api.bitbucket.org/2.0/repositories/%s/%s", owner, name),
-	)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := b.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("bitbucket: getting repository: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("bitbucket: repository %s/%s not found", owner, name)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("bitbucket: unexpected status %d", resp.StatusCode)
-	}
-	var r bitbucketRepo
-	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
-		return nil, fmt.Errorf("bitbucket: decoding response: %w", err)
-	}
-	return &Repository{
-		ID: r.UUID, Name: r.Name, FullName: r.FullName, Description: r.Description,
-		CloneURL: b.extractCloneURL(r, "https"), SSHURL: b.extractCloneURL(r, "ssh"),
-		Private: r.IsPrivate, DefaultBranch: r.MainBranch.Name, UpdatedAt: r.UpdatedOn,
-	}, nil
 }
 
 func (b *Bitbucket) ListBranches(ctx context.Context, owner, name string) ([]Branch, error) {

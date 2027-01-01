@@ -42,14 +42,6 @@ func NewGitHub(token string) *GitHub {
 	}
 }
 
-func (g *GitHub) GetInfo() ProviderInfo {
-	return ProviderInfo{
-		Type:        ProviderGitHub,
-		DisplayName: "GitHub",
-		BaseURL:     "https://github.com",
-	}
-}
-
 func (g *GitHub) ValidateCredentials(ctx context.Context) error {
 	req, err := g.newRequest(ctx, http.MethodGet, "https://api.github.com/user")
 	if err != nil {
@@ -108,45 +100,6 @@ func (g *GitHub) ListRepositories(ctx context.Context) ([]Repository, error) {
 		}
 	}
 	return repos, nil
-}
-
-func (g *GitHub) GetRepository(ctx context.Context, owner, name string) (*Repository, error) {
-	url := fmt.Sprintf("https://api.github.com/repos/%s/%s", owner, name)
-	req, err := g.newRequest(ctx, http.MethodGet, url)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := g.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("github: getting repository: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("github: repository %s/%s not found", owner, name)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("github: unexpected status %d", resp.StatusCode)
-	}
-
-	var r githubRepo
-	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
-		return nil, fmt.Errorf("github: decoding response: %w", err)
-	}
-
-	repo := &Repository{
-		ID:            fmt.Sprintf("%d", r.ID),
-		Name:          r.Name,
-		FullName:      r.FullName,
-		Description:   r.Description,
-		CloneURL:      r.CloneURL,
-		SSHURL:        r.SSHURL,
-		Private:       r.Private,
-		DefaultBranch: r.DefaultBranch,
-		UpdatedAt:     r.UpdatedAt,
-	}
-	return repo, nil
 }
 
 func (g *GitHub) ListBranches(ctx context.Context, owner, name string) ([]Branch, error) {

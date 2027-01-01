@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -47,14 +48,6 @@ func NewGitLab(token, baseURL string) *GitLab {
 		token:   token,
 		baseURL: baseURL,
 		client:  &http.Client{Timeout: 15 * time.Second},
-	}
-}
-
-func (g *GitLab) GetInfo() ProviderInfo {
-	return ProviderInfo{
-		Type:        ProviderGitLab,
-		DisplayName: "GitLab",
-		BaseURL:     g.baseURL,
 	}
 }
 
@@ -118,49 +111,15 @@ func (g *GitLab) ListRepositories(ctx context.Context) ([]Repository, error) {
 	return repos, nil
 }
 
-func (g *GitLab) GetRepository(ctx context.Context, owner, name string) (*Repository, error) {
-	encoded := owner + "%2F" + name
-	url := fmt.Sprintf("%s/api/v4/projects/%s", g.baseURL, encoded)
-	req, err := g.newRequest(ctx, http.MethodGet, url)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := g.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("gitlab: getting repository: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("gitlab: repository %s/%s not found", owner, name)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("gitlab: unexpected status %d", resp.StatusCode)
-	}
-
-	var p gitlabProject
-	if err := json.NewDecoder(resp.Body).Decode(&p); err != nil {
-		return nil, fmt.Errorf("gitlab: decoding response: %w", err)
-	}
-
-	return &Repository{
-		ID:            fmt.Sprintf("%d", p.ID),
-		Name:          p.Name,
-		FullName:      p.PathWithNamespace,
-		Description:   p.Description,
-		CloneURL:      p.HTTPURLToRepo,
-		SSHURL:        p.SSHURLToRepo,
-		Private:       p.Visibility == "private",
-		DefaultBranch: p.DefaultBranch,
-		UpdatedAt:     p.LastActivityAt,
-	}, nil
-}
-
 func (g *GitLab) ListBranches(ctx context.Context, owner, name string) ([]Branch, error) {
-	encoded := owner + "%2F" + name
-	url := fmt.Sprintf("%s/api/v4/projects/%s/repository/branches?per_page=100", g.baseURL, encoded)
-	req, err := g.newRequest(ctx, http.MethodGet, url)
+	// The owner of a project in a subgroup is a path itself.
+	group, err := url.PathUnescape(owner)
+	if err != nil {
+		return nil, fmt.Errorf("gitlab: owner %q: %w", owner, err)
+	}
+	address := fmt.Sprintf("%s/api/v4/projects/%s/repository/branches?per_page=100",
+		g.baseURL, url.PathEscape(group+"/"+name))
+	req, err := g.newRequest(ctx, http.MethodGet, address)
 	if err != nil {
 		return nil, err
 	}

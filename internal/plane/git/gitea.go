@@ -28,22 +28,13 @@ type giteaBranch struct {
 }
 
 type GiteaForgejo struct {
-	token     string
-	baseURL   string
-	isForgejo bool
-	client    *http.Client
+	token   string
+	baseURL string
+	client  *http.Client
 }
 
 func NewGitea(token, baseURL string) *GiteaForgejo {
 	return &GiteaForgejo{token: token, baseURL: baseURL, client: &http.Client{Timeout: 15 * time.Second}}
-}
-
-func (g *GiteaForgejo) GetInfo() ProviderInfo {
-	displayName := "Gitea"
-	if g.isForgejo {
-		displayName = "Forgejo"
-	}
-	return ProviderInfo{Type: ProviderGiteaForgejo, DisplayName: displayName, BaseURL: g.baseURL}
 }
 
 func (g *GiteaForgejo) ValidateCredentials(ctx context.Context) error {
@@ -93,33 +84,6 @@ func (g *GiteaForgejo) ListRepositories(ctx context.Context) ([]Repository, erro
 		}
 	}
 	return repos, nil
-}
-
-func (g *GiteaForgejo) GetRepository(ctx context.Context, owner, name string) (*Repository, error) {
-	req, err := g.newRequest(ctx, http.MethodGet, fmt.Sprintf("%s/api/v1/repos/%s/%s", g.baseURL, owner, name))
-	if err != nil {
-		return nil, err
-	}
-	resp, err := g.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("gitea: getting repository: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("gitea: repository %s/%s not found", owner, name)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("gitea: unexpected status %d", resp.StatusCode)
-	}
-	var r giteaRepo
-	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
-		return nil, fmt.Errorf("gitea: decoding response: %w", err)
-	}
-	return &Repository{
-		ID: fmt.Sprintf("%d", r.ID), Name: r.Name, FullName: r.FullName,
-		Description: r.Description, CloneURL: r.CloneURL, SSHURL: r.SSHURL,
-		Private: r.Private, DefaultBranch: r.DefaultBranch, UpdatedAt: r.Updated,
-	}, nil
 }
 
 func (g *GiteaForgejo) ListBranches(ctx context.Context, owner, name string) ([]Branch, error) {

@@ -46,16 +46,8 @@ type Commit struct {
 	Timestamp time.Time `json:"timestamp"`
 }
 
-type ProviderInfo struct {
-	Type        ProviderType `json:"type"`
-	DisplayName string       `json:"display_name"`
-	BaseURL     string       `json:"base_url,omitempty"`
-}
-
 type Provider interface {
 	ValidateCredentials(ctx context.Context) error
 	ListRepositories(ctx context.Context) ([]Repository, error)
-	GetRepository(ctx context.Context, owner, name string) (*Repository, error)
 	ListBranches(ctx context.Context, owner, name string) ([]Branch, error)
-	GetInfo() ProviderInfo
 }
