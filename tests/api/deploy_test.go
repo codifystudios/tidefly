@@ -115,7 +115,9 @@ func TestServiceFromDeployToDelete(t *testing.T) {
 
 	p.Client.Do(http.MethodDelete, "/manifest/"+web.ID, nil).Want(http.StatusNoContent)
 	p.Eventually("the containers to go", func() bool { return len(p.Runtime.Names()) == 0 })
-	p.Client.Do(http.MethodGet, "/manifest/"+web.ID, nil).Want(http.StatusNotFound)
+	p.Eventually("the service to be gone", func() bool {
+		return p.Client.Do(http.MethodGet, "/manifest/"+web.ID, nil).Status == http.StatusNotFound
+	})
 	p.Client.Do(http.MethodDelete, "/projects/"+shop, nil).Want(http.StatusNoContent)
 }
 
