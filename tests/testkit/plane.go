@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"strconv"
@@ -44,6 +45,7 @@ type Plane struct {
 	// Port the workers connect to, and what serves them once one does.
 	agentPort string
 	workers   sync.Once
+	web       sync.Once
 	address   string
 }
 
@@ -69,6 +71,8 @@ func Start(t *testing.T) *Plane {
 		"AGENT_GRPC_PORT": agentPort,
 		// Nothing leaves the machine: lookups of releases and images fail.
 		"HTTP_PROXY": "http://127.0.0.1:1", "HTTPS_PROXY": "http://127.0.0.1:1",
+		// The self-update asks for the runtime of the environment: not this host's.
+		"DOCKER_HOST": "unix:///nowhere/docker.sock",
 	} {
 		t.Setenv(key, value)
 	}
@@ -141,6 +145,17 @@ func (p *Plane) Reconcile(what string, ok func() bool) {
 		}
 	}()
 	p.Eventually(what, ok)
+}
+
+// URL serves the plane over HTTP, for what a recorded request cannot do.
+func (p *Plane) URL() string {
+	p.t.Helper()
+	p.web.Do(func() {
+		server := httptest.NewServer(p.Handler)
+		p.address = server.URL
+		p.t.Cleanup(server.Close)
+	})
+	return p.address
 }
 
 // database creates an empty database beside the one of DATABASE_URL, so that no
