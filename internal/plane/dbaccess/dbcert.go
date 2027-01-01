@@ -14,14 +14,10 @@ import (
 
 // databaseCert returns the certificate the database shows, asked for inside its
 // container: nobody on a network can answer in its place there.
-func (m *Manager) databaseCert(ctx context.Context, container string, port int) (string, error) {
-	commander, ok := m.rt.(runtime.Commander)
-	if !ok {
-		return "", errors.New("this runtime cannot run commands")
-	}
+func databaseCert(ctx context.Context, rt runtime.Runtime, container string, port int) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	out, err := commander.Output(ctx, container, []string{"sh", "-c", fmt.Sprintf(
+	out, err := rt.Output(ctx, container, []string{"sh", "-c", fmt.Sprintf(
 		"timeout 10 openssl s_client -starttls mysql -connect 127.0.0.1:%d </dev/null 2>/dev/null", port)})
 	// s_client may end with an error after it printed the certificate.
 	if block, _ := pem.Decode(out); block != nil && block.Type == "CERTIFICATE" {
@@ -36,24 +32,19 @@ func (m *Manager) databaseCert(ctx context.Context, container string, port int) 
 // refreshCert reads the certificate of the database when none is known or the
 // gateway saw another one.
 func (m *Manager) refreshCert(
-	ctx context.Context, w wanted, row *models.DatabasePort, containers []runtime.Container,
+	ctx context.Context, rt runtime.Runtime, w wanted, row *models.DatabasePort, containers []runtime.Container,
 ) error {
-	id := w.svc.ID.String()
-	if row.Cert != "" && m.reported(id) != manifest.AccessUntrusted {
+	if row.Cert != "" && m.reported(w.svc.ID.String()) != manifest.AccessUntrusted {
 		return nil
 	}
-	for _, c := range containers {
-		// The one the gateway reaches by the name of the service.
-		if c.Labels[runtime.LabelServiceID] != id || c.Name != w.svc.Name ||
-			runtime.MapStatus(c.State) != runtime.StatusRunning {
-			continue
-		}
-		cert, err := m.databaseCert(ctx, c.ID, w.expose.Port)
-		if err != nil {
-			return err
-		}
-		row.Cert = cert
-		return m.db.WithContext(ctx).Model(row).Update("cert", cert).Error
+	db, ok := database(&w.svc, containers)
+	if !ok {
+		return errors.New("the database does not run")
 	}
-	return errors.New("the database does not run")
+	cert, err := databaseCert(ctx, rt, db.ID, w.expose.Port)
+	if err != nil {
+		return err
+	}
+	row.Cert = cert
+	return m.db.WithContext(ctx).Model(row).Update("cert", cert).Error
 }

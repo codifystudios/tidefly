@@ -295,17 +295,10 @@ func TestWhatStaysClosed(t *testing.T) {
 	f := setup(t)
 	f.rt.rootless = true
 	listed := f.add("listed", `,"allow":["203.0.113.7/32"]`)
-	worker := f.add("worker", "")
-	f.set(worker, "worker_id", uuid.NewString())
 	f.certify()
 	f.reconcile()
-	for _, svc := range []*models.Service{listed, worker} {
-		if _, ok := f.gateway(svc); ok {
-			t.Errorf("%s is open", svc.Name)
-		}
-	}
-	if f.m.Refusal(worker) == "" {
-		t.Error("a database on a worker is accepted")
+	if _, ok := f.gateway(listed); ok {
+		t.Error("open although the list cannot be checked")
 	}
 }
 

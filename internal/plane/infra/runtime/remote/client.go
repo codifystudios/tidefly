@@ -100,6 +100,11 @@ func (r *Runtime) GetContainer(ctx context.Context, id string) (*runtime.Contain
 	return &details, nil
 }
 
+func (r *Runtime) Output(ctx context.Context, id string, cmd []string) (out []byte, err error) {
+	err = r.call(ctx, methodOutput, request{ID: id, Cmd: cmd}, &out)
+	return out, err
+}
+
 func (r *Runtime) CreateContainer(ctx context.Context, spec runtime.ContainerSpec) error {
 	return r.call(ctx, methodCreateContainer, request{Spec: &spec}, nil)
 }

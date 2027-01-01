@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/binary"
 	"encoding/pem"
 	"errors"
@@ -50,11 +51,42 @@ type Config struct {
 	// no other, and none connects without it.
 	BackendCert string   `json:"backend_cert"`
 	Allow       []string `json:"allow,omitempty"`
+	// Worker is set for a database on a worker, Backend is then its agent.
+	Worker *Tunnel `json:"worker,omitempty"`
+}
+
+// Tunnel is how the agent of a worker is asked for the database: TLS in both
+// directions, with a certificate that only reaches this one service.
+type Tunnel struct {
+	ServerName string `json:"server_name"`
+	Cert       string `json:"cert"`
+	Key        string `json:"key"`
+	CA         string `json:"ca"`
+}
+
+// config is the TLS configuration of the way to the agent, nil without one.
+func (t *Tunnel) config() (*tls.Config, error) {
+	if t == nil {
+		return nil, nil
+	}
+	cert, err := tls.X509KeyPair([]byte(t.Cert), []byte(t.Key))
+	if err != nil {
+		return nil, err
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM([]byte(t.CA)) {
+		return nil, errors.New("no certificate of the authority")
+	}
+	return &tls.Config{
+		MinVersion: tls.VersionTLS13, ServerName: t.ServerName,
+		Certificates: []tls.Certificate{cert}, RootCAs: pool,
+	}, nil
 }
 
 type settings struct {
 	backend string
 	cert    []byte
+	worker  *tls.Config
 	allow   []netip.Prefix
 	tls     *tls.Config
 }
@@ -83,6 +115,9 @@ func (g *Gateway) Apply(c *Config) error {
 			return err
 		}
 		next = &settings{backend: c.Backend, tls: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
+		if next.worker, err = c.Worker.config(); err != nil {
+			return err
+		}
 		if block, _ := pem.Decode([]byte(c.BackendCert)); block != nil {
 			next.cert = block.Bytes
 		}
@@ -175,7 +210,7 @@ func (g *Gateway) handle(ctx context.Context, client net.Conn) {
 	if err := client.SetDeadline(time.Now().Add(handshakeFor)); err != nil {
 		return
 	}
-	server, greeting, err := dial(ctx, s.backend)
+	server, greeting, err := dial(ctx, s.backend, s.worker)
 	if err != nil {
 		return
 	}
@@ -238,9 +273,16 @@ func verifyExactly(cert []byte) *tls.Config {
 	}
 }
 
-// dial connects to the database and reads its greeting.
-func dial(ctx context.Context, backend string) (net.Conn, []byte, error) {
-	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", backend)
+// dial connects to the database, through the agent of its worker if it is on
+// one, and reads its greeting.
+func dial(ctx context.Context, backend string, worker *tls.Config) (net.Conn, []byte, error) {
+	var conn net.Conn
+	var err error
+	if worker == nil {
+		conn, err = (&net.Dialer{}).DialContext(ctx, "tcp", backend)
+	} else {
+		conn, err = (&tls.Dialer{Config: worker}).DialContext(ctx, "tcp", backend)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -275,12 +317,20 @@ func readPacket(r io.Reader, limit int) ([]byte, error) {
 	return p, err
 }
 
-// Probe tells whether the database answers, offers TLS and shows the
-// certificate.
-func Probe(ctx context.Context, backend string, cert []byte) string {
+// Probe tells whether the database of the Config answers, offers TLS and shows
+// its certificate.
+func Probe(ctx context.Context, c *Config) string {
 	ctx, cancel := context.WithTimeout(ctx, handshakeFor)
 	defer cancel()
-	conn, greeting, err := dial(ctx, backend)
+	var cert []byte
+	if block, _ := pem.Decode([]byte(c.BackendCert)); block != nil {
+		cert = block.Bytes
+	}
+	worker, err := c.Worker.config()
+	if err != nil {
+		return StateDown
+	}
+	conn, greeting, err := dial(ctx, c.Backend, worker)
 	if err != nil {
 		return StateDown
 	}

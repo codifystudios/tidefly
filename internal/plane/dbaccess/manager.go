@@ -25,8 +25,10 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/gateway"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/remote"
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
+	"github.com/codifystudios/tidefly/internal/plane/platform/ca"
 )
 
 // Labels of a gateway. It does not carry those of its service: it would count
@@ -51,6 +53,10 @@ type Options struct {
 	Image func(context.Context) (string, error)
 	// Build tells versions of the plane apart, so that gateways follow updates.
 	Build string
+	// Worker returns the runtime of a worker.
+	Worker func(ctx context.Context, workerID string) (runtime.Runtime, error)
+	// Link gives the certificate a gateway shows the agent of a worker.
+	Link func(serviceID, name string) func() (ca.Link, error)
 }
 
 // Manager keeps the gateways in line with the services.
@@ -67,12 +73,16 @@ type Manager struct {
 	stateMu sync.Mutex
 	states  map[string]manifest.DatabaseAccess
 	reports map[string]string
+	links   map[string]func() (ca.Link, error)
+	// asked holds the answers of the workers, guarded by mu.
+	asked map[string]workerView
 }
 
 func New(db *gorm.DB, rt runtime.Runtime, opts Options) *Manager {
 	return &Manager{
 		db: db, rt: rt, opts: opts, hidden: runtime.Rootless(rt),
 		taken: map[int]bool{}, states: map[string]manifest.DatabaseAccess{}, reports: map[string]string{},
+		links: map[string]func() (ca.Link, error){},
 	}
 }
 
@@ -92,13 +102,7 @@ func (m *Manager) Run(ctx context.Context) {
 
 // Refusal says why the service cannot be opened as a database, empty if it can.
 func (m *Manager) Refusal(svc *models.Service) string {
-	switch {
-	case m.opts.Unavailable != "":
-		return m.opts.Unavailable
-	case svc.WorkerID != "":
-		return "databases on workers cannot be opened yet"
-	}
-	return ""
+	return m.opts.Unavailable
 }
 
 // Access tells how far the opening of a database got.
@@ -127,12 +131,15 @@ func (m *Manager) wanted(ctx context.Context, svc models.Service) (wanted, bool)
 	if e == nil || e.Protocol != manifest.ProtocolMySQL || e.Domain == "" || m.Refusal(&svc) != "" {
 		return wanted{}, false
 	}
+	if svc.WorkerID != "" && m.revoked(ctx, svc.WorkerID) {
+		return wanted{}, false
+	}
 	// A list that cannot be checked closes the database.
 	if len(e.Allow) > 0 && m.hidden(ctx) {
 		return wanted{}, false
 	}
 	if e.Port == 0 {
-		e.Port = 3306
+		e.Port = manifest.MySQLPort
 	}
 	return wanted{svc: svc, expose: *e}, true
 }
@@ -166,6 +173,7 @@ func (m *Manager) Reconcile(ctx context.Context) error {
 		}
 	}
 
+	m.asked = map[string]workerView{}
 	states := map[string]manifest.DatabaseAccess{}
 	keep := map[string]bool{}
 	var problems []error
@@ -220,15 +228,26 @@ func (m *Manager) open(
 		}
 	}
 
-	// Without the certificate the gateway could not tell the database from
-	// another container, so nothing listens. It may still be starting.
-	if err := m.refreshCert(ctx, w, &row, containers); err != nil && row.Cert == "" {
-		slog.Debug("database certificate", "service", w.svc.Name, "error", err)
-		state.State = manifest.AccessUnverified
+	existing, found := gateways[id]
+	rt, containers, err := m.server(ctx, &w.svc, containers)
+	if err != nil {
+		// A worker that is away: a running gateway stays and reconnects.
+		slog.Debug("database on a worker", "service", w.svc.Name, "error", err)
+		state.State = manifest.AccessDown
 		return state, nil
 	}
 
-	existing, found := gateways[id]
+	// Without the certificate the gateway could not tell the database from
+	// another container, so nothing listens. It may still be starting.
+	if err := m.refreshCert(ctx, rt, w, &row, containers); err != nil && row.Cert == "" {
+		slog.Debug("database certificate", "service", w.svc.Name, "error", err)
+		state.State = manifest.AccessUnverified
+		if errors.Is(err, remote.ErrUnsupported) {
+			state.State = manifest.AccessOutdated
+		}
+		return state, nil
+	}
+
 	current := found && runtime.MapStatus(existing.State) == runtime.StatusRunning &&
 		existing.Labels[labelPort] == strconv.Itoa(row.Port) && existing.Labels[labelBuild] == m.opts.Build
 	if current {
@@ -240,7 +259,11 @@ func (m *Manager) open(
 		state.State = manifest.AccessWaiting
 		return state, nil
 	}
-	network, err := m.networkOf(ctx, id, containers)
+	// The database of a worker is reached from the proxy network.
+	network := manifest.ProxyNetwork
+	if w.svc.WorkerID == "" {
+		network, err = m.networkOf(ctx, id, containers)
+	}
 	if err != nil || network == "" {
 		state.State = manifest.AccessDown
 		return state, err

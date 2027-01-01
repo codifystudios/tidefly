@@ -30,6 +30,7 @@ type request struct {
 	Stop       *runtime.StopOptions    `json:"stop,omitempty"`
 	Logs       *runtime.LogOptions     `json:"logs,omitempty"`
 	Resources  *runtime.ResourceConfig `json:"resources,omitempty"`
+	Cmd        []string                `json:"cmd,omitempty"`
 }
 
 const (
@@ -72,6 +73,7 @@ const (
 	methodConnectNetwork   = "ConnectNetwork"
 	methodJoinNetwork      = "JoinNetwork"
 	methodDisconnect       = "DisconnectNetwork"
+	methodOutput           = "Output"
 )
 
 // known maps the errors that callers tell apart to their names on the wire.

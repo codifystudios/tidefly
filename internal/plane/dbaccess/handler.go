@@ -39,12 +39,19 @@ func (m *Manager) Handler() http.HandlerFunc {
 				http.Error(w, err.Error(), http.StatusServiceUnavailable)
 				return
 			}
-			m.report(svc.ID, r.URL.Query().Get("state"))
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(gateway.Config{
+			config := gateway.Config{
 				Cert: cert, Key: key, Allow: want.expose.Allow, BackendCert: row.Cert,
 				Backend: net.JoinHostPort(svc.Name, strconv.Itoa(want.expose.Port)),
-			})
+			}
+			if svc.WorkerID != "" {
+				if err := m.tunnel(r.Context(), &svc, &config); err != nil {
+					http.Error(w, err.Error(), http.StatusServiceUnavailable)
+					return
+				}
+			}
+			m.report(svc.ID, r.URL.Query().Get("state"))
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(config)
 			return
 		}
 		// Closed: the gateway refuses everybody until it is removed.

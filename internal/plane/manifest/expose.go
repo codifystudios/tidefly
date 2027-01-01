@@ -113,6 +113,16 @@ func (m *ServiceManifest) OpenExpose(c ExposeChange) {
 	}
 }
 
+// NewContainer says whether opening a service takes a new container: joining
+// the proxy network does, which a database on the plane does not, and so does
+// another published port of a worker. before is nil for a closed service.
+func NewContainer(before *ExposeSpec, after ExposeSpec, onWorker bool) bool {
+	if onWorker {
+		return before == nil || before.Port != after.Port
+	}
+	return before == nil && after.Protocol != ProtocolMySQL
+}
+
 // closedPort is the port a closed service was exposed on, 0 if it never was.
 func (m *ServiceManifest) closedPort() int {
 	port, _ := strconv.Atoi(m.Metadata.Labels[template.LabelExposePort])
@@ -154,6 +164,9 @@ func (d BaseDomain) name(ctx context.Context, service string) string {
 
 // How far the opening of a database got.
 const (
+	// MySQLPort is where a database listens unless its manifest says otherwise.
+	MySQLPort = 3306
+
 	AccessClosed   = "closed"
 	AccessClosing  = "closing"
 	AccessWaiting  = "waiting_certificate"
@@ -165,7 +178,9 @@ const (
 	// the database shows another one than was read.
 	AccessUnverified = "database_unverified"
 	AccessUntrusted  = "database_untrusted"
-	AccessFailed     = "failed"
+	// The agent of the worker is too old to look into the database.
+	AccessOutdated = "agent_outdated"
+	AccessFailed   = "failed"
 )
 
 // DatabaseAccess is the state of an opened database and where clients reach it.

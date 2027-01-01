@@ -232,11 +232,8 @@ func TestProbe(t *testing.T) {
 		"no TLS":              {without, cert, gateway.StateNoTLS},
 		"nobody there":        {"127.0.0.1:1", cert, gateway.StateDown},
 	} {
-		var der []byte
-		if block, _ := pem.Decode([]byte(c.cert)); block != nil {
-			der = block.Bytes
-		}
-		if got := gateway.Probe(t.Context(), c.address, der); got != c.want {
+		got := gateway.Probe(t.Context(), &gateway.Config{Backend: c.address, BackendCert: c.cert})
+		if got != c.want {
 			t.Errorf("%s: %s, want %s", name, got, c.want)
 		}
 	}

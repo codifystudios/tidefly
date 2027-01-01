@@ -174,10 +174,10 @@ func (w *UpdateWorker) expose(
 	if svc.Status == models.ServiceStatusStopped {
 		return river.JobCancel(errors.New("a stopped service is not exposed"))
 	}
-	var oldPort int
-	exposed := raw.Spec.Expose != nil
-	if exposed {
-		oldPort = raw.Spec.Expose.Port
+	var before *manifest.ExposeSpec
+	if raw.Spec.Expose != nil {
+		e := *raw.Spec.Expose
+		before = &e
 	}
 	// An exposed service joins the proxy network, where some names are reserved.
 	if err := w.claimDomain(ctx, svc, raw, change.Domain); err != nil {
@@ -185,9 +185,7 @@ func (w *UpdateWorker) expose(
 		return cancelRefusal(err)
 	}
 	raw.OpenExpose(change)
-	// Joining the proxy network takes a new container, and so does another
-	// published port of a worker.
-	recreate := !exposed && raw.Spec.Expose.Protocol != manifest.ProtocolMySQL || (svc.WorkerID != "" && oldPort != raw.Spec.Expose.Port)
+	recreate := manifest.NewContainer(before, *raw.Spec.Expose, svc.WorkerID != "")
 	if recreate {
 		if err := w.apply(ctx, svc, raw); err != nil {
 			w.h.releaseDomain(ctx, svc.ID, "")

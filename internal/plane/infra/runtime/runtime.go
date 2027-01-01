@@ -256,6 +256,9 @@ type Runtime interface {
 	UpdateResources(ctx context.Context, containerID string, cfg ResourceConfig) (*UpdateResult, error)
 
 	ExecAttach(ctx context.Context, containerID string, ws ExecConn) error
+	// Output runs a command in the container and returns its standard output. It
+	// fails if the command does not exit with 0.
+	Output(ctx context.Context, containerID string, cmd []string) ([]byte, error)
 
 	// ImageID returns the ID of an image, empty when it is not there.
 	ImageID(ctx context.Context, ref string) (string, error)
@@ -279,13 +282,6 @@ type Runtime interface {
 	DisconnectNetwork(ctx context.Context, containerID, networkName string) error
 
 	EventStream(ctx context.Context) (<-chan ContainerEvent, <-chan error)
-}
-
-// Commander runs a command in a container and returns what it prints. It is
-// separate from Runtime: workers cannot do it yet.
-type Commander interface {
-	// Output fails if the command does not exit with 0.
-	Output(ctx context.Context, containerID string, cmd []string) ([]byte, error)
 }
 
 // NeedsRestart returns true if a container in this state should be

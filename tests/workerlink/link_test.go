@@ -123,7 +123,10 @@ func TestOnlyTraefikGetsThrough(t *testing.T) {
 	server := &workerlink.Server{
 		Certificate: func() (tls.Certificate, error) { return worker, nil },
 		Authority:   func() (*x509.CertPool, error) { return ca.pool, nil },
-		Allowed:     func(_ context.Context, p int) bool { return p == port },
+		// The container on the port belongs to the service "db".
+		Allowed: func(_ context.Context, p int, service string) bool {
+			return p == port && (service == "" || service == "db")
+		},
 	}
 	l, err := listen.Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
@@ -147,7 +150,13 @@ func TestOnlyTraefikGetsThrough(t *testing.T) {
 	if got := ask(l.Addr().String(), client(name, traefik)); got != "hello" {
 		t.Fatalf("traefik got %q", got)
 	}
+	if got := ask(l.Addr().String(), client(name, ca.issue(t, workerlink.GatewayName("db")))); got != "hello" {
+		t.Errorf("the gateway of the database got %q", got)
+	}
 	for why, config := range map[string]*tls.Config{
+		"the gateway of another":    client(name, ca.issue(t, workerlink.GatewayName("other"))),
+		"a gateway of no service":   client(name, ca.issue(t, workerlink.GatewayName(""))),
+		"a foreign gateway":         client(name, foreign.issue(t, workerlink.GatewayName("db"))),
 		"no certificate":            client(name),
 		"the certificate of worker": client(name, ca.issue(t, "tidefly-plane-worker-b")),
 		"a foreign authority":       client(name, foreign.issue(t, workerlink.ClientName)),

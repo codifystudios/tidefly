@@ -11,6 +11,8 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/gateway"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
+	"github.com/codifystudios/tidefly/internal/plane/nodes"
+	"github.com/codifystudios/tidefly/internal/plane/platform/ca"
 	"github.com/codifystudios/tidefly/internal/plane/platform/config"
 	"github.com/codifystudios/tidefly/internal/plane/platform/version"
 )
@@ -19,8 +21,13 @@ import (
 func Module() fx.Option {
 	return fx.Module("dbaccess",
 		fx.Provide(
-			func(db *gorm.DB, rt runtime.Runtime, cfg *config.Config) *Manager {
-				return New(db, rt, options(rt, cfg))
+			func(db *gorm.DB, rt runtime.Runtime, cfg *config.Config, n *nodes.Nodes, certs *ca.Service) *Manager {
+				o := options(rt, cfg)
+				o.Worker = n.Runtime
+				o.Link = func(serviceID, name string) func() (ca.Link, error) {
+					return certs.ClientLink("gateway", serviceID, name)
+				}
+				return New(db, rt, o)
 			},
 			func(m *Manager) manifest.Databases { return m },
 		),
