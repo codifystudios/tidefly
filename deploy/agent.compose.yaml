@@ -3,6 +3,9 @@ services:
     image: ghcr.io/codifystudios/tidefly-agent:latest
     container_name: tidefly-agent
     restart: unless-stopped
+    # SELinux would keep the agent from the socket of the runtime.
+    security_opt:
+      - label=disable
     env_file:
       - /etc/tidefly-agent/.env
     volumes:
