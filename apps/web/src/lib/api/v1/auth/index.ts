@@ -3,21 +3,6 @@ import { api } from "#lib/api/typed.ts";
 import type { LoginPayload } from "#lib/api/v1/types/index.ts";
 
 export const authApi = {
-	register: async (payload: { name: string; email: string; password: string }): Promise<void> => {
-		const res = await fetch("/api/v1/auth/register", {
-			method: "POST",
-			credentials: "include",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(payload),
-		});
-		if (!res.ok) {
-			const body = await res.json().catch(() => ({}));
-			throw new Error(body.message ?? "Registration failed");
-		}
-		const data = await res.json();
-		tokenStore.set(data.access_token);
-	},
-
 	login: async (payload: LoginPayload): Promise<void> => {
 		const res = await fetch("/api/v1/auth/login", {
 			method: "POST",
@@ -27,7 +12,7 @@ export const authApi = {
 		});
 		if (!res.ok) {
 			const body = await res.json().catch(() => ({}));
-			throw new Error(body.message ?? "Login failed");
+			throw new Error(body.detail ?? "Login failed");
 		}
 		const data = await res.json();
 		tokenStore.set(data.access_token);

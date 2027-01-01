@@ -16,7 +16,6 @@ import { agentApi } from "#lib/api/v1/agent/index.ts";
 import { servicesApi } from "#lib/api/v1/manifest/index.ts";
 import { projectsApi } from "#lib/api/v1/projects/index.ts";
 import { systemApi } from "#lib/api/v1/system/index.ts";
-import type { ServiceCreateRequest } from "#lib/api/v1/types/manifest.ts";
 import LimitsNotice from "#lib/components/LimitsNotice.svelte";
 import { Button } from "#lib/components/ui/button/index.ts";
 import { Input } from "#lib/components/ui/input/index.ts";
@@ -24,14 +23,19 @@ import { Label } from "#lib/components/ui/label/index.ts";
 
 import DeployConfigStep from "./deploy/DeployConfigStep.svelte";
 import DeployGitStep from "./deploy/DeployGitStep.svelte";
+import {
+	configValid,
+	deployRequest,
+	imageName,
+	type DeployForm,
+	type SourceType,
+} from "./deploy/request.ts";
 import type { SelectedRepo } from "./deploy/types.ts";
-import EnvEditor, { envComplete, envVars, type Row } from "./EnvEditor.svelte";
+import EnvEditor, { type Row } from "./EnvEditor.svelte";
 
 const qc = useQueryClient();
 
 // ── Source types ──────────────────────────────────────────────────────────────
-type SourceType = "image" | "git" | "dockerfile" | "compose";
-
 const sources: { type: SourceType; label: string; desc: string; icon: Component }[] = [
 	{
 		type: "image",
@@ -73,7 +77,7 @@ let dockerfile = $state(
 	"FROM nginx:alpine\nRUN echo '<h1>Hello from Tidefly!</h1>' > /usr/share/nginx/html/index.html\nEXPOSE 80"
 );
 let compose = $state(
-	'manifest:\n  app:\n    image: nginx:alpine\n    ports:\n      - "8080:80"\n    restart: unless-stopped'
+	'services:\n  app:\n    image: nginx:alpine\n    ports:\n      - "8080:80"\n    restart: unless-stopped'
 );
 
 // Config (step 3)
@@ -113,24 +117,27 @@ const target = $derived(node ? (workersQuery.data ?? []).find((w) => w.id === no
 const missingLimits = $derived(node ? target?.missing_limits : systemQuery.data?.missing_limits);
 const server = $derived(node ? (target?.name ?? "a worker") : "The Plane");
 
-const configValid = $derived(
-	projectId.length > 0 &&
-		serviceName.trim().length > 0 &&
-		(!expose || (port !== "" && port !== "0" && parseInt(port, 10) > 0)) &&
-		(!expose ||
-			protocol !== "tcp" ||
-			sourceType === "compose" ||
-			!!domain.trim() ||
-			!!systemQuery.data?.base_domain) &&
-		(sourceType === "compose" || envComplete(env))
-);
+const form = $derived<DeployForm>({
+	source: sourceType ?? "image",
+	image,
+	repoUrl: gitRepo?.cloneUrl ?? "",
+	branch: gitBranch,
+	gitIntegrationId,
+	dockerfile,
+	compose,
+	projectId,
+	serviceName,
+	expose,
+	port,
+	domain,
+	protocol,
+	env,
+});
+const valid = $derived(configValid(form, systemQuery.data?.base_domain));
 
 // The name is filled in once the image is complete, not while it is typed.
 function configureImage() {
-	if (!serviceName) {
-		const base = image.trim().split("/").pop()?.split(/[:@]/)[0] ?? "";
-		serviceName = base.toLowerCase().replace(/[^a-z0-9-]/g, "-");
-	}
+	if (!serviceName) serviceName = imageName(image);
 	step = 3;
 }
 
@@ -155,29 +162,7 @@ async function handleDeploy() {
 	deployError = null;
 
 	try {
-		const payload: ServiceCreateRequest = {
-			name: serviceName.trim(),
-			project_id: projectId,
-			expose,
-			port: expose && port ? parseInt(port, 10) : undefined,
-			domain: domain.trim() || undefined,
-			protocol: expose && sourceType !== "compose" ? protocol : undefined,
-		};
-
-		if (sourceType === "image") payload.image = image.trim();
-		else if (sourceType === "git") {
-			payload.git_url = gitRepo?.cloneUrl;
-			payload.branch = gitBranch;
-			payload.git_integration_id = gitIntegrationId ?? undefined;
-		} else if (sourceType === "dockerfile") payload.dockerfile = dockerfile.trim();
-		else if (sourceType === "compose") {
-			payload.compose = compose.trim();
-			payload.stack_name = serviceName.trim();
-		}
-
-		if (sourceType !== "compose" && env.length > 0) payload.env = envVars(env);
-
-		await servicesApi.create(payload);
+		await servicesApi.create(deployRequest(form));
 		deploySuccess = true;
 		step = 4;
 		await qc.invalidateQueries({ queryKey: ["manifest"] });
@@ -383,7 +368,7 @@ function backToStep1() {
 				<Button variant="outline" onclick={backToStep2}>
 					<ChevronLeftIcon class="size-3.5 mr-1.5" /> Back
 				</Button>
-				<Button onclick={handleDeploy} disabled={!configValid || deploying}>
+				<Button onclick={handleDeploy} disabled={!valid || deploying}>
 					{#if deploying}
 						<span class="animate-pulse">Deploying…</span>
 					{:else}

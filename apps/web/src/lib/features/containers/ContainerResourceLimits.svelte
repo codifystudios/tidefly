@@ -405,7 +405,7 @@ async function save() {
 				<RotateCcwIcon class="size-3.5 text-muted-foreground shrink-0" />
 				<Label class="text-xs font-medium">Restart Policy</Label>
 				{@render tip(
-					"What happens when the container stops. 'Unless Stopped' is recommended for most manifest — it restarts automatically after crashes or reboots."
+					"What happens when the container stops. 'Unless Stopped' is recommended for most services — it restarts automatically after crashes or reboots."
 				)}
 			</div>
 			<div class="grid grid-cols-2 gap-2">
