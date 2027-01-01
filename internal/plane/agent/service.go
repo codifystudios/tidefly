@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/codifystudios/tidefly/internal/workerlink"
 
 	"github.com/codifystudios/tidefly/internal/plane/models"
@@ -48,6 +50,11 @@ func NewService(store *Store, caService *ca.Service) *Service {
 }
 
 func (s *Service) Register(input WorkerRegisterInput) (*models.WorkerNode, *CertBundle, error) {
+	// A server that was removed for good comes back as a new worker: under its
+	// old ID the certificates revoked back then would be accepted again.
+	if s.store.Removed(input.WorkerID) {
+		input.WorkerID = uuid.NewString()
+	}
 	existing, err := s.reEnrollable(input.WorkerID)
 	if err != nil {
 		return nil, nil, err
