@@ -65,6 +65,19 @@ export default defineConfig(({ mode }) => {
 			sveltekit({ preprocess: vitePreprocess(), adapter: adapter() }),
 		]),
 		cacheDir: "node_modules/.vite",
+		// Components run as in the browser, not as on the server.
+		...(mode === "test" && { resolve: { conditions: ["browser"] } }),
+		test: {
+			environment: "jsdom",
+			include: ["tests/**/*.test.ts"],
+			restoreMocks: true,
+			unstubGlobals: true,
+			coverage: {
+				include: ["src/lib/**/*.{ts,svelte}"],
+				exclude: ["src/lib/api/schema.d.ts", "src/lib/components/ui/**"],
+				reporter: ["text-summary", "lcov"],
+			},
+		},
 		server: {
 			...(mode === "development" && {
 				proxy: {
