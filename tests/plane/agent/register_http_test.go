@@ -41,6 +41,11 @@ func openRegisterServer(t *testing.T) (http.Handler, *ca.Service, *gorm.DB) {
 	if err := database.Migrate(context.Background(), db); err != nil {
 		t.Fatal(err)
 	}
+	for _, table := range []string{"issued_certificates", "certificate_authorities"} {
+		if err := db.Exec("DELETE FROM " + table).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 	certs := ca.New(db, make([]byte, 32))
 	if err := certs.Init(); err != nil {
 		t.Fatal(err)
@@ -69,7 +74,7 @@ func postRegister(t *testing.T, r http.Handler, token, workerID string) *httptes
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/agent/register", bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/agent/register", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
