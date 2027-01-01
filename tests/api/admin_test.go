@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/codifystudios/tidefly/tests/testkit"
@@ -87,10 +88,11 @@ func TestAdministratorsKeepTheirOwnAccess(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	p := testkit.Start(t)
-	var posted string
+	// Events of the plane post here too, beside the test message.
+	var posted atomic.Bool
 	chat := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		posted = string(body)
+		posted.Store(len(body) > 0)
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer chat.Close()
@@ -107,7 +109,7 @@ func TestSettings(t *testing.T) {
 		Want(http.StatusBadRequest)
 
 	p.Client.Do(http.MethodPost, "/admin/settings/test/slack", nil).Want(http.StatusNoContent)
-	if posted == "" {
+	if !posted.Load() {
 		t.Error("nothing arrived in the channel")
 	}
 	p.Client.Do(http.MethodPost, "/admin/settings/test/pigeon", nil).Want(http.StatusBadRequest)
