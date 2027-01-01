@@ -39,10 +39,24 @@ func open(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := database.Migrate(context.Background(), db); err != nil {
+	if err := database.Migrate(t.Context(), db); err != nil {
 		t.Fatal(err)
 	}
-	return db
+	// Each test gets an empty snapshot of the tables it uses, rolled back at
+	// the end so it neither depends on nor disturbs other packages sharing
+	// the CI database.
+	tx := db.WithContext(t.Context()).Begin()
+	if tx.Error != nil {
+		t.Fatal(tx.Error)
+	}
+	for _, table := range []string{"users", "refresh_tokens"} {
+		if err := tx.Exec("DELETE FROM " + table).Error; err != nil {
+			_ = tx.Rollback()
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() { _ = tx.Rollback() })
+	return tx
 }
 
 // newServer builds only the auth routes, so the tests cover sign-in and
@@ -78,7 +92,7 @@ func call(t *testing.T, r http.Handler, method, path, body string, token string,
 	} else {
 		reader = bytes.NewReader([]byte(body))
 	}
-	req := httptest.NewRequest(method, path, reader)
+	req := httptest.NewRequestWithContext(t.Context(), method, path, reader)
 	req.Header.Set("Content-Type", "application/json")
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -113,10 +127,14 @@ func createUser(t *testing.T, db *gorm.DB, active bool, role models.UserRole) mo
 		Name:     "test",
 		Password: hash,
 		Role:     role,
-		Active:   active,
 	}
 	if err := db.Create(&u).Error; err != nil {
 		t.Fatal(err)
+	}
+	if !active {
+		if err := db.Model(&u).Update("active", false).Error; err != nil {
+			t.Fatal(err)
+		}
 	}
 	return u
 }
