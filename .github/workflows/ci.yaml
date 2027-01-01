@@ -149,6 +149,11 @@ jobs:
           flags: backend
           use_oidc: true
           fail_ci_if_error: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-backend
+          path: coverage.txt
+          if-no-files-found: error
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
         with:
@@ -193,6 +198,8 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           PODMAN: sudo podman
+          # One Podman target is enough to count the Podman adapter.
+          COVER_DIR: ${{ matrix.target == 'v6.2' && github.workspace || '' }}
         run: |
           case "$TARGET" in
             docker)
@@ -215,6 +222,15 @@ jobs:
           disable_search: true
           use_oidc: true
           fail_ci_if_error: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.target == 'docker' || matrix.target == 'v6.2'
+        with:
+          name: coverage-runtime-${{ matrix.target }}
+          path: |
+            runtime.txt
+            remote.txt
+            podman-*.txt
+          if-no-files-found: error
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' && matrix.target == 'docker'
         with:
@@ -222,6 +238,29 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # Counts what the backend and the runtime tests reach together.
+  coverage:
+    name: Coverage
+    needs: [changes, backend, runtimes]
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+          path: profiles
+      # Raise the floor with the tests, up to 80.
+      - run: scripts/coverage.sh 56.0 profiles/*.txt
 
   # A release builds the images, this tells before that they still can.
   images:
@@ -271,7 +310,7 @@ jobs:
   result:
     name: CI
     if: always()
-    needs: [changes, dependencies, lint, backend, runtimes, images, web]
+    needs: [changes, dependencies, lint, backend, runtimes, coverage, images, web]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
