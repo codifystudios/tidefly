@@ -83,6 +83,12 @@ if [ -f "$ENV_FILE" ]; then
     mv "$tmp_env" "$ENV_FILE"
     chmod 600 "$ENV_FILE"
   fi
+  if [ -n "${AGENT_ADDRESS:-}" ]; then
+    tmp_env="$(mktemp)"
+    { grep -v '^AGENT_ADDRESS=' "$ENV_FILE"; echo "AGENT_ADDRESS=${AGENT_ADDRESS}"; } > "$tmp_env"
+    mv "$tmp_env" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+  fi
   if [ -n "${PLANE_ENDPOINT:-}" ]; then
     tmp_env="$(mktemp)"
     awk -v ep="$PLANE_ENDPOINT" '
@@ -114,6 +120,8 @@ AGENT_ID=${AGENT_ID}
 AGENT_NAME=${AGENT_NAME}
 AGENT_VERSION=${TAG}
 AGENT_ENV_FILE=${ENV_FILE}
+# Where the plane reaches this server, if not as it connects.
+AGENT_ADDRESS=${AGENT_ADDRESS:-}
 
 # ── Plane Connection ───────────────────────────────────────────
 PLANE_ENDPOINT=${PLANE_ENDPOINT}

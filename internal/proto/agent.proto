@@ -48,6 +48,8 @@ message AgentHello {
   string hostname = 5;
   int32 cpu_cores = 6;      // total logical CPU cores on the worker
   int64 mem_total_mb = 7;   // total RAM in MB on the worker
+  string address = 8;       // where the plane reaches this server, if set by hand
+  string local_address = 9; // the address this server reaches the plane from
 }
 
 message AgentHeartbeat {

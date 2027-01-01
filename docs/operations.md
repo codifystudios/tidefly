@@ -64,7 +64,10 @@ on a worker is routed. Restarting an agent interrupts the connections to its ser
 registered before this needs a new certificate: create a new token and run the install command again.
 
 The plane reaches a worker at the address its agent connects from. A plane on a rootless runtime
-sees an internal address instead, so it cannot reach workers yet.
+does not see that address and takes the one the agent uses to get to the plane. Where neither is
+right, as behind NAT, give an address or name of the worker as `AGENT_ADDRESS` to the install
+script: `PLANE_ENDPOINT=… AGENT_ADDRESS=203.0.113.20 sh`, on a new server with `PLANE_TOKEN` too.
+Run it again to change it, since a restart keeps the old value.
 
 As a second layer the install script lets only the plane connect to port 7444 and the container ports
 20000-29999, with the nftables table

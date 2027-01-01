@@ -182,6 +182,21 @@ func (a *Agent) register(ctx context.Context) error {
 	return nil
 }
 
+// localAddress is the address of this server on the way to the plane. Asking
+// over UDP sends nothing.
+func localAddress(ctx context.Context, endpoint string) string {
+	// Slow name resolution must not hold up the hello.
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	conn, err := (&net.Dialer{}).DialContext(ctx, "udp", endpoint)
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = conn.Close() }()
+	host, _, _ := net.SplitHostPort(conn.LocalAddr().String())
+	return host
+}
+
 // ── gRPC Connect ──────────────────────────────────────────────────────────────
 
 func (a *Agent) connect(ctx context.Context) error {
@@ -227,6 +242,8 @@ func (a *Agent) connect(ctx context.Context) error {
 					Hostname:     a.cfg.Agent.Name,
 					CpuCores:     cores,
 					MemTotalMb:   memMB,
+					Address:      a.cfg.Agent.Address,
+					LocalAddress: localAddress(ctx, a.cfg.Plane.Endpoint),
 				},
 			},
 		},

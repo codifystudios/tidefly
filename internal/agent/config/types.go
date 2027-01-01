@@ -14,6 +14,7 @@ type AgentConfig struct {
 	Name    string // human-readable hostname
 	Version string
 	EnvFile string
+	Address string // where the plane reaches this server, if not as it connects
 }
 
 type PlaneConfig struct {
