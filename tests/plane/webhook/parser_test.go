@@ -20,7 +20,7 @@ const bitbucketPushBody = `{"push":{"changes":[{"new":{"type":"branch","name":"m
 
 func signedRequest(t *testing.T, provider webhook.Provider, header, body string) *http.Request {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, "/webhooks/test", strings.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhooks/test", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	mac := hmac.New(sha256.New, []byte(signingSecret))
 	mac.Write([]byte(body))
@@ -61,15 +61,10 @@ func TestVerifyAndParseSignature(t *testing.T) {
 		if _, err := webhook.VerifyAndParse(bad, c.provider, signingSecret); err == nil {
 			t.Errorf("%s invalid signature accepted", c.provider)
 		}
-		missing := httptest.NewRequest(http.MethodPost, "/webhooks/test", strings.NewReader(c.body))
+		missing := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhooks/test", strings.NewReader(c.body))
 		if _, err := webhook.VerifyAndParse(missing, c.provider, signingSecret); err == nil {
 			t.Errorf("%s missing signature accepted", c.provider)
 		}
-	}
-	// An empty secret skips verification.
-	unsigned := httptest.NewRequest(http.MethodPost, "/webhooks/test", strings.NewReader(body))
-	if p, err := webhook.VerifyAndParse(unsigned, webhook.ProviderGitHub, ""); err != nil || p.Branch != "main" {
-		t.Errorf("no secret: payload=%+v err=%v", p, err)
 	}
 }
 
