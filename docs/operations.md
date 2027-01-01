@@ -37,13 +37,19 @@ Create a registration token under **Servers** in the dashboard, then on the new 
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh |
-  PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=plane.example.com:7443 sh
+  sudo PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=plane.example.com:7443 sh
 ```
 
 The agent runs on Linux (amd64, arm64, armv7) and needs outbound TCP to the plane on 7443 (gRPC)
-and 8181 (registration). Its configuration is `/etc/tidefly-agent/.env`, see
+and 443 (registration, HTTPS). Its configuration is `/etc/tidefly-agent/.env`, see
 [`agent.env.example`](../deploy/agent.env.example). The install script runs as root and sets up
-rootful Docker or Podman; for a rootless runtime, install the agent by hand.
+rootful Docker or Podman.
+
+For a rootless runtime add `AGENT_USER=name` to the command, the user whose Docker or Podman runs
+the containers. Install and start the runtime for that user first; rootless Docker needs version
+29.5 or newer. Root only sets up the firewall and lets the services of the user start at boot, the
+agent runs as the user and keeps its configuration in `~/.config/tidefly-agent`. Running the script
+again needs no `AGENT_USER`.
 
 ```sh
 docker logs -f tidefly-agent
@@ -66,7 +72,7 @@ registered before this needs a new certificate: create a new token and run the i
 The plane reaches a worker at the address its agent connects from. A plane on a rootless runtime
 does not see that address and takes the one the agent uses to get to the plane. Where neither is
 right, as behind NAT, give an address or name of the worker as `AGENT_ADDRESS` to the install
-script: `PLANE_ENDPOINT=… AGENT_ADDRESS=203.0.113.20 sh`, on a new server with `PLANE_TOKEN` too.
+script: `sudo PLANE_ENDPOINT=… AGENT_ADDRESS=203.0.113.20 sh`, on a new server with `PLANE_TOKEN` too.
 Run it again to change it, since a restart keeps the old value.
 
 As a second layer the install script lets only the plane connect to port 7444 and the container ports
@@ -74,7 +80,8 @@ As a second layer the install script lets only the plane connect to port 7444 an
 `tidefly_agent` in `/etc/tidefly-agent/firewall.nft`, loaded at boot by
 `tidefly-agent-firewall.service`. It takes the addresses of the host in `PLANE_ENDPOINT`. If the plane
 connects from other addresses, run the install command again with `PLANE_ADDRESSES=203.0.113.10`
-(comma separated, ranges like `10.0.0.0/24` work).
+(comma separated, ranges like `10.0.0.0/24` work). With a rootless runtime the script keeps them in
+`/etc/tidefly-agent/firewall.env`, not in the configuration of the user.
 
 The agent talks to the plane over HTTPS only, apart from a plane on the same host.
 

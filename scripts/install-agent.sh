@@ -1,26 +1,33 @@
 #!/usr/bin/env sh
 # =============================================================================
 # Tidefly Agent Installer
-# Supports: rootful Docker and Podman with nftables
+# Supports: rootful and rootless Docker and Podman with nftables
 # =============================================================================
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh \
-#     | PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=plane.example.com:7443 sh
+#     | sudo PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=plane.example.com:7443 sh
+#
+# For the rootless runtime of a user add AGENT_USER=name. Root only sets up the
+# firewall and lets the services of that user start at boot, the agent runs as
+# the user. Rootless Docker needs version 29.5 or newer.
 # =============================================================================
 set -eu
+# The braces make the shell read all of the script before it runs any of it.
+{
 
 IMAGE="ghcr.io/codifystudios/tidefly-agent"
 TAG="${TIDEFLY_VERSION:-latest}"
 CONTAINER_NAME="tidefly-agent"
-CONFIG_DIR="/etc/tidefly-agent"
-ENV_FILE="$CONFIG_DIR/.env"
-RULES_FILE="$CONFIG_DIR/firewall.nft"
+SYSTEM_DIR="/etc/tidefly-agent"
+CONFIG_DIR="$SYSTEM_DIR"
+RULES_FILE="$SYSTEM_DIR/firewall.nft"
+# Holds the user of a rootless installation.
+USER_FILE="$SYSTEM_DIR/user"
 # Where the agent accepts Traefik (see internal/workerlink) and the ports of the
 # containers (see internal/plane/nodes). TLS protects the first and the second
 # listen on 127.0.0.1 only; the firewall is a second layer for both, since Docker
 # before 28 lets neighbours in the network reach such ports.
 WORKER_PORTS="{ 7444, 20000-29999 }"
-COMPOSE_FILE="$CONFIG_DIR/docker-compose.yml"
 
 # ── Colors ────────────────────────────────────────────────────────────────────
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; NC='\033[0m'
@@ -32,41 +39,120 @@ error()   { printf "${RED}[tidefly]${NC} %s\n" "$*" >&2; exit 1; }
 # ── Root check ────────────────────────────────────────────────────────────────
 [ "$(id -u)" -eq 0 ] || error "Run as root: sudo sh"
 
-# ── Detect container runtime ──────────────────────────────────────────────────
-if command -v docker > /dev/null 2>&1 && docker info > /dev/null 2>&1; then
-  RUNTIME="docker"
-  SOCKET="/var/run/docker.sock"
-elif command -v podman > /dev/null 2>&1 && podman info > /dev/null 2>&1; then
-  RUNTIME="podman"
-  SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
-  if [ "$(id -u)" -eq 0 ]; then
-    SOCKET="/run/podman/podman.sock"
-  fi
-  # Podman serves its API only if the socket is on.
-  if [ ! -S "$SOCKET" ] && command -v systemctl > /dev/null 2>&1; then
-    systemctl enable --now podman.socket > /dev/null 2>&1 || true
-  fi
-  [ -S "$SOCKET" ] || error "No Podman socket at $SOCKET. Start it: systemctl enable --now podman.socket"
-else
-  error "Docker or Podman is required. Install one first:
-  Docker: https://docs.docker.com/engine/install/
-  Podman: https://podman.io/getting-started/installation"
+# ── Whose runtime ─────────────────────────────────────────────────────────────
+installed=""
+[ ! -f "$USER_FILE" ] || installed="$(cat "$USER_FILE")"
+AGENT_USER="${AGENT_USER:-$installed}"
+AGENT_UID=""
+if [ -n "$AGENT_USER" ]; then
+  [ -z "$installed" ] || [ "$installed" = "$AGENT_USER" ] \
+    || error "The agent is installed for the user $installed"
+  [ -n "$installed" ] || [ ! -f "$SYSTEM_DIR/.env" ] \
+    || error "A rootful agent is installed here, remove it first"
+  AGENT_UID="$(id -u "$AGENT_USER")" || error "There is no user $AGENT_USER"
+  [ "$AGENT_UID" -ne 0 ] || error "AGENT_USER is for a user other than root"
+  USER_HOME="$(getent passwd "$AGENT_USER" | cut -d: -f6)"
+  RUN_DIR="/run/user/$AGENT_UID"
+  CONFIG_DIR="$USER_HOME/.config/tidefly-agent"
 fi
+ENV_FILE="$CONFIG_DIR/.env"
 
-info "Using runtime: $RUNTIME"
+# Runs a command as the user the agent belongs to, root without AGENT_USER.
+asuser() {
+  if [ -z "$AGENT_USER" ]; then "$@"; return; fi
+  runuser -u "$AGENT_USER" -- env HOME="$USER_HOME" XDG_RUNTIME_DIR="$RUN_DIR" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=$RUN_DIR/bus" DOCKER_HOST="unix://$RUN_DIR/docker.sock" \
+    PATH="$USER_HOME/bin:$PATH" "$@"
+}
 
 # ── Validate required inputs ──────────────────────────────────────────────────
 [ -n "${PLANE_ENDPOINT:-}" ] || error "PLANE_ENDPOINT is required (e.g. plane.example.com:7443)"
 # A registered worker needs no new token to be set up again.
-[ -n "${PLANE_TOKEN:-}" ] || [ -f "$CONFIG_DIR/client.crt" ] \
+[ -n "${PLANE_TOKEN:-}" ] || asuser test -f "$CONFIG_DIR/client.crt" \
   || error "PLANE_TOKEN is required — generate one in Tidefly UI → Servers → Add Server"
 
+# ── Detect container runtime ──────────────────────────────────────────────────
+if [ -z "$AGENT_USER" ]; then
+  if command -v docker > /dev/null 2>&1 && docker info > /dev/null 2>&1; then
+    RUNTIME="docker"
+    SOCKET="/var/run/docker.sock"
+  elif command -v podman > /dev/null 2>&1 && podman info > /dev/null 2>&1; then
+    RUNTIME="podman"
+    SOCKET="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
+    if [ "$(id -u)" -eq 0 ]; then
+      SOCKET="/run/podman/podman.sock"
+    fi
+    # Podman serves its API only if the socket is on.
+    if [ ! -S "$SOCKET" ] && command -v systemctl > /dev/null 2>&1; then
+      systemctl enable --now podman.socket > /dev/null 2>&1 || true
+    fi
+    [ -S "$SOCKET" ] || error "No Podman socket at $SOCKET. Start it: systemctl enable --now podman.socket"
+  else
+    error "Docker or Podman is required. Install one first:
+  Docker: https://docs.docker.com/engine/install/
+  Podman: https://podman.io/getting-started/installation"
+  fi
+else
+  command -v runuser > /dev/null 2>&1 && command -v loginctl > /dev/null 2>&1 \
+    || error "A rootless installation needs systemd and runuser"
+  cd /
+  # Without this the services of the user only run while it is logged in.
+  loginctl enable-linger "$AGENT_USER" || error "Lingering cannot be enabled for $AGENT_USER"
+  systemctl start "user@$AGENT_UID.service" || error "The services of $AGENT_USER do not start"
+  n=0
+  while [ ! -S "$RUN_DIR/bus" ] && [ "$n" -lt 30 ]; do sleep 1; n=$((n + 1)); done
+
+  version="$(asuser docker info --format '{{.ServerVersion}} {{.SecurityOptions}}' 2> /dev/null)" || version=""
+  case "$version" in
+    *name=rootless*)
+      RUNTIME="docker"
+      SOCKET="$RUN_DIR/docker.sock"
+      # Before 29.5 the host network of a container is not the one of the server.
+      version="${version%% *}"
+      [ "$(printf '29.5\n%s\n' "$version" | sort -V | head -n 1)" = "29.5" ] \
+        || error "The plane cannot reach rootless Docker $version, 29.5 or newer is needed"
+      RUNTIME_UNIT="docker.service"
+      asuser systemctl --user enable docker.service > /dev/null 2>&1 \
+        || error "Rootless Docker has no service that starts it, see https://docs.docker.com/engine/security/rootless/"
+      ;;
+    *)
+      [ "$(asuser podman info --format '{{.Host.Security.Rootless}}' 2> /dev/null)" = "true" ] \
+        || error "$AGENT_USER has no rootless Docker or Podman that runs"
+      RUNTIME="podman"
+      SOCKET="$RUN_DIR/podman/podman.sock"
+      RUNTIME_UNIT="podman.socket"
+      asuser systemctl --user enable --now podman.socket > /dev/null 2>&1 || true
+      # Brings the containers of the services back after a reboot.
+      asuser systemctl --user enable podman-restart.service > /dev/null 2>&1 \
+        || warn "podman-restart.service is not enabled, containers stay stopped after a reboot"
+      ;;
+  esac
+  [ -S "$SOCKET" ] || error "No socket of the runtime at $SOCKET"
+fi
+
+info "Using runtime: $RUNTIME${AGENT_USER:+ of $AGENT_USER}"
+
 # ── Create config dir ─────────────────────────────────────────────────────────
-mkdir -p "$CONFIG_DIR"
-chmod 700 "$CONFIG_DIR"
+mkdir -p "$SYSTEM_DIR"
+chmod 700 "$SYSTEM_DIR"
+# Root writes nothing into a directory of the user: it edits a copy, which the
+# user puts in place. The firewall reads nothing the user can write.
+WORK_ENV="$ENV_FILE"
+ADDRESS_FILE="$ENV_FILE"
+if [ -n "$AGENT_USER" ]; then
+  echo "$AGENT_USER" > "$USER_FILE"
+  asuser mkdir -p "$CONFIG_DIR"
+  asuser chmod 700 "$CONFIG_DIR"
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+  WORK_ENV="$work/env"
+  ! asuser test -f "$ENV_FILE" || asuser cat "$ENV_FILE" > "$WORK_ENV"
+  ADDRESS_FILE="$SYSTEM_DIR/firewall.env"
+  touch "$ADDRESS_FILE"
+fi
 
 # ── Generate .env ─────────────────────────────────────────────────────────────
-if [ -f "$ENV_FILE" ]; then
+if [ -f "$WORK_ENV" ]; then
   warn "Config already exists at $ENV_FILE"
   # An explicitly-passed PLANE_TOKEN means the operator wants to
   # (re-)register — e.g. after the Plane's CA was rotated/reset and the
@@ -79,24 +165,24 @@ if [ -f "$ENV_FILE" ]; then
     awk -v tok="$PLANE_TOKEN" '
       /^PLANE_TOKEN=/ { print "PLANE_TOKEN=" tok; next }
       { print }
-    ' "$ENV_FILE" > "$tmp_env"
-    mv "$tmp_env" "$ENV_FILE"
-    chmod 600 "$ENV_FILE"
+    ' "$WORK_ENV" > "$tmp_env"
+    mv "$tmp_env" "$WORK_ENV"
+    chmod 600 "$WORK_ENV"
   fi
   if [ -n "${AGENT_ADDRESS:-}" ]; then
     tmp_env="$(mktemp)"
-    { grep -v '^AGENT_ADDRESS=' "$ENV_FILE"; echo "AGENT_ADDRESS=${AGENT_ADDRESS}"; } > "$tmp_env"
-    mv "$tmp_env" "$ENV_FILE"
-    chmod 600 "$ENV_FILE"
+    { grep -v '^AGENT_ADDRESS=' "$WORK_ENV"; echo "AGENT_ADDRESS=${AGENT_ADDRESS}"; } > "$tmp_env"
+    mv "$tmp_env" "$WORK_ENV"
+    chmod 600 "$WORK_ENV"
   fi
   if [ -n "${PLANE_ENDPOINT:-}" ]; then
     tmp_env="$(mktemp)"
     awk -v ep="$PLANE_ENDPOINT" '
       /^PLANE_ENDPOINT=/ { print "PLANE_ENDPOINT=" ep; next }
       { print }
-    ' "$ENV_FILE" > "$tmp_env"
-    mv "$tmp_env" "$ENV_FILE"
-    chmod 600 "$ENV_FILE"
+    ' "$WORK_ENV" > "$tmp_env"
+    mv "$tmp_env" "$WORK_ENV"
+    chmod 600 "$WORK_ENV"
   fi
 else
   AGENT_ID=""
@@ -111,7 +197,7 @@ else
   AGENT_NAME="${AGENT_NAME:-$(uname -n)}"
   RUNTIME_SOCKET="$SOCKET"
 
-  cat > "$ENV_FILE" << EOF
+  cat > "$WORK_ENV" << EOF
 # Tidefly Agent Configuration
 # Generated by installer on $(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
@@ -140,8 +226,13 @@ RUNTIME_SOCKET=${RUNTIME_SOCKET}
 # ── Logging ────────────────────────────────────────────────────
 LOG_LEVEL=info
 EOF
-  chmod 600 "$ENV_FILE"
+  chmod 600 "$WORK_ENV"
   success "Config written to $ENV_FILE"
+fi
+
+if [ -n "$AGENT_USER" ]; then
+  # Through stdin, so that the token shows in no process list.
+  asuser sh -c 'umask 077; cat > "$1"' sh "$ENV_FILE" < "$WORK_ENV"
 fi
 
 # ── Let only the plane reach the agent ─────────────────────────────────
@@ -176,14 +267,14 @@ write_rules() {
 # Sets ALLOWED, or OPEN to the reason the ports stay open.
 restrict_ports() {
   ALLOWED="" OPEN=""
-  addresses="${PLANE_ADDRESSES:-$(sed -n 's/^PLANE_ADDRESSES=//p' "$ENV_FILE")}"
+  addresses="${PLANE_ADDRESSES:-$(sed -n 's/^PLANE_ADDRESSES=//p' "$ADDRESS_FILE")}"
   addresses="$(echo "$addresses" | tr ',' ' ')"
   if [ -n "${PLANE_ADDRESSES:-}" ]; then
     tmp_env="$(mktemp)"
-    grep -v '^PLANE_ADDRESSES=' "$ENV_FILE" > "$tmp_env" || true
+    grep -v '^PLANE_ADDRESSES=' "$ADDRESS_FILE" > "$tmp_env" || true
     echo "PLANE_ADDRESSES=${PLANE_ADDRESSES}" >> "$tmp_env"
-    mv "$tmp_env" "$ENV_FILE"
-    chmod 600 "$ENV_FILE"
+    mv "$tmp_env" "$ADDRESS_FILE"
+    chmod 600 "$ADDRESS_FILE"
   fi
 
   nft="$(command -v nft)" || { OPEN="nft is not installed"; return; }
@@ -206,7 +297,7 @@ restrict_ports() {
 [Unit]
 Description=Tidefly Agent firewall
 After=nftables.service
-Before=docker.service podman-restart.service tidefly-agent.service
+Before=docker.service podman-restart.service tidefly-agent.service${AGENT_UID:+ user@$AGENT_UID.service}
 PartOf=nftables.service
 ReloadPropagatedFrom=nftables.service
 
@@ -227,12 +318,17 @@ EOF
 restrict_ports
 
 # ── Write docker-compose.yml ──────────────────────────────────────────────────
+COMPOSE_FILE="$CONFIG_DIR/docker-compose.yml"
+if [ -z "$AGENT_USER" ]; then
 cat > "$COMPOSE_FILE" << EOF
 services:
   tidefly-agent:
     image: ${IMAGE}:${TAG}
     container_name: ${CONTAINER_NAME}
     restart: unless-stopped
+    # SELinux would keep the agent from the socket of the runtime.
+    security_opt:
+      - label=disable
     env_file:
       - ${ENV_FILE}
     volumes:
@@ -241,21 +337,33 @@ services:
     network_mode: host
 EOF
 success "Compose file written to $COMPOSE_FILE"
+fi
 
 # ── Pull image ────────────────────────────────────────────────────────────────
 info "Pulling ${IMAGE}:${TAG}..."
-$RUNTIME pull "${IMAGE}:${TAG}" || error "Failed to pull image. Check your internet connection."
+asuser $RUNTIME pull "${IMAGE}:${TAG}" || error "Failed to pull image. Check your internet connection."
 
 # ── Stop existing container if running ───────────────────────────────────────
-if $RUNTIME inspect "$CONTAINER_NAME" > /dev/null 2>&1; then
+if asuser $RUNTIME inspect "$CONTAINER_NAME" > /dev/null 2>&1; then
   info "Stopping existing $CONTAINER_NAME..."
-  $RUNTIME rm -f "$CONTAINER_NAME" > /dev/null
+  asuser $RUNTIME rm -f "$CONTAINER_NAME" > /dev/null
 fi
 
 # ── Start container ───────────────────────────────────────────────────────────
 info "Starting tidefly-agent..."
 
-if command -v docker > /dev/null 2>&1 && [ "$RUNTIME" = "docker" ] && command -v docker-compose > /dev/null 2>&1; then
+# SELinux would keep the agent from the socket of the runtime.
+if [ -n "$AGENT_USER" ]; then
+  asuser $RUNTIME run -d \
+    --security-opt label=disable \
+    --name "$CONTAINER_NAME" \
+    --restart unless-stopped \
+    --env-file "$ENV_FILE" \
+    -v "${SOCKET}:${SOCKET}" \
+    -v "${CONFIG_DIR}:${CONFIG_DIR}" \
+    --network host \
+    "${IMAGE}:${TAG}"
+elif command -v docker > /dev/null 2>&1 && [ "$RUNTIME" = "docker" ] && command -v docker-compose > /dev/null 2>&1; then
   docker-compose -f "$COMPOSE_FILE" up -d
 elif command -v docker > /dev/null 2>&1 && [ "$RUNTIME" = "docker" ]; then
   docker compose -f "$COMPOSE_FILE" up -d 2>/dev/null || \
@@ -269,6 +377,7 @@ elif command -v docker > /dev/null 2>&1 && [ "$RUNTIME" = "docker" ]; then
     "${IMAGE}:${TAG}"
 else
   $RUNTIME run -d \
+    --security-opt label=disable \
     --name "$CONTAINER_NAME" \
     --restart unless-stopped \
     --env-file "$ENV_FILE" \
@@ -279,7 +388,29 @@ else
 fi
 
 # ── Install systemd service ───────────────────────────────────────────────────
-if command -v systemctl > /dev/null 2>&1; then
+if [ -n "$AGENT_USER" ]; then
+  UNIT_DIR="$USER_HOME/.config/systemd/user"
+  BIN="$(asuser sh -c 'command -v "$1"' sh "$RUNTIME")"
+  asuser mkdir -p "$UNIT_DIR"
+  asuser sh -c 'cat > "$1"' sh "$UNIT_DIR/tidefly-agent.service" << EOF
+[Unit]
+Description=Tidefly Agent
+After=${RUNTIME_UNIT}
+Requires=${RUNTIME_UNIT}
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=${BIN} start ${CONTAINER_NAME}
+ExecStop=${BIN} stop ${CONTAINER_NAME}
+
+[Install]
+WantedBy=default.target
+EOF
+  asuser systemctl --user daemon-reload
+  asuser systemctl --user enable tidefly-agent.service > /dev/null 2>&1
+  success "Systemd service of $AGENT_USER installed — agent will start on boot"
+elif command -v systemctl > /dev/null 2>&1; then
   cat > /etc/systemd/system/tidefly-agent.service << EOF
 [Unit]
 Description=Tidefly Agent
@@ -304,7 +435,7 @@ fi
 echo ""
 success "tidefly-agent ${TAG} installed and running!"
 echo ""
-info "Useful commands:"
+info "Useful commands${AGENT_USER:+, as $AGENT_USER}:"
 info "  Logs:    ${RUNTIME} logs -f ${CONTAINER_NAME}"
 info "  Status:  ${RUNTIME} inspect ${CONTAINER_NAME}"
 info "  Stop:    ${RUNTIME} stop ${CONTAINER_NAME}"
@@ -324,3 +455,4 @@ if [ -n "$OPEN" ]; then
   fi
   warn "Restrict them yourself, see docs/operations.md."
 fi
+}
