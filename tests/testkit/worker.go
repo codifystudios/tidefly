@@ -3,7 +3,6 @@ package testkit
 import (
 	"context"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,8 +61,7 @@ func (p *Plane) Token() string {
 func (p *Plane) serveWorkers() {
 	p.t.Helper()
 	p.workers.Do(func() {
-		web := httptest.NewServer(p.Handler)
-		p.address = web.URL
+		p.URL()
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan error, 1)
 		go func() { done <- p.agents.Start(ctx) }()
@@ -72,7 +70,6 @@ func (p *Plane) serveWorkers() {
 			if err := <-done; err != nil {
 				p.t.Errorf("serve workers: %v", err)
 			}
-			web.Close()
 		})
 	})
 	p.t.Setenv("PLANE_HTTP_ENDPOINT", p.address)

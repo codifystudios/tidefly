@@ -32,6 +32,8 @@ type Runtime struct {
 
 	watchers []chan runtime.ContainerEvent
 	restarts map[string]int
+	logs     map[string][]byte
+	limits   map[string]runtime.ResourceConfig
 	// What the containers and the host report to use.
 	stats runtime.Stats
 	host  runtime.SystemInfo
@@ -47,6 +49,8 @@ func NewRuntime() *Runtime {
 		images:     map[string]runtime.Image{},
 		Fail:       map[string]error{},
 		restarts:   map[string]int{},
+		logs:       map[string][]byte{},
+		limits:     map[string]runtime.ResourceConfig{},
 	}
 }
 
@@ -266,7 +270,11 @@ func (r *Runtime) ContainerLogs(_ context.Context, id string, _ runtime.LogOptio
 	if _, err := r.find(id); err != nil {
 		return nil, err
 	}
-	return io.NopCloser(bytes.NewReader(frame("ready to accept connections\n"))), nil
+	out, ok := r.logs[id]
+	if !ok {
+		out = frame("ready to accept connections\n")
+	}
+	return io.NopCloser(bytes.NewReader(out)), nil
 }
 
 // frame puts the header the runtimes send before a line of stdout.
@@ -294,11 +302,12 @@ func (r *Runtime) GetResources(_ context.Context, id string) (*runtime.ResourceC
 	if _, err := r.find(id); err != nil {
 		return nil, err
 	}
-	return &runtime.ResourceConfig{}, nil
+	limits := r.limits[id]
+	return &limits, nil
 }
 
 func (r *Runtime) UpdateResources(
-	_ context.Context, id string, _ runtime.ResourceConfig,
+	_ context.Context, id string, want runtime.ResourceConfig,
 ) (*runtime.UpdateResult, error) {
 	unlock, err := r.lock("UpdateResources")
 	defer unlock()
@@ -308,13 +317,8 @@ func (r *Runtime) UpdateResources(
 	if _, err := r.find(id); err != nil {
 		return nil, err
 	}
-	return &runtime.UpdateResult{}, nil
-}
-
-func (r *Runtime) ExecAttach(context.Context, string, runtime.ExecConn) error {
-	unlock, err := r.lock("ExecAttach")
-	defer unlock()
-	return err
+	r.limits[id] = want
+	return &runtime.UpdateResult{Applied: []string{"limits"}}, nil
 }
 
 func (r *Runtime) Output(context.Context, string, []string) ([]byte, error) {

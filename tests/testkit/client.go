@@ -127,3 +127,6 @@ func (c *Client) setup() {
 	}).Want(http.StatusOK)
 	c.token = c.SignIn("admin@example.com", password).token
 }
+
+// Token is the one the client is signed in with.
+func (c *Client) Token() string { return c.token }
