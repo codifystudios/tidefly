@@ -199,14 +199,3 @@ func (r *Runtime) JoinNetwork(_ context.Context, id string, l runtime.NetworkLin
 func (r *Runtime) DisconnectNetwork(_ context.Context, id, network string) error {
 	return r.connect("DisconnectNetwork", id, network, false)
 }
-
-// EventStream never has anything to tell.
-func (r *Runtime) EventStream(ctx context.Context) (<-chan runtime.ContainerEvent, <-chan error) {
-	events, errs := make(chan runtime.ContainerEvent), make(chan error)
-	go func() {
-		<-ctx.Done()
-		close(events)
-		close(errs)
-	}()
-	return events, errs
-}

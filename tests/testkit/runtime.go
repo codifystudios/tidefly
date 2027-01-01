@@ -26,6 +26,12 @@ type Runtime struct {
 	images     map[string]runtime.Image
 	// Fail makes the next calls of the method with this name fail.
 	Fail map[string]error
+
+	watchers []chan runtime.ContainerEvent
+	restarts map[string]int
+	// What the containers and the host report to use.
+	stats runtime.Stats
+	host  runtime.SystemInfo
 }
 
 // NewRuntime returns an empty runtime.
@@ -37,6 +43,7 @@ func NewRuntime() *Runtime {
 		networks:   map[string]runtime.Network{},
 		images:     map[string]runtime.Image{},
 		Fail:       map[string]error{},
+		restarts:   map[string]int{},
 	}
 }
 
@@ -50,6 +57,13 @@ func (r *Runtime) find(id string) (*runtime.ContainerDetails, error) {
 		return c, nil
 	}
 	return nil, errMissing
+}
+
+// SetFailure changes what a method fails with while the plane runs.
+func (r *Runtime) SetFailure(method string, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.Fail[method] = err
 }
 
 // Spec returns what the container with the name was created from.
@@ -68,6 +82,13 @@ func (r *Runtime) State(name string) string {
 		return c.State
 	}
 	return ""
+}
+
+// Restarts returns how often the container was restarted.
+func (r *Runtime) Restarts(name string) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.restarts[name]
 }
 
 // Names returns the containers there are, sorted.
@@ -93,10 +114,11 @@ func (r *Runtime) Ping(context.Context) error {
 func (r *Runtime) SystemInfo(context.Context) (runtime.SystemInfo, error) {
 	unlock, err := r.lock("SystemInfo")
 	defer unlock()
-	return runtime.SystemInfo{
-		RuntimeType: runtime.RuntimeDocker, Version: "29.0.0", OS: "linux", Architecture: "amd64",
-		ContainerCount: len(r.containers), TotalMemory: 8 << 30, MemTotalMB: 8192, DiskTotalMB: 100_000,
-	}, err
+	info := r.host
+	info.RuntimeType, info.Version, info.OS, info.Architecture = runtime.RuntimeDocker, "29.0.0", "linux", "amd64"
+	info.ContainerCount, info.TotalMemory = len(r.containers), 8<<30
+	info.MemTotalMB, info.DiskTotalMB = 8192, 100_000
+	return info, err
 }
 
 func (r *Runtime) list(method string, internal bool) ([]runtime.Container, error) {
@@ -114,8 +136,12 @@ func (r *Runtime) list(method string, internal bool) ([]runtime.Container, error
 	return out, err
 }
 
-func (r *Runtime) ListContainers(context.Context, bool) ([]runtime.Container, error) {
-	return r.list("ListContainers", false)
+func (r *Runtime) ListContainers(_ context.Context, all bool) ([]runtime.Container, error) {
+	list, err := r.list("ListContainers", false)
+	if !all {
+		list = slices.DeleteFunc(list, func(c runtime.Container) bool { return c.Status != runtime.StatusRunning })
+	}
+	return list, err
 }
 
 func (r *Runtime) ListAllContainers(context.Context) ([]runtime.Container, error) {
@@ -206,6 +232,9 @@ func (r *Runtime) StopContainer(_ context.Context, id string, _ runtime.StopOpti
 }
 
 func (r *Runtime) RestartContainer(_ context.Context, id string, _ runtime.StopOptions) error {
+	r.mu.Lock()
+	r.restarts[id]++
+	r.mu.Unlock()
 	return r.change("RestartContainer", id, runtime.StatusRunning)
 }
 
@@ -241,7 +270,7 @@ func (r *Runtime) ContainerStats(_ context.Context, id string) (runtime.Stats, e
 		return runtime.Stats{}, err
 	}
 	_, err = r.find(id)
-	return runtime.Stats{}, err
+	return r.stats, err
 }
 
 func (r *Runtime) GetResources(_ context.Context, id string) (*runtime.ResourceConfig, error) {

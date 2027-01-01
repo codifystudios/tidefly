@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 	"go.uber.org/fx"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -30,6 +32,8 @@ type Plane struct {
 	Client  *Client
 	// Handler is the router of the plane.
 	Handler http.Handler
+
+	jobs *jobs.Server
 }
 
 const providerToken = "provider-token"
@@ -90,7 +94,7 @@ func Start(t *testing.T) *Plane {
 			_ = sql.Close()
 		}
 	})
-	p := &Plane{t: t, Runtime: fake, DB: db, Handler: app.Handler()}
+	p := &Plane{t: t, Runtime: fake, DB: db, Handler: app.Handler(), jobs: worker}
 	p.Client = newClient(t, p.Handler)
 	p.Client.setup()
 	return p
@@ -128,6 +132,26 @@ func database(t *testing.T) string {
 	}
 	u.Path = "/" + name
 	return u.String()
+}
+
+// Run queues a job now, as the schedule or an event would, and waits until it
+// has succeeded.
+func (p *Plane) Run(args river.JobArgs) {
+	p.t.Helper()
+	queued, err := p.jobs.Client().Insert(p.t.Context(), args, nil)
+	if err != nil {
+		p.t.Fatalf("queue %s: %v", args.Kind(), err)
+	}
+	p.Eventually(args.Kind()+" to finish", func() bool {
+		job, err := p.jobs.Client().JobGet(p.t.Context(), queued.Job.ID)
+		if err != nil {
+			p.t.Fatalf("read %s: %v", args.Kind(), err)
+		}
+		if len(job.Errors) > 0 {
+			p.t.Fatalf("%s failed: %s", args.Kind(), job.Errors[0].Error)
+		}
+		return job.State == rivertype.JobStateCompleted
+	})
 }
 
 // Eventually waits for what jobs do in the background.
