@@ -173,6 +173,12 @@ func (h *Handler) listWorkers(ctx context.Context, _ *struct{}) (*listWorkersOut
 		return nil, huma.Error500InternalServerError("failed to list workers")
 	}
 	h.agentClient.addMissingLimits(ctx, workers)
+	// Members choose a server by name; where it is and who added it is not theirs.
+	if u := middleware.UserFromHumaCtx(ctx); u == nil || u.Role != string(models.RoleAdmin) {
+		for i := range workers {
+			workers[i].LastSeenIP, workers[i].RegisteredByUserID = "", ""
+		}
+	}
 	return &listWorkersOutput{Body: workers}, nil
 }
 
