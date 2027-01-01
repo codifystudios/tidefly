@@ -63,9 +63,15 @@ func (h *Handler) updateSelf(ctx context.Context, _ *UpdateInput) (*UpdateOutput
 
 	var toUpdate []ComponentVersion
 	for _, c := range info.Components {
-		if c.UpdateAvailable {
+		if _, ok := componentImages[c.Name]; ok && c.UpdateAvailable {
 			toUpdate = append(toUpdate, c)
 		}
+	}
+
+	if len(toUpdate) == 0 {
+		out := &UpdateOutput{}
+		out.Body.Message = "the plane and the dashboard are up to date; agents are updated on their servers"
+		return out, nil
 	}
 
 	var names []string
