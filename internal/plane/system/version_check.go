@@ -137,13 +137,15 @@ func (h *Handler) fetchVersionInfo(ctx context.Context) (*versionInfo, error) {
 	results := make([]ComponentVersion, len(components))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
+	var failed []error
 	for i, c := range components {
 		wg.Add(1)
 		go func(idx int, def componentDef) {
 			defer wg.Done()
 			current := def.currentFn()
 			comp := ComponentVersion{Name: def.name, Current: current, Latest: versionUnknown}
-			if release, err := fetchGitHubRelease(ctx, def.repo); err == nil {
+			release, err := fetchGitHubRelease(ctx, def.repo)
+			if err == nil {
 				comp.Latest = release.TagName
 				comp.UpdateAvailable = isNewerVersion(release.TagName, current)
 				comp.Changelog = release.Body
@@ -152,10 +154,17 @@ func (h *Handler) fetchVersionInfo(ctx context.Context) (*versionInfo, error) {
 			}
 			mu.Lock()
 			results[idx] = comp
+			if err != nil {
+				failed = append(failed, err)
+			}
 			mu.Unlock()
 		}(i, c)
 	}
 	wg.Wait()
+	// Knowing nothing is not the same as being up to date.
+	if len(failed) == len(components) {
+		return nil, fmt.Errorf("read releases: %w", failed[0])
+	}
 	anyUpdate := false
 	for _, c := range results {
 		if c.UpdateAvailable {
