@@ -41,13 +41,13 @@ func (n *Notifier) Send(ctx context.Context, event Event) {
 		return
 	}
 	if settings.SlackWebhookURL != "" {
-		go n.sendSlack(context.Background(), settings.SlackWebhookURL, event)
+		go func() { n.failed("slack", n.sendSlack(context.Background(), settings.SlackWebhookURL, event)) }()
 	}
 	if settings.DiscordWebhookURL != "" {
-		go n.sendDiscord(context.Background(), settings.DiscordWebhookURL, event)
+		go func() { n.failed("discord", n.sendDiscord(context.Background(), settings.DiscordWebhookURL, event)) }()
 	}
 	if settings.SMTPHost != "" && settings.SMTPFrom != "" {
-		go n.sendEmail(context.Background(), settings, event)
+		go func() { n.failed("email", n.sendEmail(context.Background(), settings, event)) }()
 	}
 }
 
@@ -66,24 +66,30 @@ func (n *Notifier) Test(ctx context.Context, channel string) error {
 		if settings.SlackWebhookURL == "" {
 			return n.missingURL("slack")
 		}
-		n.sendSlack(ctx, settings.SlackWebhookURL, event)
+		return n.sendSlack(ctx, settings.SlackWebhookURL, event)
 	case "discord":
 		if settings.DiscordWebhookURL == "" {
 			return n.missingURL("discord")
 		}
-		n.sendDiscord(ctx, settings.DiscordWebhookURL, event)
+		return n.sendDiscord(ctx, settings.DiscordWebhookURL, event)
 	case "email":
 		if settings.SMTPHost == "" {
 			return n.missingURL("smtp")
 		}
-		n.sendEmail(ctx, settings, event)
+		return n.sendEmail(ctx, settings, event)
 	default:
 		return n.missingURL("unknown channel")
 	}
-	return nil
 }
 
-func (n *Notifier) sendSlack(ctx context.Context, webhookURL string, event Event) {
+// failed records a delivery that nobody waits for.
+func (n *Notifier) failed(channel string, err error) {
+	if err != nil {
+		n.log.Error("notifier", channel+" notification failed", err)
+	}
+}
+
+func (n *Notifier) sendSlack(ctx context.Context, webhookURL string, event Event) error {
 	emoji := ":white_check_mark:"
 	switch event.Level {
 	case "warning":
@@ -91,12 +97,12 @@ func (n *Notifier) sendSlack(ctx context.Context, webhookURL string, event Event
 	case "error":
 		emoji = ":x:"
 	}
-	n.postJSON(ctx, webhookURL, map[string]any{
+	return n.postJSON(ctx, webhookURL, map[string]any{
 		"text": fmt.Sprintf("%s *%s*\n%s", emoji, event.Title, event.Message),
 	})
 }
 
-func (n *Notifier) sendDiscord(ctx context.Context, webhookURL string, event Event) {
+func (n *Notifier) sendDiscord(ctx context.Context, webhookURL string, event Event) error {
 	color := 0x57F287
 	switch event.Level {
 	case "warning":
@@ -104,7 +110,7 @@ func (n *Notifier) sendDiscord(ctx context.Context, webhookURL string, event Eve
 	case "error":
 		color = 0xED4245
 	}
-	n.postJSON(ctx, webhookURL, map[string]any{
+	return n.postJSON(ctx, webhookURL, map[string]any{
 		"embeds": []map[string]any{
 			{
 				"title":       event.Title,
@@ -117,7 +123,7 @@ func (n *Notifier) sendDiscord(ctx context.Context, webhookURL string, event Eve
 	})
 }
 
-func (n *Notifier) sendEmail(ctx context.Context, settings models.SystemSettings, event Event) {
+func (n *Notifier) sendEmail(ctx context.Context, settings models.SystemSettings, event Event) error {
 	n.log.Info("notifier", fmt.Sprintf(
 		"sending email: host=%s port=%d from=%s tls=%v",
 		settings.SMTPHost, settings.SMTPPort, settings.SMTPFrom, settings.SMTPTLSEnabled,
@@ -141,78 +147,68 @@ func (n *Notifier) sendEmail(ctx context.Context, settings models.SystemSettings
 
 	// Port 465 = direct TLS (SMTPS), port 587 = STARTTLS
 	if settings.SMTPTLSEnabled && settings.SMTPPort == 465 {
-		n.sendEmailDirectTLS(ctx, addr, auth, settings.SMTPHost, settings.SMTPFrom, body)
-	} else {
-		n.sendEmailSTARTTLS(ctx, addr, auth, settings.SMTPHost, settings.SMTPFrom, body, settings.SMTPTLSEnabled)
+		return n.sendEmailDirectTLS(ctx, addr, auth, settings.SMTPHost, settings.SMTPFrom, body)
 	}
+	return n.sendEmailSTARTTLS(ctx, addr, auth, settings.SMTPHost, settings.SMTPFrom, body, settings.SMTPTLSEnabled)
 }
 
 // sendEmailDirectTLS connects with direct TLS (port 465 / SMTPS).
-func (n *Notifier) sendEmailDirectTLS(ctx context.Context, addr string, auth smtp.Auth, host, from, body string) {
+func (n *Notifier) sendEmailDirectTLS(ctx context.Context, addr string, auth smtp.Auth, host, from, body string) error {
 	tlsCfg := &tls.Config{ServerName: host}
 	dialer := &tls.Dialer{Config: tlsCfg}
 	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		n.log.Error("notifier", "smtp direct TLS dial failed", err)
-		return
+		return fmt.Errorf("smtp direct TLS dial: %w", err)
 	}
 	defer func() { _ = conn.Close() }()
 
 	client, err := smtp.NewClient(conn, host)
 	if err != nil {
-		n.log.Error("notifier", "smtp client creation failed", err)
-		return
+		return fmt.Errorf("smtp client creation: %w", err)
 	}
 	defer func() { _ = client.Close() }()
 
 	if auth != nil {
 		if err := client.Auth(auth); err != nil {
-			n.log.Error("notifier", "smtp auth failed", err)
-			return
+			return fmt.Errorf("smtp auth: %w", err)
 		}
 	}
 	if err := client.Mail(from); err != nil {
-		n.log.Error("notifier", "smtp MAIL FROM failed", err)
-		return
+		return fmt.Errorf("smtp MAIL FROM: %w", err)
 	}
 	if err := client.Rcpt(from); err != nil {
-		n.log.Error("notifier", "smtp RCPT TO failed", err)
-		return
+		return fmt.Errorf("smtp RCPT TO: %w", err)
 	}
 	w, err := client.Data()
 	if err != nil {
-		n.log.Error("notifier", "smtp DATA failed", err)
-		return
+		return fmt.Errorf("smtp DATA: %w", err)
 	}
 	if _, err := fmt.Fprint(w, body); err != nil {
-		n.log.Error("notifier", "smtp write body failed", err)
-		return
+		return fmt.Errorf("smtp write body: %w", err)
 	}
 	if err := w.Close(); err != nil {
-		n.log.Error("notifier", "smtp close writer failed", err)
-		return
+		return fmt.Errorf("smtp close writer: %w", err)
 	}
 	if err := client.Quit(); err != nil {
 		n.log.Warnw("notifier", "smtp QUIT failed", "error", err)
 	}
+	return nil
 }
 
 // sendEmailSTARTTLS connects plain then upgrades with STARTTLS (port 587).
 // If tlsEnabled is false, sends plain without TLS.
-func (n *Notifier) sendEmailSTARTTLS(ctx context.Context, addr string, auth smtp.Auth, host, from, body string, tlsEnabled bool) {
+func (n *Notifier) sendEmailSTARTTLS(ctx context.Context, addr string, auth smtp.Auth, host, from, body string, tlsEnabled bool) error {
 	_ = ctx // smtp.Dial does not support context — use timeout via deadline if needed
 	client, err := smtp.Dial(addr)
 	if err != nil {
-		n.log.Error("notifier", "smtp dial failed", err)
-		return
+		return fmt.Errorf("smtp dial: %w", err)
 	}
 	defer func() { _ = client.Close() }()
 
 	if tlsEnabled {
 		if ok, _ := client.Extension("STARTTLS"); ok {
 			if err := client.StartTLS(&tls.Config{ServerName: host}); err != nil {
-				n.log.Error("notifier", "smtp STARTTLS failed", err)
-				return
+				return fmt.Errorf("smtp STARTTLS: %w", err)
 			}
 		} else {
 			n.log.Warnw("notifier", "smtp server does not support STARTTLS", "host", host)
@@ -221,58 +217,51 @@ func (n *Notifier) sendEmailSTARTTLS(ctx context.Context, addr string, auth smtp
 
 	if auth != nil {
 		if err := client.Auth(auth); err != nil {
-			n.log.Error("notifier", "smtp auth failed", err)
-			return
+			return fmt.Errorf("smtp auth: %w", err)
 		}
 	}
 	if err := client.Mail(from); err != nil {
-		n.log.Error("notifier", "smtp MAIL FROM failed", err)
-		return
+		return fmt.Errorf("smtp MAIL FROM: %w", err)
 	}
 	if err := client.Rcpt(from); err != nil {
-		n.log.Error("notifier", "smtp RCPT TO failed", err)
-		return
+		return fmt.Errorf("smtp RCPT TO: %w", err)
 	}
 	w, err := client.Data()
 	if err != nil {
-		n.log.Error("notifier", "smtp DATA failed", err)
-		return
+		return fmt.Errorf("smtp DATA: %w", err)
 	}
 	if _, err := fmt.Fprint(w, body); err != nil {
-		n.log.Error("notifier", "smtp write body failed", err)
-		return
+		return fmt.Errorf("smtp write body: %w", err)
 	}
 	if err := w.Close(); err != nil {
-		n.log.Error("notifier", "smtp close writer failed", err)
-		return
+		return fmt.Errorf("smtp close writer: %w", err)
 	}
 	if err := client.Quit(); err != nil {
 		n.log.Warnw("notifier", "smtp QUIT failed", "error", err)
 	}
+	return nil
 }
 
-func (n *Notifier) postJSON(ctx context.Context, url string, payload any) {
+func (n *Notifier) postJSON(ctx context.Context, url string, payload any) error {
 	b, err := json.Marshal(payload)
 	if err != nil {
-		n.log.Error("notifier", "marshal payload failed", err)
-		return
+		return fmt.Errorf("marshal payload: %w", err)
 	}
 	client := &http.Client{Timeout: 10 * time.Second}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	if err != nil {
-		n.log.Error("notifier", "create request failed", err)
-		return
+		return fmt.Errorf("create request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		n.log.Error("notifier", "post JSON failed", err)
-		return
+		return fmt.Errorf("post: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 400 {
-		n.log.Warnw("notifier", "webhook returned error status", "status", resp.StatusCode, "url", url)
+		return fmt.Errorf("the channel answered %d", resp.StatusCode)
 	}
+	return nil
 }
 
 func (n *Notifier) missingURL(channel string) error {
