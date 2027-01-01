@@ -36,7 +36,15 @@ func (s *Service) GetConfig() (*models.BackupConfig, error) {
 
 func (s *Service) SaveConfig(cfg *models.BackupConfig) error {
 	cfg.ID = 1 // always upsert the single global config
-	return s.db.Save(cfg).Error
+	useSSL := cfg.UseSSL
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(cfg).Error; err != nil {
+			return err
+		}
+		// A new row takes the column default for false, so it is written again.
+		cfg.UseSSL = useSSL
+		return tx.Model(cfg).Update("use_ssl", useSSL).Error
+	})
 }
 
 func (s *Service) TestConnection(ctx context.Context) error {
