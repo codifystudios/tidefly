@@ -33,15 +33,20 @@ func (s *Service) PlaneCertificate(dnsNames []string) func(*tls.ClientHelloInfo)
 	}
 }
 
-// Link is what the Traefik of the plane shows a worker, and the authority it
+// Link is what a client of the plane shows a worker, and the authority it
 // expects the worker to be of.
 type Link struct {
 	CertPEM, KeyPEM, CAPEM string
 }
 
-// IngressLink returns a function that gives the Link and replaces its
+// IngressLink returns a function that gives the Link of Traefik and replaces its
 // certificate before it expires.
 func (s *Service) IngressLink(name string) func() (Link, error) {
+	return s.ClientLink("ingress", "ingress", name)
+}
+
+// ClientLink is IngressLink for any client, under the certificate name.
+func (s *Service) ClientLink(ownerType, ownerID, name string) func() (Link, error) {
 	var (
 		mu      sync.Mutex
 		current Link
@@ -53,9 +58,9 @@ func (s *Service) IngressLink(name string) func() (Link, error) {
 		if time.Until(expires) > renewBeforeDays*24*time.Hour {
 			return current, nil
 		}
-		issued, certPEM, keyPEM, err := s.issueCert("ingress", "ingress", name, nil, nil)
+		issued, certPEM, keyPEM, err := s.issueCert(ownerType, ownerID, name, nil, nil)
 		if err != nil {
-			return Link{}, fmt.Errorf("issue ingress cert: %w", err)
+			return Link{}, fmt.Errorf("issue %s cert: %w", ownerType, err)
 		}
 		caPEM, err := s.GetCACertPEM()
 		if err != nil {

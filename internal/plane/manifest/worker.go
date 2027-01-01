@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -15,15 +16,21 @@ import (
 // routeSettle is how long Traefik takes to follow, it asks every few seconds.
 const routeSettle = 10 * time.Second
 
-// publishOnWorker makes a container reachable for Traefik, which runs on the
-// plane and gets to a worker through a port of its host.
+// publishOnWorker makes a container reachable for Traefik, or for the gateway
+// of a database, which run on the plane and get to a worker through a port of
+// its host.
 func publishOnWorker(spec *runtime.ContainerSpec, r *ResolvedManifest) {
 	spec.Expose = nil
-	if r.Exposed && r.Expose.Port > 0 {
-		spec.Ports = []runtime.PortBinding{
-			// Without a host port the runtime picks a free one.
-			{ContainerPort: r.Expose.Port, Protocol: "tcp", Loopback: true},
-		}
+	var port int
+	switch {
+	case r.Expose.Protocol == ProtocolMySQL:
+		port = cmp.Or(r.Expose.Port, MySQLPort)
+	case r.Exposed:
+		port = r.Expose.Port
+	}
+	if port > 0 {
+		// Without a host port the runtime picks a free one.
+		spec.Ports = []runtime.PortBinding{{ContainerPort: port, Protocol: "tcp", Loopback: true}}
 	}
 }
 

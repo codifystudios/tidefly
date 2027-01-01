@@ -55,6 +55,7 @@ const databaseStates: Record<string, string> = {
 		"Closed until the certificate of the database is read in its container. The database has to run, offer TLS and have openssl.",
 	database_untrusted:
 		"The database shows another certificate than before, so nobody can connect. It is read again.",
+	agent_outdated: "Closed until the agent of this worker is updated.",
 	failed: "The gateway could not be started. It is tried again.",
 };
 const rememberedPort = $derived(Number(labels["tidefly.expose.port"] ?? 0));
@@ -182,6 +183,9 @@ const mutation = createMutation(() => ({
 						</Button>
 					{/each}
 				</div>
+				{#if chosenProtocol === "mysql"}
+					<p class="text-sm text-muted-foreground">On a worker the database restarts once.</p>
+				{/if}
 				<div class="grid gap-3 sm:grid-cols-2">
 					<div class="space-y-1">
 						<Label for="expose-port">Container port</Label>

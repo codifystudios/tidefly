@@ -3,7 +3,6 @@ package gateway
 import (
 	"context"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -74,11 +73,7 @@ func (g *Gateway) Follow(ctx context.Context, plane, token string, every time.Du
 			slog.Warn("gateway", "error", err)
 		}
 		if last != nil && (g.doubt.Swap(false) || state != StateOK || polls%probeAfter == 0) {
-			var cert []byte
-			if block, _ := pem.Decode([]byte(last.BackendCert)); block != nil {
-				cert = block.Bytes
-			}
-			state = Probe(ctx, last.Backend, cert)
+			state = Probe(ctx, last)
 		}
 		polls++
 		wait := every

@@ -214,7 +214,7 @@ func (p *Provider) Generate(ctx context.Context) (*TraefikConfig, error) {
 		if expose.Protocol == manifest.ProtocolMySQL {
 			// The gateway serves the database. This route only makes Traefik get
 			// the certificate and leads nowhere.
-			if tls := p.tls(); tls != nil && svc.WorkerID == "" {
+			if tls := p.tls(); tls != nil {
 				cfg.HTTP.Routers[routerID] = Router{
 					Rule:        fmt.Sprintf("Host(`%s`)", domain),
 					Service:     "noop@internal",

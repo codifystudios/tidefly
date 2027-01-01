@@ -78,6 +78,9 @@ var handlers = map[string]handler{
 	methodDeleteContainer: func(ctx context.Context, rt runtime.Runtime, r request) (any, error) {
 		return nil, rt.DeleteContainer(ctx, r.ID, r.Force)
 	},
+	methodOutput: func(ctx context.Context, rt runtime.Runtime, r request) (any, error) {
+		return rt.Output(ctx, r.ID, r.Cmd)
+	},
 	methodContainerLogs: containerLogs,
 	methodContainerStats: func(ctx context.Context, rt runtime.Runtime, r request) (any, error) {
 		return rt.ContainerStats(ctx, r.ID)

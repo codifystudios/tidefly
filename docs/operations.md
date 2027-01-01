@@ -56,9 +56,15 @@ connects to the agent on port 7444 with TLS in both directions: the agent lets i
 certificate of Traefik, and Traefik accepts only the certificate of that worker. The containers of a
 worker listen on 127.0.0.1 only. Open port 7444 of a worker for the plane.
 
+The gateway of a MySQL or MariaDB database on a worker runs on the plane and takes the same way,
+with a certificate of its own that reaches that database and nothing else.
+
 This needs `TRAEFIK_PROVIDER_TOKEN`, since the routes carry the key of Traefik; without it no service
 on a worker is routed. Restarting an agent interrupts the connections to its services. A worker
 registered before this needs a new certificate: create a new token and run the install command again.
+
+The plane reaches a worker at the address its agent connects from. A plane on a rootless runtime
+sees an internal address instead, so it cannot reach workers yet.
 
 As a second layer the install script lets only the plane connect to port 7444 and the container ports
 20000-29999, with the nftables table
@@ -105,7 +111,8 @@ records. "Check DNS" says whether the record works.
   makes a new certificate, new logins fail for a few seconds, and until the plane
   is back if it is down. Allow the port in a firewall in front of the server; ports published
   by a rootful runtime pass the firewall of the host itself. The server needs
-  TLS, which MariaDB has from 11.4. Databases on workers cannot be opened yet.
+  TLS, which MariaDB has from 11.4. On a worker, opening a database replaces its container once, and
+  the agent has to be as new as the plane.
 
 A running service is opened and closed under **Access** on the page of one of its
 containers. Closing takes the route away and frees the name; on a worker it

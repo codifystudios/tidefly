@@ -20,10 +20,13 @@ import (
 const (
 	// Port is where an agent accepts Traefik.
 	Port = 7444
-	// ClientName is the certificate name of Traefik, the only client an agent
-	// lets in. Every worker holds a certificate of the same authority, so a
-	// valid one alone says nothing.
+	// ClientName is the certificate name of Traefik, which an agent lets reach
+	// every container. Every worker holds a certificate of the same authority,
+	// so a valid one alone says nothing.
 	ClientName = "tidefly-ingress"
+	// gatewayName starts the certificate name of a database gateway, which
+	// reaches the containers of its own service only.
+	gatewayName = "tidefly-gateway-"
 	// LabelHostPort records the port of a container on a worker.
 	LabelHostPort = "tidefly.host-port"
 
@@ -42,6 +45,19 @@ func ServerName(workerID string, port int) string {
 	return "p" + strconv.Itoa(port) + "." + domain(workerID)
 }
 
+// GatewayName is the certificate name of the gateway of a service.
+func GatewayName(serviceID string) string { return gatewayName + serviceID }
+
+// clientOf tells whom a certificate name stands for: Traefik, with no service,
+// or the gateway of one.
+func clientOf(name string) (serviceID string, ok bool) {
+	if name == ClientName {
+		return "", true
+	}
+	serviceID, ok = strings.CutPrefix(name, gatewayName)
+	return serviceID, ok && serviceID != ""
+}
+
 func portOf(serverName string) (int, bool) {
 	label, _, _ := strings.Cut(serverName, ".")
 	number, ok := strings.CutPrefix(label, "p")
@@ -49,15 +65,16 @@ func portOf(serverName string) (int, bool) {
 	return port, ok && err == nil && port > 0 && port <= 65535
 }
 
-// Server passes the connections of Traefik on to containers, which listen on
+// Server passes the connections of Traefik and of database gateways on to containers, which listen on
 // the loopback address only.
 type Server struct {
 	// Certificate and Authority are asked for every connection, so that a
 	// renewed certificate needs no restart.
 	Certificate func() (tls.Certificate, error)
 	Authority   func() (*x509.CertPool, error)
-	// Allowed says whether a container of Tidefly publishes the port.
-	Allowed func(ctx context.Context, port int) bool
+	// Allowed says whether a container of Tidefly publishes the port, and with
+	// a service ID, whether it is one of that service.
+	Allowed func(ctx context.Context, port int, serviceID string) bool
 }
 
 // Serve accepts connections until the context ends or the listener is closed.
@@ -90,6 +107,11 @@ func (s *Server) Serve(ctx context.Context, l net.Listener) error {
 	}
 }
 
+func known(name string) bool {
+	_, ok := clientOf(name)
+	return ok
+}
+
 func (s *Server) config() (*tls.Config, error) {
 	cert, err := s.Certificate()
 	if err != nil {
@@ -108,8 +130,8 @@ func (s *Server) config() (*tls.Config, error) {
 		ClientAuth:       tls.RequireAndVerifyClientCert,
 		ClientCAs:        authority,
 		VerifyConnection: func(state tls.ConnectionState) error {
-			if name := state.PeerCertificates[0].Subject.CommonName; name != ClientName {
-				return fmt.Errorf("client %q is not the Traefik of the plane", name)
+			if name := state.PeerCertificates[0].Subject.CommonName; !known(name) {
+				return fmt.Errorf("client %q is neither Traefik nor a gateway", name)
 			}
 			return nil
 		},
@@ -129,7 +151,8 @@ func (s *Server) handle(ctx context.Context, raw net.Conn) error {
 		return fmt.Errorf("handshake: %w", err)
 	}
 	port, ok := portOf(conn.ConnectionState().ServerName)
-	if !ok || !s.Allowed(ctx, port) {
+	serviceID, _ := clientOf(conn.ConnectionState().PeerCertificates[0].Subject.CommonName)
+	if !ok || !s.Allowed(ctx, port, serviceID) {
 		return errors.New("no container behind " + conn.ConnectionState().ServerName)
 	}
 	var dialer net.Dialer

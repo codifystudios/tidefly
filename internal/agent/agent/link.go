@@ -13,11 +13,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/workerlink"
 )
 
-// serveWorkerLink lets the Traefik of the plane reach the containers of this
-// server.
+// serveWorkerLink lets the Traefik of the plane and the gateways of databases
+// reach the containers of this server.
 func (a *Agent) serveWorkerLink(ctx context.Context) {
 	server := &workerlink.Server{
 		Certificate: func() (tls.Certificate, error) {
@@ -45,15 +46,21 @@ func (a *Agent) serveWorkerLink(ctx context.Context) {
 	}
 }
 
-// publishes says whether a container made by Tidefly has the port.
-func (a *Agent) publishes(ctx context.Context, port int) bool {
+func (a *Agent) publishes(ctx context.Context, port int, serviceID string) bool {
 	containers, err := a.rt.rt.ListContainers(ctx, true)
 	if err != nil {
 		slog.Warn("agent: list containers", "error", err)
 		return false
 	}
+	return Publishes(containers, port, serviceID)
+}
+
+// Publishes says whether a container made by Tidefly has the port, and with a
+// service ID, whether it is one of that service.
+func Publishes(containers []runtime.Container, port int, serviceID string) bool {
 	for _, c := range containers {
-		if c.Labels[workerlink.LabelHostPort] == strconv.Itoa(port) {
+		if c.Labels[workerlink.LabelHostPort] == strconv.Itoa(port) &&
+			(serviceID == "" || c.Labels[runtime.LabelServiceID] == serviceID) {
 			return true
 		}
 	}
