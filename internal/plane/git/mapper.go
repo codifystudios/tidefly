@@ -1,6 +1,10 @@
 package git
 
-import "github.com/codifystudios/tidefly/internal/plane/models"
+import (
+	"time"
+
+	"github.com/codifystudios/tidefly/internal/plane/models"
+)
 
 type integrationResponse struct {
 	ID         string   `json:"id"`
@@ -25,8 +29,8 @@ func toIntegrationResponse(m *models.GitIntegration, currentUserID string) integ
 	return integrationResponse{
 		ID: m.ID, Name: m.Name, Provider: m.Provider, BaseURL: m.BaseURL,
 		AuthType: m.AuthType, IsOwner: isOwner, ProjectIDs: projectIDs,
-		CreatedAt: m.CreatedAt.Format("2006-01-02T15:04:05Z"),
-		UpdatedAt: m.UpdatedAt.Format("2006-01-02T15:04:05Z"),
+		CreatedAt: m.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt: m.UpdatedAt.UTC().Format(time.RFC3339),
 	}
 }
 
