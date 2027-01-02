@@ -54,8 +54,10 @@ function View({ id, worker, container }: Props) {
 	const [search, setSearch] = useSearchParams();
 
 	const serviceId = container.labels?.["tidefly.service-id"];
+	// Only a service can be deleted: the plane has no way to remove a container alone.
 	const canDelete =
-		isAdmin || !!container.labels?.["tidefly.project"] || !!container.labels?.["tidefly.service"];
+		!!serviceId &&
+		(isAdmin || !!container.labels?.["tidefly.project"] || !!container.labels?.["tidefly.service"]);
 	// Only containers of a service have variables that can be changed.
 	const tabs = [
 		"overview",

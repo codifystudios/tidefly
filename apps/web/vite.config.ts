@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => {
 				include: ["src/**/*.{ts,tsx}"],
 				exclude: ["src/lib/api/generated/**", "src/components/ui/**", "src/hooks/**"],
 				reporter: ["text-summary", "lcov"],
+				// What is reached today; raise it when tests are added.
+				thresholds: { statements: 55, branches: 46, functions: 47, lines: 56 },
 			},
 		},
 		server: {
