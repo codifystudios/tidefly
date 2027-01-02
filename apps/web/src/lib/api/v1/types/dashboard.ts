@@ -1,3 +1,3 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type { Schemas } from "@/lib/api/typed.ts";
 
 export type DashboardOverview = Schemas["OverviewBody"];

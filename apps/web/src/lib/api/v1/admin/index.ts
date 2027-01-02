@@ -1,4 +1,4 @@
-import { api, type Schemas } from "#lib/api/typed.ts";
+import { api, type Schemas } from "@/lib/api/typed.ts";
 
 export const adminApi = {
 	// ── Users ──────────────────────────────────────────────────────────────

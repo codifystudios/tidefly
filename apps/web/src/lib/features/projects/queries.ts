@@ -1,4 +1,4 @@
-import { projectsApi } from "#lib/api/index.ts";
+import { projectsApi } from "@/lib/api/index.ts";
 
 export const projectKeys = {
 	all: () => ["projects"] as const,

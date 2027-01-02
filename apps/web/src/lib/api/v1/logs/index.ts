@@ -1,5 +1,5 @@
-import type { paths } from "#lib/api/schema.d.ts";
-import { api } from "#lib/api/typed.ts";
+import type { paths } from "@/lib/api/schema.d.ts";
+import { api } from "@/lib/api/typed.ts";
 
 type AppParams = paths["/api/v1/logs/app"]["get"]["parameters"]["query"];
 type AuditParams = paths["/api/v1/logs/audit"]["get"]["parameters"]["query"];

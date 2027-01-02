@@ -1,0 +1,66 @@
+import { Authenticated, Refine } from "@refinedev/core";
+import routerProvider from "@refinedev/react-router";
+import { QueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useState } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router";
+import { Toaster } from "sonner";
+
+import { Loading } from "@/components/loading.tsx";
+import { TooltipProvider } from "@/components/ui/tooltip.tsx";
+import { authProvider } from "@/providers/auth-provider.ts";
+
+const DashboardLayout = lazy(() => import("@/layouts/dashboard-layout.tsx"));
+const Login = lazy(() => import("@/pages/login.tsx"));
+const ChangePassword = lazy(() => import("@/pages/change-password.tsx"));
+const Overview = lazy(() => import("@/pages/overview.tsx"));
+const Containers = lazy(() => import("@/pages/containers.tsx"));
+
+export function App() {
+	// The plane pushes what changes, so nothing is asked for twice on its own.
+	const [queryClient] = useState(
+		() =>
+			new QueryClient({
+				defaultOptions: {
+					queries: { staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false },
+				},
+			})
+	);
+
+	return (
+		<BrowserRouter>
+			<Refine
+				routerProvider={routerProvider}
+				authProvider={authProvider}
+				resources={[
+					{ name: "dashboard", list: "/dashboard" },
+					{ name: "containers", list: "/dashboard/containers" },
+				]}
+				options={{ reactQuery: { clientConfig: queryClient }, disableTelemetry: true }}
+			>
+				<TooltipProvider>
+					<Suspense fallback={<Loading />}>
+						<Routes>
+							<Route path="/login" element={<Login />} />
+							<Route
+								element={
+									<Authenticated key="in" loading={<Loading />} redirectOnFail="/login">
+										<Outlet />
+									</Authenticated>
+								}
+							>
+								<Route path="/change-password" element={<ChangePassword />} />
+								<Route path="/dashboard" element={<DashboardLayout />}>
+									<Route index element={<Overview />} />
+									<Route path="containers" element={<Containers />} />
+									<Route path="*" element={<Navigate to="/dashboard" replace />} />
+								</Route>
+							</Route>
+							<Route path="*" element={<Navigate to="/dashboard" replace />} />
+						</Routes>
+					</Suspense>
+					<Toaster position="bottom-right" richColors />
+				</TooltipProvider>
+			</Refine>
+		</BrowserRouter>
+	);
+}

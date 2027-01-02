@@ -1,4 +1,4 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type { Schemas } from "@/lib/api/typed.ts";
 
 export type Project = Schemas["Project"];
 export type CreateProjectRequest = Schemas["CreateBody"];

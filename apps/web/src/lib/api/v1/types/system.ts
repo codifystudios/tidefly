@@ -1,4 +1,4 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type { Schemas } from "@/lib/api/typed.ts";
 
 export type SystemInfo = Schemas["InfoOutputBody"];
 export type SystemInfoSnapshot = Schemas["SystemInfoSnapshot"];

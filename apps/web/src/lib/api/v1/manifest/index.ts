@@ -1,4 +1,4 @@
-import { api, type Schemas } from "#lib/api/typed.ts";
+import { api, type Schemas } from "@/lib/api/typed.ts";
 
 export const servicesApi = {
 	list: (fetchFn?: typeof fetch) => api.get("/api/v1/manifest", { fetch: fetchFn }),

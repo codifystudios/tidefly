@@ -1,7 +1,7 @@
-import adapter from "@sveltejs/adapter-node";
-import { sveltekit } from "@sveltejs/kit/vite";
-import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
+import { fileURLToPath, URL } from "node:url";
+
 import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
 export default defineConfig(({ mode }) => {
@@ -15,19 +15,17 @@ export default defineConfig(({ mode }) => {
 			trailingComma: "es5",
 			endOfLine: "lf",
 			sortImports: true,
-			svelte: { indentScriptAndStyle: false },
 			ignorePatterns: [
 				"src/lib/api/schema.d.ts",
-				"src/lib/components/ui",
-				"src/routes/layout.css",
-				"src/lib/assets/**/*.svg",
-				"static/**/*.svg",
+				"src/components/ui",
+				"src/hooks",
+				"src/index.css",
+				"public",
 				"build",
-				".svelte-kit",
 			],
 		},
 		lint: {
-			plugins: ["typescript", "unicorn", "oxc", "import"],
+			plugins: ["typescript", "unicorn", "oxc", "import", "react"],
 			jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
 			categories: { correctness: "error" },
 			options: { typeAware: true },
@@ -38,43 +36,21 @@ export default defineConfig(({ mode }) => {
 				"prefer-const": "error",
 				"vite-plus/prefer-vite-plus-imports": "error",
 			},
-			overrides: [
-				{
-					// oxlint reads only the script of a component, not what its markup uses.
-					files: ["**/*.svelte"],
-					rules: {
-						"no-unused-vars": "off",
-						"prefer-const": "off",
-						"no-unassigned-vars": "off",
-					},
-					globals: {
-						$state: "readonly",
-						$derived: "readonly",
-						$effect: "readonly",
-						$props: "readonly",
-						$bindable: "readonly",
-						$inspect: "readonly",
-						$host: "readonly",
-					},
-				},
-			],
-			ignorePatterns: ["src/lib/components/ui", "build", ".svelte-kit"],
+			ignorePatterns: ["src/components/ui", "src/hooks", "build"],
 		},
-		plugins: lazyPlugins(() => [
-			tailwindcss(),
-			sveltekit({ preprocess: vitePreprocess(), adapter: adapter() }),
-		]),
+		plugins: lazyPlugins(() => [react(), tailwindcss()]),
+		resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 		cacheDir: "node_modules/.vite",
-		// Components run as in the browser, not as on the server.
-		...(mode === "test" && { resolve: { conditions: ["browser"] } }),
+		build: { outDir: "build" },
 		test: {
 			environment: "jsdom",
-			include: ["tests/**/*.test.ts"],
+			// Otherwise the router is loaded twice, and one copy has no context.
+			server: { deps: { inline: [/@refinedev/] } },
 			restoreMocks: true,
 			unstubGlobals: true,
 			coverage: {
-				include: ["src/lib/**/*.{ts,svelte}"],
-				exclude: ["src/lib/api/schema.d.ts", "src/lib/components/ui/**"],
+				include: ["src/**/*.{ts,tsx}"],
+				exclude: ["src/lib/api/schema.d.ts", "src/components/ui/**", "src/hooks/**"],
 				reporter: ["text-summary", "lcov"],
 			},
 		},
@@ -83,6 +59,7 @@ export default defineConfig(({ mode }) => {
 				proxy: {
 					"/api": { target: apiTarget, changeOrigin: true, ws: true },
 					"/webhooks": { target: apiTarget, changeOrigin: true },
+					"/health": { target: apiTarget, changeOrigin: true },
 				},
 			}),
 		},

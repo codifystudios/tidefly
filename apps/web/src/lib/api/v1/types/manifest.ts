@@ -1,4 +1,4 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type { Schemas } from "@/lib/api/typed.ts";
 
 export type ServiceStatus = "deploying" | "running" | "stopped" | "failed";
 

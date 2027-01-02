@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { request, tokenStore } from "#lib/api/client.ts";
-import { url } from "#lib/api/typed.ts";
-import { isAdminPage } from "#lib/features/auth/access.ts";
+import { request, tokenStore } from "@/lib/api/client.ts";
+import { url } from "@/lib/api/typed.ts";
+import { isAdminPage } from "@/lib/features/auth/access.ts";
 
 import "./setup.ts";
 

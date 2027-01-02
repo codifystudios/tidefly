@@ -1,4 +1,4 @@
-import { api } from "#lib/api/typed.ts";
+import { api } from "@/lib/api/typed.ts";
 
 const acknowledge = (id: string) =>
 	api.post("/api/v1/notifications/{id}/acknowledge", { path: { id } });

@@ -1,5 +1,5 @@
-import { tokenStore } from "#lib/api/client.ts";
-import { api, type Schemas } from "#lib/api/typed.ts";
+import { tokenStore } from "@/lib/api/client.ts";
+import { api, type Schemas } from "@/lib/api/typed.ts";
 
 function withToken(url: string): string {
 	const token = tokenStore.get();

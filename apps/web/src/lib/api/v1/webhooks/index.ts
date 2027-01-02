@@ -1,4 +1,4 @@
-import { api, type Schemas } from "#lib/api/typed.ts";
+import { api, type Schemas } from "@/lib/api/typed.ts";
 
 const base = "/api/v1/projects/{pid}/webhooks";
 

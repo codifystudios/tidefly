@@ -1,5 +1,5 @@
-import type { ResourceLimits } from "#lib/api/v1/types/containers.ts";
-import type { DeployStrategy } from "#lib/api/v1/types/index.ts";
+import type { ResourceLimits } from "@/lib/api/v1/types/containers.ts";
+import type { DeployStrategy } from "@/lib/api/v1/types/index.ts";
 
 export const restartPolicies: {
 	value: NonNullable<ResourceLimits["restart_policy"]>;

@@ -1,5 +1,5 @@
-import { tokenStore } from "#lib/api/client.ts";
-import { api, type Schemas } from "#lib/api/typed.ts";
+import { tokenStore } from "@/lib/api/client.ts";
+import { api, type Schemas } from "@/lib/api/typed.ts";
 
 // A container of a worker is addressed with the ID of the worker.
 function on(path: string, worker?: string): string {

@@ -1,4 +1,4 @@
-import { api } from "#lib/api/typed.ts";
+import { api } from "@/lib/api/typed.ts";
 
 export const imagesApi = {
 	list: (fetchFn?: typeof fetch) => api.get("/api/v1/images", { fetch: fetchFn }),
