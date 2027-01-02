@@ -64,6 +64,17 @@ again needs no `AGENT_USER`.
 docker logs -f tidefly-agent
 ```
 
+### Removing the agent
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh |
+  sudo sh -s -- uninstall
+```
+
+It asks before it removes the agent, every service Tidefly deployed on that server, their networks,
+the firewall rules and the settings; `uninstall --yes` does not ask. Volumes and their data stay.
+Then delete the server under **Servers** in the dashboard.
+
 ### Updating the agent
 
 After the plane was updated, the page **Servers** offers to update the agent of each server that is
