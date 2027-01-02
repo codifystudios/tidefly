@@ -68,21 +68,21 @@ export function AppLogsTab() {
 				// Not a log entry.
 			}
 		});
-		return () => {
-			source.close();
-			setStreamed([]);
-		};
+		return () => source.close();
 	}, [live, filter]);
 
 	const loaded = (query.data?.pages.flatMap((p) => p.logs ?? []) ?? []) as unknown as Raw[];
 	const total = (query.data?.pages[0]?.total ?? 0) + streamed.length;
 	const entries = [...streamed, ...loaded];
 
-	const apply = (next: { level?: string }) =>
+	// The loaded page holds what was streamed until now.
+	const apply = (next: { level?: string }) => {
+		setStreamed([]);
 		setFilter({
 			level: (next.level ?? level) || undefined,
 			component: component || undefined,
 		});
+	};
 
 	return (
 		<div className="space-y-3">
@@ -115,7 +115,14 @@ export function AppLogsTab() {
 				<Button type="submit" variant="outline">
 					Apply
 				</Button>
-				<Button type="button" variant="outline" onClick={() => void query.refetch()}>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={() => {
+						setStreamed([]);
+						void query.refetch();
+					}}
+				>
 					Refresh
 				</Button>
 				<Button

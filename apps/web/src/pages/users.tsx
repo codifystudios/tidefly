@@ -82,22 +82,22 @@ export default function Users() {
 									{u.email}
 								</TableCell>
 								<TableCell>
-									<Button
-										variant="outline"
-										size="xs"
-										aria-label={`Make ${u.name} ${u.role === "admin" ? "a member" : "an admin"}`}
-										title="Change role"
+									<Confirm
+										trigger={
+											<Button variant="outline" size="xs" aria-label={`Change role of ${u.name}`}>
+												{u.role === "admin" ? "Admin" : "Member"}
+											</Button>
+										}
+										title="Change role?"
+										description={`Make ${u.name} ${u.role === "admin" ? "a member" : "an admin"}?`}
+										action="Change role"
 										disabled={change.isPending}
-										onClick={() =>
+										onConfirm={() =>
 											change.mutate(() =>
-												adminApi.updateUser(u.id, {
-													role: u.role === "admin" ? "member" : "admin",
-												})
+												adminApi.updateUser(u.id, { role: u.role === "admin" ? "member" : "admin" })
 											)
 										}
-									>
-										{u.role === "admin" ? "Admin" : "Member"}
-									</Button>
+									/>
 								</TableCell>
 								<TableCell>{u.role === "member" ? <UserProjects user={u} /> : "All"}</TableCell>
 								<TableCell className="hidden md:table-cell">

@@ -35,7 +35,7 @@ type State = {
 
 const idle: State = { phase: "idle", waiting: false, log: [] };
 
-const every = 2000;
+const every = 1000;
 const patience = 90_000;
 
 function useUpdate() {
@@ -62,17 +62,21 @@ function useUpdate() {
 	useEffect(() => {
 		if (!state.waiting) return;
 		const started = Date.now();
+		// The old plane still answers after it announced the restart.
+		let down = false;
 		let timer = setTimeout(async function probe() {
 			try {
-				if ((await fetch("/health", { cache: "no-store" })).ok) {
+				const { ok } = await fetch("/health", { cache: "no-store" });
+				if (ok && down) {
 					setState((old) => ({ ...old, phase: "done", waiting: false }));
 					return;
 				}
+				down ||= !ok;
 			} catch {
-				// Still down.
+				down = true;
 			}
 			if (Date.now() - started > patience) {
-				const error = "The new version did not come back online.";
+				const error = "Could not confirm the restart. Reload the page to see the version.";
 				setState((old) => ({ ...old, phase: "failed", waiting: false, error }));
 				return;
 			}

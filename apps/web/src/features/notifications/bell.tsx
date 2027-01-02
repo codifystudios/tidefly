@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
 import { notificationsApi } from "@/lib/api/v1/notifications/index.ts";
+import type { DashboardOverview } from "@/lib/api/v1/types/dashboard.ts";
+import type { Notification } from "@/lib/api/v1/types/notifications.ts";
 import { live } from "@/lib/live.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
@@ -20,7 +22,20 @@ export function NotificationBell() {
 
 	useEffect(
 		() =>
-			live.on("notification.created", () => queries.invalidateQueries({ queryKey: ["dashboard"] })),
+			// Not refetched: a flood of errors would keep the overview from ever loading.
+			live.on<Notification>("notification.created", (created) =>
+				queries.setQueryData<DashboardOverview>(
+					["dashboard"],
+					(old) =>
+						old && {
+							...old,
+							notifications: [
+								created,
+								...(old.notifications ?? []).filter((n) => n.id !== created.id),
+							],
+						}
+				)
+			),
 		[queries]
 	);
 
