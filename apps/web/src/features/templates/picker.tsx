@@ -58,26 +58,32 @@ export function Picker({ summaries, disabled, onSelect }: Props) {
 			{shown.length === 0 && (
 				<p className="py-10 text-center text-muted-foreground">No templates found</p>
 			)}
-			<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-				{shown.map((t) => (
-					<button
-						key={t.slug}
-						type="button"
-						disabled={disabled}
-						onClick={() => onSelect(t.slug)}
-						className="flex items-start gap-3 rounded-md border bg-card p-4 text-left text-xs/relaxed hover:border-primary/60 disabled:opacity-50"
-					>
-						<TemplateIcon name={t.icon} />
-						<span className="min-w-0 space-y-1">
-							<span className="flex items-baseline gap-2">
-								<span className="text-sm font-medium">{t.name}</span>
-								<span className="text-muted-foreground">{labels[t.category] ?? t.category}</span>
-							</span>
-							<span className="block text-muted-foreground">{t.description}</span>
-						</span>
-					</button>
+			{categories
+				.filter((c) => shown.some((t) => t.category === c))
+				.map((c) => (
+					<section key={c} className="space-y-2">
+						<h2 className="text-sm font-medium">{labels[c] ?? c}</h2>
+						<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+							{shown
+								.filter((t) => t.category === c)
+								.map((t) => (
+									<button
+										key={t.slug}
+										type="button"
+										disabled={disabled}
+										onClick={() => onSelect(t.slug)}
+										className="flex items-start gap-3 rounded-md border bg-card p-4 text-left text-xs/relaxed hover:border-primary/60 disabled:opacity-50"
+									>
+										<TemplateIcon name={t.icon} />
+										<span className="min-w-0 space-y-1">
+											<span className="block text-sm font-medium">{t.name}</span>
+											<span className="block text-muted-foreground">{t.description}</span>
+										</span>
+									</button>
+								))}
+						</div>
+					</section>
 				))}
-			</div>
 		</>
 	);
 }
