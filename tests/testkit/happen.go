@@ -2,6 +2,7 @@ package testkit
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"time"
 
@@ -45,8 +46,9 @@ func (r *Runtime) Emit(kind runtime.ContainerEventType, name string, labels map[
 	for k, v := range labels {
 		all[k] = v
 	}
+	// Each listener gets labels of its own, as a runtime reads them from its stream.
 	for _, w := range r.watchers {
-		w <- runtime.ContainerEvent{Type: kind, ContainerID: name, Name: name, Labels: all, Time: time.Now()}
+		w <- runtime.ContainerEvent{Type: kind, ContainerID: name, Name: name, Labels: maps.Clone(all), Time: time.Now()}
 	}
 }
 
