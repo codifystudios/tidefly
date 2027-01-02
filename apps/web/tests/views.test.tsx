@@ -63,8 +63,8 @@ describe("the system tab", () => {
 		await screen.findByText("Waiting for measurements…");
 		const metrics = { mem_percent: 40, disk_used: 512, disk_total: 2048 };
 		act(() => {
-			live.emit("system.metrics", { ...metrics, cpu_percent: 10 });
-			live.emit("system.metrics", { ...metrics, cpu_percent: 20 });
+			live.emit("system.metrics", { ...metrics, at: "2027-01-02T10:00:00Z", cpu_percent: 10 });
+			live.emit("system.metrics", { ...metrics, at: "2027-01-02T10:00:15Z", cpu_percent: 20 });
 		});
 		expect(await screen.findByRole("img", { name: "CPU, now 20%" })).toBeDefined();
 		expect(screen.getByRole("img", { name: "Memory, now 40%" })).toBeDefined();

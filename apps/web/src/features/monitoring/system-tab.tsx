@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
-
 import { Panel } from "@/components/panel.tsx";
 import { ResourcePanel } from "@/features/dashboard/resource-panel.tsx";
-import { live, useLive, type Metrics } from "@/lib/live.ts";
+import { useLive } from "@/lib/live.ts";
 
 import { UsageChart } from "./usage-chart.tsx";
 
@@ -14,28 +12,18 @@ const charts = [
 	{ key: "disk", label: "Disk", color: "var(--chart-3)" },
 ] as const;
 
-type Sample = { date: Date; cpu: number; memory: number; disk: number };
-
 const gb = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
 
 export function SystemTab() {
-	const { metrics } = useLive();
-	const [history, setHistory] = useState<Sample[]>([]);
-
-	useEffect(
-		() =>
-			live.on<Metrics>("system.metrics", (m) => {
-				const sample = {
-					date: new Date(),
-					cpu: round(m.cpu_percent),
-					memory: round(m.mem_percent),
-					disk: round((m.disk_used / m.disk_total) * 100),
-				};
-				if ([sample.cpu, sample.memory, sample.disk].some(Number.isNaN)) return;
-				setHistory((old) => [...old.slice(-59), sample]);
-			}),
-		[]
-	);
+	const { metrics, history } = useLive();
+	const samples = history
+		.map((m) => ({
+			date: new Date(m.at),
+			cpu: round(m.cpu_percent),
+			memory: round(m.mem_percent),
+			disk: round((m.disk_used / m.disk_total) * 100),
+		}))
+		.filter((s) => ![s.cpu, s.memory, s.disk].some(Number.isNaN));
 
 	return (
 		<div className="space-y-4">
@@ -45,7 +33,7 @@ export function SystemTab() {
 					Disk: {gb(metrics.disk_used)} / {gb(metrics.disk_total)}
 				</p>
 			)}
-			{history.length < 2 ? (
+			{samples.length < 2 ? (
 				<p className="text-muted-foreground">Waiting for measurements…</p>
 			) : (
 				charts.map((chart) => (
@@ -53,7 +41,7 @@ export function SystemTab() {
 						<UsageChart
 							label={chart.label}
 							color={chart.color}
-							points={history.map((s) => ({ date: s.date, value: s[chart.key] }))}
+							points={samples.map((s) => ({ date: s.date, value: s[chart.key] }))}
 						/>
 					</Panel>
 				))

@@ -7,6 +7,7 @@ import { tokenStore } from "@/lib/api/client.ts";
 import type { Container } from "@/lib/api/v1/types/index.ts";
 
 export type Metrics = {
+	at: string;
 	cpu_percent: number;
 	mem_percent: number;
 	disk_used: number;
@@ -17,9 +18,10 @@ type State = {
 	patches: Record<string, string>;
 	deleted: ReadonlySet<string>;
 	metrics: Metrics | null;
+	history: Metrics[];
 };
 
-const empty: State = { patches: {}, deleted: new Set(), metrics: null };
+const empty: State = { patches: {}, deleted: new Set(), metrics: null, history: [] };
 
 let state = empty;
 const watchers = new Set<() => void>();
@@ -29,6 +31,15 @@ let socket: ReconnectingWebSocket | null = null;
 function change(next: Partial<State>) {
 	state = { ...state, ...next };
 	for (const watcher of watchers) watcher();
+}
+
+// The plane repeats its measurements to every new connection.
+function measured(sample: Metrics) {
+	if (state.history.some((s) => s.at === sample.at)) return;
+	const history = [...state.history, sample]
+		.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+		.slice(-60);
+	change({ history, metrics: history.at(-1) });
 }
 
 function subscribe(watcher: () => void) {
@@ -45,7 +56,7 @@ export const live = {
 		return () => void of.delete(listener);
 	},
 	emit(type: string, payload: unknown) {
-		if (type === "system.metrics") change({ metrics: payload as Metrics });
+		if (type === "system.metrics") measured(payload as Metrics);
 		if (type === "container.updated") {
 			const { id, status } = payload as { id: string; status: string };
 			live.patch(id, status);

@@ -165,7 +165,6 @@ func (a *App) startBackgroundServices(eg *errgroup.Group, ctx context.Context) {
 	eg.Go(func() error { return a.agentSrv.Start(ctx) })
 	a.log.Info("app", fmt.Sprintf("agent gRPC server listening on :%s", a.cfg.App.AgentGRPCPort))
 
-	a.bus.StartMetricsTicker(ctx, a.metrics)
 	a.log.Info("app", "WebSocket event bus started")
 
 	system.NewHandler(a.rt, a.log, a.metrics, a.bus, nil).StartVersionRefresh(ctx)

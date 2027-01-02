@@ -1,5 +1,11 @@
 package eventbus
 
+import (
+	"time"
+
+	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
+)
+
 // Topic constants
 const (
 	TopicContainers    = "containers"
@@ -51,6 +57,21 @@ const (
 	// EventSystemMetrics Metrics
 	EventSystemMetrics = "system.metrics"
 )
+
+// MetricsEvent carries one measurement to the dashboard.
+func MetricsEvent(s metrics.Sample) Event {
+	return Event{
+		Type:  EventSystemMetrics,
+		Topic: TopicMetrics,
+		Payload: SystemMetricsPayload{
+			At:         s.At,
+			CPUPercent: s.CPUPercent,
+			MemPercent: s.MemPercent,
+			DiskUsed:   s.DiskUsedMB,
+			DiskTotal:  s.DiskTotalMB,
+		},
+	}
+}
 
 // Event is the envelope sent over WebSocket to all subscribed clients.
 type Event struct {
@@ -124,8 +145,10 @@ type GitIntegrationPayload struct {
 }
 
 type SystemMetricsPayload struct {
-	CPUPercent float64 `json:"cpu_percent"`
-	MemPercent float64 `json:"mem_percent"`
-	DiskUsed   int64   `json:"disk_used"`
-	DiskTotal  int64   `json:"disk_total"`
+	// When it was measured: a client that reconnects gets it again.
+	At         time.Time `json:"at"`
+	CPUPercent float64   `json:"cpu_percent"`
+	MemPercent float64   `json:"mem_percent"`
+	DiskUsed   int64     `json:"disk_used"`
+	DiskTotal  int64     `json:"disk_total"`
 }

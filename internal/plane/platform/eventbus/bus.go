@@ -8,7 +8,6 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	applogger "github.com/codifystudios/tidefly/internal/plane/platform/logger"
-	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
 	"github.com/olahol/melody"
 )
 
@@ -103,35 +102,6 @@ func (b *Bus) StartRuntimeWatcher(ctx context.Context, rt runtime.Runtime, log *
 			case <-ctx.Done():
 				return
 			case <-time.After(5 * time.Second):
-			}
-		}
-	}()
-}
-
-// StartMetricsTicker pushes system metrics to all connected WS clients every 10s.
-func (b *Bus) StartMetricsTicker(ctx context.Context, reg *metrics.Registry) {
-	go func() {
-		ticker := time.NewTicker(10 * time.Second)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				snap := reg.GetSystem()
-				if snap.CPUPercent == 0 {
-					continue
-				}
-				b.Publish(Event{
-					Type:  EventSystemMetrics,
-					Topic: TopicMetrics,
-					Payload: SystemMetricsPayload{
-						CPUPercent: snap.CPUPercent,
-						MemPercent: snap.MemPercent,
-						DiskUsed:   snap.DiskUsedMB,
-						DiskTotal:  snap.DiskTotalMB,
-					},
-				})
 			}
 		}
 	}()
