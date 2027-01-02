@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 
@@ -73,13 +74,13 @@ func TestSwap(t *testing.T) {
 	ctx := context.Background()
 	networks := []string{"vt-swap-a", "vt-swap-b"}
 	remove := func() {
-		for _, c := range []string{name, name + "_old"} {
+		for _, c := range []string{name, name + "_old", name + "_updater"} {
 			_, _ = cli.ContainerRemove(ctx, c, client.ContainerRemoveOptions{Force: true})
 		}
 		for _, n := range networks {
 			_, _ = cli.NetworkRemove(ctx, n, client.NetworkRemoveOptions{})
 		}
-		for _, tag := range []string{"1", "2", "sick", "bad", "broken"} {
+		for _, tag := range []string{"1", "2", "sick", "bad", "broken", "latest"} {
 			_ = rt.DeleteImage(ctx, "localhost/vt-swap:"+tag, true)
 		}
 	}
@@ -148,6 +149,7 @@ func TestSwap(t *testing.T) {
 	}
 
 	checkProbe(ctx, t, cli)
+	checkHandOver(ctx, t, cli)
 }
 
 // An image without healthcheck of its own is asked with a probe, as the agent is.
@@ -168,6 +170,58 @@ func checkProbe(ctx context.Context, t *testing.T, cli *client.Client) {
 	}
 	if now := inspect(ctx, t, cli); now.ID == before.ID || !now.State.Running {
 		t.Errorf("not replaced: %s", now.State.Status)
+	}
+}
+
+// The helper that replaces a container is another one, which then reports.
+func checkHandOver(ctx context.Context, t *testing.T, cli *client.Client) {
+	t.Helper()
+	helper := selfupdate.Helper{Binary: "/bin/true", Socket: "/var/run/docker.sock"}
+	// Without the socket there is nothing a helper could do.
+	if err := selfupdate.HandOver(ctx, cli, name, "localhost/vt-swap:2", helper); err == nil {
+		t.Error("a container without the socket: no error")
+	}
+	// Any directory stands in for the socket: the helper here does nothing.
+	helper.Socket = "/stand-in"
+	source := t.TempDir()
+	_, _ = cli.ContainerRemove(ctx, name, client.ContainerRemoveOptions{Force: true})
+	created, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Name: name, Config: &container.Config{Image: "localhost/vt-swap:1"},
+		HostConfig: &container.HostConfig{
+			Mounts: []mount.Mount{{Type: mount.TypeBind, Source: source, Target: helper.Socket}},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cli.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := selfupdate.HandOver(ctx, cli, name, "localhost/vt-swap:2", helper); err != nil {
+		t.Fatal(err)
+	}
+	found, err := cli.ContainerInspect(ctx, name+"_updater", client.ContainerInspectOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := found.Container
+	if !slices.Contains(c.Config.Entrypoint, selfupdate.Flag) || len(c.Mounts) != 1 ||
+		c.Mounts[0].Destination != "/var/run/docker.sock" {
+		t.Errorf("helper: %v %+v", c.Config.Entrypoint, c.Mounts)
+	}
+
+	// What the helper does, run here. The new image gets the tag of the Compose files.
+	t.Setenv("TIDEFLY_UPDATER_CONTAINER", name)
+	t.Setenv("TIDEFLY_UPDATER_IMAGE", "localhost/vt-swap:2")
+	t.Setenv("DOCKER_HOST", cli.DaemonHost())
+	if !selfupdate.Finish() {
+		t.Fatal("the update failed")
+	}
+	if now := inspect(ctx, t, cli); now.Config.Labels["version"] != "2" {
+		t.Errorf("labels: %v", now.Config.Labels)
+	}
+	if _, err := cli.ImageInspect(ctx, "localhost/vt-swap:latest"); err != nil {
+		t.Errorf("latest: %v", err)
 	}
 }
 

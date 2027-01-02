@@ -213,6 +213,7 @@ func TestContract(t *testing.T) {
 	}
 
 	checkRunning(ctx, t, rt)
+	checkLists(ctx, t, rt)
 	checkUpdate(ctx, t, rt)
 	checkNetworks(ctx, t, rt)
 	peer := checkPeer(ctx, t, rt)
