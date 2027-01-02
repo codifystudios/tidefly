@@ -38,6 +38,8 @@ export default defineConfig(({ mode }) => {
 					"/api": { target: apiTarget, changeOrigin: true, ws: true },
 					"/webhooks": { target: apiTarget, changeOrigin: true },
 					"/health": { target: apiTarget, changeOrigin: true },
+					"/docs": { target: apiTarget, changeOrigin: true },
+					"/openapi.json": { target: apiTarget, changeOrigin: true },
 				},
 			}),
 		},

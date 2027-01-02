@@ -218,7 +218,7 @@ func (a *App) buildRouter() http.Handler {
 	r.Use(middleware2.RequestID())
 	r.Use(middleware2.CORS())
 	r.Use(middleware2.SecurityHeaders())
-	r.Use(middleware2.GuardDocs(a.db))
+	r.Use(middleware2.GuardDocs(a.db, traefikprovider.SignedIn(a.jwtSvc, a.tokenStore)))
 	r.Use(middleware2.RequestLogger(
 		a.log, middleware2.RequestLoggerOptions{
 			SlowThreshold: time.Duration(a.cfg.Logger.SlowQueryMS) * time.Millisecond,

@@ -21,7 +21,7 @@ moon run web:dev
 `backend:setup` asks for the first administrator, starts Postgres and Traefik and waits until you
 run `backend:dev` in a second terminal. It writes `~/.local/share/tidefly-plane/.env.dev`, which
 `backend:dev` loads; a later run keeps it. The plane
-listens on <http://localhost:8181>. Set `API_DOCS_ENABLED=true` for the API reference.
+listens on <http://localhost:8181>. The API reference is at `/docs` for signed-in users and can be switched off in the settings.
 
 ## Tasks
 
