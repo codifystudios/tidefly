@@ -100,3 +100,18 @@ describe("the users", () => {
 		expect(screen.queryByText("Ada")).toBeNull();
 	});
 });
+
+describe("the update notice", () => {
+	// A fake plane that refuses: nothing is ever updated.
+	it("shows a refusal instead of waiting for a restart", async () => {
+		const ui = { name: "ui", current: "1.0.0", latest: "1.1.0", update_available: true };
+		serve({
+			...signedIn(admin, { version: { any_update_available: true, components: [ui] } }),
+			"POST /api/v1/admin/system/update": Response.json({ detail: "not now" }, { status: 409 }),
+		});
+		open("/dashboard");
+		fireEvent.click(await screen.findByRole("button", { name: "Update" }));
+		fireEvent.click(await screen.findByRole("button", { name: "Update all" }));
+		expect(await screen.findByText("not now")).toBeDefined();
+	});
+});
