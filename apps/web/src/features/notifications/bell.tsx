@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { notificationsApi } from "@/lib/api/v1/notifications/index.ts";
 import type { DashboardOverview } from "@/lib/api/v1/types/dashboard.ts";
 import type { Notification } from "@/lib/api/v1/types/notifications.ts";
+import { formatDateTime } from "@/lib/format.ts";
 import { live } from "@/lib/live.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
@@ -117,9 +118,7 @@ export function NotificationBell() {
 									{n.occurrence_count > 1 && <span className="ml-auto">×{n.occurrence_count}</span>}
 								</span>
 								<span className="line-clamp-2">{n.message}</span>
-								<span className="block text-muted-foreground">
-									{new Date(n.updated_at).toLocaleString("de-DE")}
-								</span>
+								<span className="block text-muted-foreground">{formatDateTime(n.updated_at)}</span>
 							</Link>
 							<Button
 								variant="ghost"

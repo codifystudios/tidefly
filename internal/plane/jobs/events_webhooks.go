@@ -11,6 +11,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/notification"
+	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"github.com/riverqueue/river"
 )
 
@@ -94,6 +95,9 @@ func shown(event runtime.ContainerEvent) string {
 func (s *Server) handleContainerEvent(ctx context.Context, event runtime.ContainerEvent) {
 	if event.Name == "" {
 		return
+	}
+	if e, ok := eventbus.RuntimeEvent(event); ok {
+		s.system.bus.Publish(e)
 	}
 
 	switch event.Type {

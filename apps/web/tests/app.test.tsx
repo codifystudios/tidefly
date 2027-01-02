@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { live } from "@/lib/live.ts";
+
 import { admin, open, serve, signedIn } from "./setup.ts";
 
 const type = (label: string, value: string) =>
@@ -66,6 +68,19 @@ describe("the list of containers", () => {
 		await waitFor(() =>
 			expect(sent.map((r) => `${r.method} ${r.path}`)).toContain("POST /api/v1/containers/b/start")
 		);
+	});
+
+	it("shows what a container is after the plane said it changed", async () => {
+		const list = [{ ...containers[0] }];
+		serve(signedIn(admin, { containers: list }));
+		open("/dashboard/containers");
+		await screen.findByRole("button", { name: "Restart web" });
+		list[0].status = "exited";
+		live.emit("container.updated", { id: "a", status: "exited" });
+		await screen.findByRole("button", { name: "Start web" });
+		list[0].status = "running";
+		live.emit("container.updated", { id: "a", status: "running" });
+		await screen.findByRole("button", { name: "Restart web" });
 	});
 
 	it("asks before it deletes", async () => {

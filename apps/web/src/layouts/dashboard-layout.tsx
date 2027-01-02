@@ -128,10 +128,26 @@ export default function DashboardLayout() {
 	useEffect(() => {
 		if (!data) return;
 		live.connect();
-		return live.on(
+		// Several events belong to one action, so they are loaded once.
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const reload = () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				void queries.invalidateQueries({ queryKey: ["dashboard"] });
+				void queries.invalidateQueries({ queryKey: ["container"] });
+			}, 300);
+		};
+		const off = [
 			"deploy.done",
-			() => void queries.invalidateQueries({ queryKey: ["dashboard"] })
-		);
+			"container.updated",
+			"container.deleted",
+			"connection.open",
+			"connection.close",
+		].map((type) => live.on(type, reload));
+		return () => {
+			clearTimeout(timer);
+			for (const stop of off) stop();
+		};
 	}, [data, queries]);
 
 	const dashboard = useMemo<Dashboard | null>(() => {

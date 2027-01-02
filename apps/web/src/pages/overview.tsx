@@ -9,7 +9,7 @@ import { RecentActivity } from "@/features/dashboard/recent-activity.tsx";
 import { ResourcePanel } from "@/features/dashboard/resource-panel.tsx";
 import { StatCards } from "@/features/dashboard/stat-cards.tsx";
 import { containersApi } from "@/lib/api/v1/containers/index.ts";
-import { live, current, useLive } from "@/lib/live.ts";
+import { current, useLive } from "@/lib/live.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
 export default function Overview() {
@@ -23,7 +23,6 @@ export default function Overview() {
 			v.action === "start"
 				? containersApi.start(v.id, v.worker)
 				: containersApi.stop(v.id, v.worker),
-		onSuccess: (_, v) => live.patch(v.id, v.action === "start" ? "running" : "exited"),
 		onError: (error) => toast.error(error.message),
 		onSettled: () => queries.invalidateQueries({ queryKey: ["dashboard"] }),
 	});

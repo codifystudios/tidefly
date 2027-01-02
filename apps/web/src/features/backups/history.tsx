@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Panel } from "@/components/panel.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { backupApi } from "@/lib/api/v1/backup/index.ts";
+import { formatDateTime } from "@/lib/format.ts";
 
 function size(bytes: number) {
 	if (bytes <= 0) return "";
@@ -40,7 +41,7 @@ export function BackupHistory() {
 						<p className="flex gap-3 text-muted-foreground">
 							<span>{backup.type}</span>
 							<span>{size(backup.size_bytes)}</span>
-							<span>{new Date(backup.created_at).toLocaleString("de-DE")}</span>
+							<span>{formatDateTime(backup.created_at)}</span>
 						</p>
 						{backup.error && <p className="truncate text-destructive">{backup.error}</p>}
 					</div>

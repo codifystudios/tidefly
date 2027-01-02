@@ -1,5 +1,5 @@
-// What the plane pushes over the WebSocket, and what the dashboard changed
-// itself before the plane said so.
+// What the plane pushes over the WebSocket, and what the dashboard deleted
+// before the plane said so.
 import { useSyncExternalStore } from "react";
 import ReconnectingWebSocket from "reconnecting-websocket";
 
@@ -15,13 +15,12 @@ export type Metrics = {
 };
 
 type State = {
-	patches: Record<string, string>;
 	deleted: ReadonlySet<string>;
 	metrics: Metrics | null;
 	history: Metrics[];
 };
 
-const empty: State = { patches: {}, deleted: new Set(), metrics: null, history: [] };
+const empty: State = { deleted: new Set(), metrics: null, history: [] };
 
 let state = empty;
 const watchers = new Set<() => void>();
@@ -57,31 +56,28 @@ export const live = {
 	},
 	emit(type: string, payload: unknown) {
 		if (type === "system.metrics") measured(payload as Metrics);
-		if (type === "container.updated") {
-			const { id, status } = payload as { id: string; status: string };
-			live.patch(id, status);
-		}
 		if (type === "container.deleted") live.remove((payload as { id: string }).id);
 		for (const listener of listeners.get(type) ?? []) listener(payload as never);
-	},
-	patch(id: string, status: string) {
-		change({ patches: { ...state.patches, [id]: status } });
 	},
 	remove(id: string) {
 		change({ deleted: new Set([...state.deleted, id]) });
 	},
 	connect() {
-		const token = tokenStore.get();
-		if (socket || !token) return;
+		if (socket || !tokenStore.get()) return;
 		const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 		socket = new ReconnectingWebSocket(
-			`${protocol}//${window.location.host}/api/v1/ws?token=${encodeURIComponent(token)}`,
+			// The token of now, not of the first connection.
+			() =>
+				`${protocol}//${window.location.host}/api/v1/ws?token=${encodeURIComponent(tokenStore.get() ?? "")}`,
 			[],
 			{ reconnectionDelayGrowFactor: 1.3, minReconnectionDelay: 1000, maxReconnectionDelay: 30000 }
 		);
-		socket.addEventListener("open", () =>
-			socket?.send(JSON.stringify({ type: "subscribe", topics: ["*"] }))
-		);
+		socket.addEventListener("open", () => {
+			socket?.send(JSON.stringify({ type: "subscribe", topics: ["*"] }));
+			live.emit("connection.open", null);
+		});
+		// Loading anew renews an expired token, and shows what was missed.
+		socket.addEventListener("close", () => live.emit("connection.close", null));
 		socket.addEventListener("message", (e: MessageEvent<string>) => {
 			try {
 				const event = JSON.parse(e.data) as { type: string; payload: unknown };
@@ -98,9 +94,7 @@ export const live = {
 	},
 };
 
-// The containers as they are now: pushed changes win over the loaded list.
-export function current(containers: Container[], { patches, deleted }: State): Container[] {
-	return containers
-		.filter((c) => !deleted.has(c.id))
-		.map((c) => (patches[c.id] ? { ...c, status: patches[c.id] as Container["status"] } : c));
+// The containers as they are now, without those just deleted.
+export function current(containers: Container[], { deleted }: State): Container[] {
+	return containers.filter((c) => !deleted.has(c.id));
 }

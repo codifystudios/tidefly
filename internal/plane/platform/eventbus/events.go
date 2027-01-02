@@ -3,6 +3,7 @@ package eventbus
 import (
 	"time"
 
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
 )
 
@@ -70,6 +71,27 @@ func MetricsEvent(s metrics.Sample) Event {
 			DiskUsed:   s.DiskUsedMB,
 			DiskTotal:  s.DiskTotalMB,
 		},
+	}
+}
+
+// RuntimeEvent tells the dashboard what the runtime reports about a container.
+// It is false for reports that say nothing about its state yet.
+func RuntimeEvent(e runtime.ContainerEvent) (Event, bool) {
+	switch e.Type {
+	case runtime.EventKill, runtime.EventRestart, runtime.EventOOM:
+		return Event{}, false
+	case runtime.EventDestroy:
+		return Event{
+			Type: EventContainerDeleted, Topic: TopicContainers,
+			Payload: ContainerDeletedPayload{ID: e.ContainerID},
+		}, true
+	default:
+		return Event{
+			Type: EventContainerUpdated, Topic: TopicContainers,
+			Payload: ContainerUpdatedPayload{
+				ID: e.ContainerID, Name: e.Name, Status: string(e.Status), State: string(e.Status),
+			},
+		}, true
 	}
 }
 

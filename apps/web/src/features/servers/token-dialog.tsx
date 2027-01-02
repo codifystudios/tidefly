@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { agentApi } from "@/lib/api/v1/agent/index.ts";
+import { formatDateTime } from "@/lib/format.ts";
 
 const installCommand = (token: string) =>
 	`curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh | sudo PLANE_TOKEN=${token} PLANE_ENDPOINT=YOUR_PLANE_HOST:7443 sh`;
@@ -51,7 +52,7 @@ export function TokenDialog() {
 				{create.data ? (
 					<div className="space-y-3">
 						<p className="text-success">
-							Valid until {new Date(create.data.expires_at).toLocaleString("de-DE")}, for one use.
+							Valid until {formatDateTime(create.data.expires_at)}, for one use.
 						</p>
 						<CopyField label="Registration token" value={create.data.token} />
 						<CopyField label="Install command" value={installCommand(create.data.token)} />

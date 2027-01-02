@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge.tsx";
 import { ResourceTable } from "@/features/resources/resource-table.tsx";
 import { imagesApi } from "@/lib/api/v1/images/index.ts";
+import { formatDate } from "@/lib/format.ts";
 
 const short = (id: string) => id.slice(7, 19);
 
@@ -36,7 +37,7 @@ export default function Images() {
 					),
 				},
 				{ title: "Size", cell: (image) => size(image.size) },
-				{ title: "Created", cell: (image) => new Date(image.created).toLocaleDateString("de-DE") },
+				{ title: "Created", cell: (image) => formatDate(image.created) },
 			]}
 			usedBy={imagesApi.containers}
 			// Never forced: the runtime then refuses images that a container uses.

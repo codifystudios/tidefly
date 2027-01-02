@@ -19,6 +19,7 @@ import {
 import { CreateUserDialog, ResetPasswordDialog } from "@/features/users/password-dialogs.tsx";
 import { UserProjects } from "@/features/users/user-projects.tsx";
 import { adminApi } from "@/lib/api/v1/admin/index.ts";
+import { formatDate } from "@/lib/format.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
 export default function Users() {
@@ -100,9 +101,7 @@ export default function Users() {
 									/>
 								</TableCell>
 								<TableCell>{u.role === "member" ? <UserProjects user={u} /> : "All"}</TableCell>
-								<TableCell className="hidden md:table-cell">
-									{new Date(u.created_at).toLocaleDateString("de-DE")}
-								</TableCell>
+								<TableCell className="hidden md:table-cell">{formatDate(u.created_at)}</TableCell>
 								<TableCell className="text-right">
 									<ResetPasswordDialog user={u} />
 									{u.id !== user.id && (

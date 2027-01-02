@@ -31,17 +31,12 @@ import { containerHref, containersApi } from "@/lib/api/v1/containers/index.ts";
 import { servicesApi } from "@/lib/api/v1/manifest/index.ts";
 import type { Container } from "@/lib/api/v1/types/index.ts";
 import { hiddenNetwork, statusColor } from "@/lib/features/containers/list/status.ts";
+import { formatDate } from "@/lib/format.ts";
 import { current, live, useLive } from "@/lib/live.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
 type Action = "start" | "stop" | "restart" | "delete";
 type Filter = "all" | "running" | "stopped";
-
-const after: Record<Exclude<Action, "delete">, string> = {
-	start: "running",
-	stop: "exited",
-	restart: "restarting",
-};
 
 const working: Record<Action, string> = {
 	start: "Starting…",
@@ -86,7 +81,6 @@ export function ContainersList() {
 		},
 		onSuccess: (_, v) => {
 			if (v.action === "delete") live.remove(v.container.id);
-			else live.patch(v.container.id, after[v.action]);
 		},
 		onError: (error) => toast.error(error.message),
 		onSettled: () => queries.invalidateQueries({ queryKey: ["dashboard"] }),
@@ -217,11 +211,11 @@ export function ContainersList() {
 										/>
 									</TableCell>
 									<TableCell className="hidden text-muted-foreground xl:table-cell">
-										{new Date(c.created).toLocaleDateString("de-DE")}
+										{formatDate(c.created)}
 									</TableCell>
 									<TableCell>
 										<div className="flex justify-end gap-0.5">
-											{c.status === "running" ? (
+											{c.status === "running" || pending === "stop" || pending === "restart" ? (
 												<>
 													{button("stop", "Stop", Square)}
 													{button("restart", "Restart", RotateCcw)}

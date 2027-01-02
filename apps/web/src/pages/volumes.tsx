@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ResourceTable } from "@/features/resources/resource-table.tsx";
 import { volumesApi } from "@/lib/api/v1/volumes/index.ts";
+import { formatDate } from "@/lib/format.ts";
 
 export default function Volumes() {
 	const query = useQuery({ queryKey: ["volumes"], queryFn: () => volumesApi.list() });
@@ -20,7 +21,7 @@ export default function Volumes() {
 					title: "Mountpath",
 					cell: (v) => <span className="block max-w-60 truncate font-mono">{v.mountpath}</span>,
 				},
-				{ title: "Created", cell: (v) => new Date(v.created_at).toLocaleDateString("de-DE") },
+				{ title: "Created", cell: (v) => formatDate(v.created_at) },
 			]}
 			usedBy={volumesApi.containers}
 			remove={volumesApi.delete}

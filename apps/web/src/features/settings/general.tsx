@@ -81,20 +81,26 @@ export function General({ settings }: { settings: Settings }) {
 			</Panel>
 			<Panel title="Access">
 				<Check
-					label="Enable Swagger UI"
+					label="Enable API reference"
 					checked={settings.api_docs_enabled ?? false}
 					onChange={(api_docs_enabled) => save.mutate({ api_docs_enabled })}
 				>
-					<span className="text-destructive">No sign-in.</span> Anyone who reaches the server can
-					view and call the API at /docs. Keep it off in production.
+					For signed-in users at{" "}
+					<a className="underline" href="/docs" target="_blank" rel="noreferrer">
+						/docs
+					</a>
+					.
 				</Check>
 				<Check
 					label="Enable Traefik Dashboard"
 					checked={settings.traefik_dashboard_enabled ?? false}
 					onChange={(traefik_dashboard_enabled) => save.mutate({ traefik_dashboard_enabled })}
 				>
-					Serves Traefik's routing dashboard under /traefik/dashboard/ on the dashboard host, only
-					while you're signed in.
+					Traefik's routing dashboard for administrators, at{" "}
+					<a className="underline" href="/traefik/dashboard/" target="_blank" rel="noreferrer">
+						/traefik/dashboard/
+					</a>{" "}
+					on dashboard.&lt;domain&gt;. Needs Traefik enabled on the plane.
 				</Check>
 			</Panel>
 		</div>

@@ -8,6 +8,7 @@ import { Dot } from "@/components/option.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { projectsApi } from "@/lib/api/v1/projects/index.ts";
+import { formatDate } from "@/lib/format.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
 export default function Projects() {
@@ -71,9 +72,7 @@ export default function Projects() {
 							<p className="flex items-center gap-1.5 font-mono text-muted-foreground">
 								<Network className="size-3" /> {p.network_name}
 							</p>
-							<p className="text-muted-foreground">
-								{new Date(p.created_at).toLocaleDateString("de-DE")}
-							</p>
+							<p className="text-muted-foreground">{formatDate(p.created_at)}</p>
 						</CardContent>
 					</Card>
 				))}

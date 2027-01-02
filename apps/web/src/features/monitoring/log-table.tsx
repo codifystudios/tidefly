@@ -10,6 +10,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table.tsx";
+import { formatDateTime } from "@/lib/format.ts";
 
 type Props = {
 	columns: string[];
@@ -65,5 +66,5 @@ export function LogTable({ columns, rows, empty, error, more = 0, onMore }: Prop
 
 export const date = (value: string | undefined) => {
 	const parsed = new Date(value ?? "");
-	return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("de-DE");
+	return Number.isNaN(parsed.getTime()) ? "—" : formatDateTime(parsed);
 };

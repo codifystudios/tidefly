@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import type { Webhook } from "@/lib/api/v1/types/webhooks.ts";
 import { webhooksApi } from "@/lib/api/v1/webhooks/index.ts";
+import { formatDateTime } from "@/lib/format.ts";
 
 const statusColor = (status?: string) =>
 	status === "success"
@@ -18,7 +19,7 @@ const statusColor = (status?: string) =>
 			? "text-destructive"
 			: "text-muted-foreground";
 
-const date = (iso?: string) => (iso ? new Date(iso).toLocaleString("de-DE") : "—");
+const date = (iso?: string) => (iso ? formatDateTime(iso) : "—");
 
 export function WebhookCard({ projectId, webhook }: { projectId: string; webhook: Webhook }) {
 	const queries = useQueryClient();

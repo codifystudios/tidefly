@@ -1,13 +1,9 @@
 package eventbus
 
 import (
-	"context"
 	"encoding/json"
 	"sync"
-	"time"
 
-	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
-	applogger "github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/olahol/melody"
 )
 
@@ -58,51 +54,4 @@ func (b *Bus) SetTopics(s *melody.Session, topics []string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	s.Set("topics", m)
-}
-
-// StartRuntimeWatcher subscribes to the runtime EventStream and publishes
-// container state changes to all connected WS clients.
-func (b *Bus) StartRuntimeWatcher(ctx context.Context, rt runtime.Runtime, log *applogger.Logger) {
-	go func() {
-		for {
-			eventCh, errCh := rt.EventStream(ctx)
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case err := <-errCh:
-					if err != nil {
-						log.Warnw("eventbus", "runtime event stream error", "err", err)
-					}
-					// retry after short delay
-					select {
-					case <-ctx.Done():
-						return
-					case <-time.After(5 * time.Second):
-					}
-					goto reconnect
-				case evt, ok := <-eventCh:
-					if !ok {
-						goto reconnect
-					}
-					b.Publish(Event{
-						Type:  EventContainerUpdated,
-						Topic: TopicContainers,
-						Payload: ContainerUpdatedPayload{
-							ID:     evt.ContainerID,
-							Name:   evt.Name,
-							Status: string(evt.Status),
-							State:  string(evt.Status),
-						},
-					})
-				}
-			}
-		reconnect:
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(5 * time.Second):
-			}
-		}
-	}()
 }

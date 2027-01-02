@@ -15,6 +15,7 @@ import { Secrets } from "@/features/projects/secrets.tsx";
 import { containerHref } from "@/lib/api/v1/containers/index.ts";
 import { projectsApi } from "@/lib/api/v1/projects/index.ts";
 import { statusColor } from "@/lib/features/containers/list/status.ts";
+import { formatDateTime } from "@/lib/format.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
 export default function Project() {
@@ -148,8 +149,8 @@ function View({ id }: { id: string }) {
 			<div className="grid items-start gap-4 lg:grid-cols-3">
 				<Panel title="Details">
 					<Detail label="Network">{p.network_name}</Detail>
-					<Detail label="Created">{new Date(p.created_at).toLocaleString("de-DE")}</Detail>
-					<Detail label="Updated">{new Date(p.updated_at).toLocaleString("de-DE")}</Detail>
+					<Detail label="Created">{formatDateTime(p.created_at)}</Detail>
+					<Detail label="Updated">{formatDateTime(p.updated_at)}</Detail>
 				</Panel>
 				<Panel title={`Containers (${list.length})`} className="lg:col-span-2">
 					{containers.error && <p className="text-destructive">{containers.error.message}</p>}

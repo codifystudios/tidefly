@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card.tsx";
 import { ProviderIcon, providerLabel } from "@/features/git/providers.tsx";
 import { Share } from "@/features/git/share.tsx";
 import { gitApi } from "@/lib/api/v1/git/index.ts";
+import { formatDate } from "@/lib/format.ts";
 
 export default function Git() {
 	const queries = useQueryClient();
@@ -63,8 +64,7 @@ export default function Git() {
 							</div>
 							<p className="text-muted-foreground">
 								{providerLabel(i.provider)}
-								{i.base_url ? ` · ${i.base_url}` : ""} · Added{" "}
-								{new Date(i.created_at).toLocaleDateString("de-DE")}
+								{i.base_url ? ` · ${i.base_url}` : ""} · Added {formatDate(i.created_at)}
 							</p>
 						</div>
 						{i.is_owner && <Share integration={i} />}

@@ -18,12 +18,11 @@ import { containersApi } from "@/lib/api/v1/containers/index.ts";
 import { servicesApi } from "@/lib/api/v1/manifest/index.ts";
 import type { ContainerDetails } from "@/lib/api/v1/types/index.ts";
 import { statusColor } from "@/lib/features/containers/list/status.ts";
+import { formatDateTime } from "@/lib/format.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
 // xterm is large and only this tab needs it.
 const ContainerTerminal = lazy(() => import("@/features/containers/terminal.tsx"));
-
-const after = { start: "running", stop: "exited", restart: "running" } as const;
 
 export default function Container() {
 	const { id = "" } = useParams();
@@ -77,9 +76,6 @@ function View({ id, worker, container }: Props) {
 		onSuccess: async (_, a) => {
 			void queries.invalidateQueries({ queryKey: ["dashboard"] });
 			if (a === "delete") return navigate("/dashboard/containers");
-			queries.setQueryData<ContainerDetails>(["container", id, worker], (old) =>
-				old ? { ...old, status: after[a] } : old
-			);
 			await queries.invalidateQueries({ queryKey: ["container", id, worker] });
 		},
 		onError: (error) => toast.error(error.message),
@@ -100,7 +96,9 @@ function View({ id, worker, container }: Props) {
 						</div>
 					</div>
 					<div className="flex flex-wrap gap-2">
-						{container.status === "running" ? (
+						{container.status === "running" ||
+						(action.isPending &&
+							(action.variables === "stop" || action.variables === "restart")) ? (
 							<>
 								<Button
 									variant="outline"
@@ -218,7 +216,7 @@ function Overview({ container }: { container: ContainerDetails }) {
 				<Detail label="Status">{container.status}</Detail>
 				<Detail label="Image">{container.image}</Detail>
 				{container.command && <Detail label="Command">{container.command}</Detail>}
-				<Detail label="Created">{new Date(container.created).toLocaleString("de-DE")}</Detail>
+				<Detail label="Created">{formatDateTime(container.created)}</Detail>
 				{container.restart_policy && <Detail label="Restart">{container.restart_policy}</Detail>}
 			</Panel>
 			<Panel title="Ports">
