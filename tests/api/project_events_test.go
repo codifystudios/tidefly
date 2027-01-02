@@ -3,7 +3,6 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +12,60 @@ import (
 	"github.com/codifystudios/tidefly/tests/testkit"
 	"github.com/gorilla/websocket"
 )
+
+// expectNoForeignEvents fails if a member sees an event of another project or
+// an untagged event other than metrics.
+func expectNoForeignEvents(t *testing.T, ev eventbus.Event, own string) {
+	t.Helper()
+	if ev.ProjectID != "" && ev.ProjectID != own {
+		t.Fatalf("member received event of another project: %+v", ev)
+	}
+	if ev.Topic != eventbus.TopicMetrics && ev.ProjectID == "" {
+		t.Fatalf("member received an untagged %s event: %+v", ev.Topic, ev)
+	}
+}
+
+// waitForOwnService waits until the member sees its own service.created event.
+func waitForOwnService(t *testing.T, events <-chan eventbus.Event, own string) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		select {
+		case ev := <-events:
+			expectNoForeignEvents(t, ev, own)
+			if ev.Type == eventbus.EventServiceCreated && ev.ProjectID == own {
+				if payload, ok := ev.Payload.(map[string]any); ok && payload["name"] == "ownsvc" {
+					return
+				}
+			}
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	t.Fatal("member did not receive its own service.created event")
+}
+
+// waitForAdminNames waits until the admin sees all three service.created events.
+func waitForAdminNames(t *testing.T, events <-chan eventbus.Event) {
+	t.Helper()
+	names := map[string]bool{}
+	deadline := time.Now().Add(10 * time.Second)
+	for len(names) < 3 && time.Now().Before(deadline) {
+		select {
+		case ev := <-events:
+			if ev.Type == eventbus.EventServiceCreated {
+				if payload, ok := ev.Payload.(map[string]any); ok {
+					names[payload["name"].(string)] = true
+				}
+			}
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	for _, name := range []string{"ownsvc", "othersvc", "globalsvc"} {
+		if !names[name] {
+			t.Errorf("admin did not receive %s", name)
+		}
+	}
+}
 
 // A member receives no live events about services of other projects or without
 // a project, while an admin receives all of them.
@@ -102,51 +155,9 @@ spec:
 			p.Client.Do(http.MethodGet, "/manifest/"+globalSvc.ID, nil).Status == http.StatusNotFound
 	})
 
-	// Wait for the admin to observe all three service.created events.
-	var adminNames []string
-	deadline := time.Now().Add(10 * time.Second)
-	for len(adminNames) < 3 && time.Now().Before(deadline) {
-		select {
-		case ev := <-adminEvents:
-			if ev.Type == eventbus.EventServiceCreated {
-				if payload, ok := ev.Payload.(map[string]any); ok {
-					adminNames = append(adminNames, payload["name"].(string))
-				}
-			}
-		case <-time.After(500 * time.Millisecond):
-		}
-	}
-	for _, name := range []string{"ownsvc", "othersvc", "globalsvc"} {
-		if !slices.Contains(adminNames, name) {
-			t.Errorf("admin did not receive %s: %v", name, adminNames)
-		}
-	}
+	waitForAdminNames(t, adminEvents)
 
-	// Before removal, the member must receive its own project's service.
-	// Drain earlier events until ownsvc's service.created arrives.
-	var sawOwn bool
-	deadline = time.Now().Add(10 * time.Second)
-	for !sawOwn && time.Now().Before(deadline) {
-		select {
-		case ev := <-memberEvents:
-			if ev.ProjectID != "" && ev.ProjectID != own {
-				t.Fatalf("member received event of another project: %+v", ev)
-			}
-			if ev.Topic != eventbus.TopicMetrics && ev.ProjectID == "" {
-				t.Fatalf("member received an untagged %s event: %+v", ev.Topic, ev)
-			}
-			if ev.Type == eventbus.EventServiceCreated && ev.ProjectID == own {
-				payload, ok := ev.Payload.(map[string]any)
-				if ok && payload["name"] == "ownsvc" {
-					sawOwn = true
-				}
-			}
-		case <-time.After(100 * time.Millisecond):
-		}
-	}
-	if !sawOwn {
-		t.Fatal("member did not receive its own service.created event")
-	}
+	waitForOwnService(t, memberEvents, own)
 
 	// Remove the member while the connection stays open, then publish a
 	// marker event on the same project. The admin sees it; the member must not.
@@ -166,7 +177,7 @@ spec:
 	}
 	p.Bus.Publish(marker)
 
-	deadline = time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(2 * time.Second)
 	var sawAdminMarker bool
 	for time.Now().Before(deadline) {
 		select {
@@ -178,12 +189,7 @@ spec:
 			if ev.Type == marker.Type && ev.ProjectID == own {
 				t.Fatalf("member received an event after removal: %+v", ev)
 			}
-			if ev.ProjectID != "" && ev.ProjectID != own {
-				t.Fatalf("member received event of another project: %+v", ev)
-			}
-			if ev.Topic != eventbus.TopicMetrics && ev.ProjectID == "" {
-				t.Fatalf("member received an untagged %s event: %+v", ev.Topic, ev)
-			}
+			expectNoForeignEvents(t, ev, own)
 		case <-time.After(100 * time.Millisecond):
 			if sawAdminMarker {
 				return
