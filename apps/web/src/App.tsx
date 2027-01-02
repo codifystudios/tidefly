@@ -14,6 +14,7 @@ const Login = lazy(() => import("@/pages/login.tsx"));
 const ChangePassword = lazy(() => import("@/pages/change-password.tsx"));
 const Overview = lazy(() => import("@/pages/overview.tsx"));
 const Containers = lazy(() => import("@/pages/containers.tsx"));
+const Container = lazy(() => import("@/pages/container.tsx"));
 
 export function App() {
 	// The plane pushes what changes, so nothing is asked for twice on its own.
@@ -52,6 +53,7 @@ export function App() {
 								<Route path="/dashboard" element={<DashboardLayout />}>
 									<Route index element={<Overview />} />
 									<Route path="containers" element={<Containers />} />
+									<Route path="containers/:id" element={<Container />} />
 									<Route path="*" element={<Navigate to="/dashboard" replace />} />
 								</Route>
 							</Route>
