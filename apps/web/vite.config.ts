@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
 			unstubGlobals: true,
 			coverage: {
 				include: ["src/**/*.{ts,tsx}"],
-				exclude: ["src/lib/api/schema.d.ts", "src/components/ui/**", "src/hooks/**"],
+				exclude: ["src/lib/api/generated/**", "src/components/ui/**", "src/hooks/**"],
 				reporter: ["text-summary", "lcov"],
 			},
 		},

@@ -1,4 +1,4 @@
-import type { Schemas } from "@/lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type AppLog = Schemas["AppLog"];
-export type AuditLog = Schemas["AuditLog"];
+export type AppLog = gen.AppLog;
+export type AuditLog = gen.AuditLog;

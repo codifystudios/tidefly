@@ -1,7 +1,6 @@
-import { api } from "@/lib/api/typed.ts";
+import { templatesGet, templatesList } from "@/lib/api/generated/sdk.gen.ts";
 
 export const templatesApi = {
-	list: (fetchFn?: typeof fetch) => api.get("/api/v1/templates", { fetch: fetchFn }),
-	get: (slug: string, fetchFn?: typeof fetch) =>
-		api.get("/api/v1/templates/{slug}", { path: { slug }, fetch: fetchFn }),
+	list: () => templatesList(),
+	get: (slug: string) => templatesGet({ path: { slug } }),
 };

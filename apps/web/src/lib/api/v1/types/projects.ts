@@ -1,5 +1,5 @@
-import type { Schemas } from "@/lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type Project = Schemas["Project"];
-export type CreateProjectRequest = Schemas["CreateBody"];
-export type UpdateProjectRequest = Schemas["UpdateBody"];
+export type Project = gen.Project;
+export type CreateProjectRequest = gen.CreateBody;
+export type UpdateProjectRequest = gen.UpdateBody;

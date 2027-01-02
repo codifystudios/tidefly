@@ -1,15 +1,22 @@
-import { api, type Schemas } from "@/lib/api/typed.ts";
+import {
+	backupDownloadUrl,
+	backupGetConfig,
+	backupList,
+	backupPostgresCreate,
+	backupPostgresRestore,
+	backupSaveConfig,
+	backupTestConnection,
+} from "@/lib/api/generated/sdk.gen.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
 export const backupApi = {
-	getConfig: () => api.get("/api/v1/backups/config"),
-	saveConfig: (body: Schemas["SaveConfigInputBody"]) => api.put("/api/v1/backups/config", { body }),
-	testConnection: () => api.post("/api/v1/backups/config/test"),
-	createPostgresBackup: (body: Schemas["BackupPostgresInputBody"]) =>
-		api.post("/api/v1/backups/postgres", { body }),
+	getConfig: () => backupGetConfig(),
+	saveConfig: (body: gen.SaveConfigInputBody) => backupSaveConfig({ body }),
+	testConnection: () => backupTestConnection(),
+	createPostgresBackup: (body: gen.BackupPostgresInputBody) => backupPostgresCreate({ body }),
 	listBackups: (projectId?: string, serviceId?: string) =>
-		api.get("/api/v1/backups", { query: { project_id: projectId, service_id: serviceId } }),
-	getDownloadUrl: (id: number) =>
-		api.get("/api/v1/backups/{id}/download", { path: { id: String(id) } }),
-	restore: (id: number, body: Schemas["RestoreInputBody"]) =>
-		api.post("/api/v1/backups/{id}/restore", { path: { id: String(id) }, body }),
+		backupList({ query: { project_id: projectId, service_id: serviceId } }),
+	getDownloadUrl: (id: number) => backupDownloadUrl({ path: { id: String(id) } }),
+	restore: (id: number, body: gen.RestoreInputBody) =>
+		backupPostgresRestore({ path: { id: String(id) }, body }),
 };

@@ -1,3 +1,3 @@
-import type { Schemas } from "@/lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type DashboardOverview = Schemas["OverviewBody"];
+export type DashboardOverview = gen.OverviewBody;

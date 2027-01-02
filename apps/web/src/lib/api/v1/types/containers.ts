@@ -1,15 +1,15 @@
-import type { Schemas } from "@/lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type ContainerStatus = Schemas["Container"]["status"];
+export type ContainerStatus = gen.Container["status"];
 
-export type Port = Schemas["Port"];
-export type Mount = Schemas["Mount"];
-export type Container = Schemas["Container"];
-export type ContainerDetails = Schemas["ContainerDetails"];
-export type ResourceLimits = Schemas["UpdateResourcesInputBody"];
-export type ResourceConfig = Schemas["ResourceConfig"];
-export type AutoscalingConfig = Schemas["AutoscalingConfig"];
-export type SystemSnapshot = Schemas["SystemSnapshot"];
-export type EnvVar = Schemas["EnvVar"];
+export type Port = gen.Port;
+export type Mount = gen.Mount;
+export type Container = gen.Container;
+export type ContainerDetails = gen.ContainerDetails;
+export type ResourceLimits = gen.UpdateResourcesInputBody;
+export type ResourceConfig = gen.ResourceConfig;
+export type AutoscalingConfig = gen.AutoscalingConfig;
+export type SystemSnapshot = gen.SystemSnapshot;
+export type EnvVar = gen.EnvVar;
 export type DeployStrategy = "rolling" | "recreate" | "blue-green";
 export type ScalingMetric = "cpu" | "memory" | "requests";

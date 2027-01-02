@@ -67,6 +67,6 @@
 		"public/",
 		"src/components/ui/",
 		"src/hooks/",
-		"src/lib/api/schema.d.ts"
+		"src/lib/api/generated/"
 	]
 }

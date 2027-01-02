@@ -1,9 +1,9 @@
-import type { Schemas } from "@/lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type SystemInfo = Schemas["InfoOutputBody"];
-export type SystemInfoSnapshot = Schemas["SystemInfoSnapshot"];
-export type HealthResponse = Schemas["HealthOutputBody"];
-export type UsedPortEntry = NonNullable<Schemas["UsedPortsOutputBody"]["ports"]>[number];
-export type UsedPortsResponse = Schemas["UsedPortsOutputBody"];
-export type ComponentVersion = Schemas["ComponentVersion"];
-export type VersionInfo = Schemas["VersionInfo"];
+export type SystemInfo = gen.InfoOutputBody;
+export type SystemInfoSnapshot = gen.SystemInfoSnapshot;
+export type HealthResponse = gen.HealthOutputBody;
+export type UsedPortEntry = NonNullable<gen.UsedPortsOutputBody["ports"]>[number];
+export type UsedPortsResponse = gen.UsedPortsOutputBody;
+export type ComponentVersion = gen.ComponentVersion;
+export type VersionInfo = gen.VersionInfo;

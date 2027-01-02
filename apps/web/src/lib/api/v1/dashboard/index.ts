@@ -1,5 +1,5 @@
-import { api } from "@/lib/api/typed.ts";
+import { dashboardOverview } from "@/lib/api/generated/sdk.gen.ts";
 
 export const dashboardApi = {
-	overview: () => api.get("/api/v1/dashboard/overview"),
+	overview: () => dashboardOverview(),
 };

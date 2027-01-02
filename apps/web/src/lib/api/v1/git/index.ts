@@ -1,24 +1,32 @@
-import { api, type Schemas } from "@/lib/api/typed.ts";
+import {
+	gitBranches,
+	gitCreate,
+	gitDelete,
+	gitGet,
+	gitList,
+	gitRepos,
+	gitShares,
+	gitValidate,
+} from "@/lib/api/generated/sdk.gen.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
 export const gitApi = {
 	// Integrations
-	list: (fetchFn?: typeof fetch) => api.get("/api/v1/git/integrations", { fetch: fetchFn }),
-	get: (id: string, fetchFn?: typeof fetch) =>
-		api.get("/api/v1/git/integrations/{id}", { path: { id }, fetch: fetchFn }),
-	create: (body: Schemas["GitCreateInputBody"]) => api.post("/api/v1/git/integrations", { body }),
-	delete: (id: string) => api.delete("/api/v1/git/integrations/{id}", { path: { id } }),
-	validate: (id: string) => api.post("/api/v1/git/integrations/{id}/validate", { path: { id } }),
+	list: () => gitList(),
+	get: (id: string) => gitGet({ path: { id } }),
+	create: (body: gen.GitCreateInputBody) => gitCreate({ body }),
+	delete: (id: string) => gitDelete({ path: { id } }),
+	validate: (id: string) => gitValidate({ path: { id } }),
 	setShares: (id: string, projectIds: string[]) =>
-		api.put("/api/v1/git/integrations/{id}/shares", {
+		gitShares({
 			path: { id },
 			body: { project_ids: projectIds },
 		}),
 
 	// Repositories & Branches
-	listRepositories: (id: string) =>
-		api.get("/api/v1/git/integrations/{id}/repositories", { path: { id } }),
+	listRepositories: (id: string) => gitRepos({ path: { id } }),
 	listBranches: (id: string, owner: string, repo: string) =>
-		api.get("/api/v1/git/integrations/{id}/repositories/{owner}/{repo}/branches", {
+		gitBranches({
 			path: { id, owner, repo },
 		}),
 };

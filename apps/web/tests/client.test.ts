@@ -1,17 +1,19 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { request, tokenStore } from "@/lib/api/client.ts";
-import { url } from "@/lib/api/typed.ts";
+import { ApiError, tokenStore } from "@/lib/api/client.ts";
+import { containersApi } from "@/lib/api/v1/containers/index.ts";
+import { imagesApi } from "@/lib/api/v1/images/index.ts";
+import { projectsApi } from "@/lib/api/v1/projects/index.ts";
 import { isAdminPage } from "@/lib/features/auth/access.ts";
 
 import "./setup.ts";
 
 // Answers each call with the next response and keeps what was asked.
 function answers(...responses: Response[]) {
-	const calls: { path: string; token?: string }[] = [];
+	const calls: { path: string; token?: string; body?: string }[] = [];
 	vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
 		const headers = init.headers as Record<string, string> | undefined;
-		calls.push({ path, token: headers?.Authorization });
+		calls.push({ path, token: headers?.Authorization, body: init.body as string | undefined });
 		return responses.shift();
 	});
 	return calls;
@@ -19,38 +21,47 @@ function answers(...responses: Response[]) {
 
 describe("a request", () => {
 	it("gets a token first", async () => {
-		const calls = answers(Response.json({ access_token: "a" }), Response.json({ ok: true }));
-		await expect(request("/api/v1/x")).resolves.toStrictEqual({ ok: true });
-		expect(calls).toStrictEqual([
-			{ path: "/api/v1/auth/refresh", token: undefined },
-			{ path: "/api/v1/x", token: "Bearer a" },
+		tokenStore.clear();
+		const calls = answers(Response.json({ access_token: "a" }), Response.json([]));
+		await expect(projectsApi.list()).resolves.toStrictEqual([]);
+		expect(calls.map((c) => [c.path, c.token])).toStrictEqual([
+			["/api/v1/auth/refresh", undefined],
+			["/api/v1/projects", "Bearer a"],
 		]);
 	});
 
-	it("is repeated once with a new token", async () => {
+	it("is repeated once with a new token and the same body", async () => {
 		tokenStore.set("old");
 		const calls = answers(
 			new Response(null, { status: 401 }),
 			Response.json({ access_token: "new" }),
 			new Response(null, { status: 204 })
 		);
-		await expect(request("/api/v1/x")).resolves.toBeUndefined();
-		expect(calls.at(-1)?.token).toBe("Bearer new");
+		await projectsApi.setSecret("p1", "token", "s3cret");
+		expect(calls.at(-1)).toStrictEqual({
+			path: "/api/v1/projects/p1/secrets/token",
+			token: "Bearer new",
+			body: '{"value":"s3cret"}',
+		});
 	});
 
 	it("fails with what the API says", async () => {
 		tokenStore.set("a");
-		answers(Response.json({ detail: "name is taken" }, { status: 409 }));
-		await expect(request("/api/v1/x")).rejects.toMatchObject({
-			message: "name is taken",
-			status: 409,
-		});
+		answers(Response.json({ detail: "image is in use" }, { status: 409 }));
+		const refused = imagesApi.delete("sha256:abc");
+		await expect(refused).rejects.toBeInstanceOf(ApiError);
+		await expect(refused).rejects.toMatchObject({ message: "image is in use", status: 409 });
 	});
 
-	it("fills a path and leaves out empty parameters", () => {
-		expect(
-			url("/c/{id}", { path: { id: "a/b:c@d" }, query: { worker: "", all: false, n: 2 } })
-		).toBe("/c/a%2Fb:c@d?all=false&n=2");
+	it("keeps a colon in a path and leaves out empty parameters", async () => {
+		tokenStore.set("a");
+		const calls = answers(new Response(null, { status: 204 }), Response.json({}));
+		await imagesApi.delete("sha256:a/b@c");
+		await containersApi.get("c1", "");
+		expect(calls.map((c) => c.path)).toStrictEqual([
+			"/api/v1/images/sha256:a%2Fb@c?force=false",
+			"/api/v1/containers/c1",
+		]);
 	});
 });
 

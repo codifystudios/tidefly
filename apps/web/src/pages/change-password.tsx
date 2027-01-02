@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/card.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { api } from "@/lib/api/typed.ts";
+import { authChangePassword } from "@/lib/api/generated/sdk.gen.ts";
 
 export default function ChangePassword() {
 	const navigate = useNavigate();
@@ -32,7 +32,7 @@ export default function ChangePassword() {
 		if (!ready || saving) return;
 		setSaving(true);
 		try {
-			await api.post("/api/v1/auth/change-password", {
+			await authChangePassword({
 				body: { current_password: currentPassword, new_password: newPassword },
 			});
 			// The overview still says that a new password is due.

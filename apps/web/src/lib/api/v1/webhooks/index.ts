@@ -1,17 +1,22 @@
-import { api, type Schemas } from "@/lib/api/typed.ts";
-
-const base = "/api/v1/projects/{pid}/webhooks";
+import {
+	webhooksCreate,
+	webhooksDelete,
+	webhooksDeliveries,
+	webhooksGet,
+	webhooksList,
+	webhooksRotate,
+	webhooksUpdate,
+} from "@/lib/api/generated/sdk.gen.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
 export const webhooksApi = {
-	list: (pid: string, fetchFn?: typeof fetch) => api.get(base, { path: { pid }, fetch: fetchFn }),
-	get: (pid: string, id: string, fetchFn?: typeof fetch) =>
-		api.get(`${base}/{id}`, { path: { pid, id }, fetch: fetchFn }),
-	create: (pid: string, body: Schemas["WebhookCreateInputBody"]) =>
-		api.post(base, { path: { pid }, body }),
-	update: (pid: string, id: string, body: Schemas["WebhookUpdateInputBody"]) =>
-		api.patch(`${base}/{id}`, { path: { pid, id }, body }),
-	delete: (pid: string, id: string) => api.delete(`${base}/{id}`, { path: { pid, id } }),
-	rotate: (pid: string, id: string) => api.post(`${base}/{id}/rotate`, { path: { pid, id } }),
-	deliveries: (pid: string, id: string, fetchFn?: typeof fetch) =>
-		api.get(`${base}/{id}/deliveries`, { path: { pid, id }, fetch: fetchFn }),
+	list: (pid: string) => webhooksList({ path: { pid } }),
+	get: (pid: string, id: string) => webhooksGet({ path: { pid, id } }),
+	create: (pid: string, body: gen.WebhookCreateInputBody) =>
+		webhooksCreate({ path: { pid }, body }),
+	update: (pid: string, id: string, body: gen.WebhookUpdateInputBody) =>
+		webhooksUpdate({ path: { pid, id }, body }),
+	delete: (pid: string, id: string) => webhooksDelete({ path: { pid, id } }),
+	rotate: (pid: string, id: string) => webhooksRotate({ path: { pid, id } }),
+	deliveries: (pid: string, id: string) => webhooksDeliveries({ path: { pid, id } }),
 };

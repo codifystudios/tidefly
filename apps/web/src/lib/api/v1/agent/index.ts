@@ -1,25 +1,30 @@
 import { tokenStore } from "@/lib/api/client.ts";
-import { api, type Schemas } from "@/lib/api/typed.ts";
+import {
+	agentCreateToken,
+	agentDeleteWorker,
+	agentListTokens,
+	agentListWorkerContainers,
+	agentListWorkers,
+	agentRevokeWorker,
+} from "@/lib/api/generated/sdk.gen.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
 function withToken(url: string): string {
 	const token = tokenStore.get();
 	return token ? `${url}?token=${encodeURIComponent(token)}` : url;
 }
 
-export type WorkerNode = Schemas["WorkerNode"];
-export type WorkerContainer = Schemas["ContainerInfo"];
-export type RegistrationToken = Schemas["WorkerRegistrationToken"];
+export type WorkerNode = gen.WorkerNode;
+export type WorkerContainer = gen.ContainerInfo;
+export type RegistrationToken = gen.WorkerRegistrationToken;
 
 export const agentApi = {
-	listWorkers: () => api.get("/api/v1/agent/workers"),
-	listContainers: (id: string) =>
-		api.get("/api/v1/agent/workers/{id}/containers", { path: { id } }),
-	revokeWorker: (id: string) => api.delete("/api/v1/agent/workers/{id}", { path: { id } }),
-	deleteWorker: (id: string) =>
-		api.delete("/api/v1/agent/workers/{id}/permanent", { path: { id } }),
-	createToken: (body: Schemas["CreateTokenInputBody"]) =>
-		api.post("/api/v1/agent/tokens", { body }),
-	listTokens: () => api.get("/api/v1/agent/tokens"),
+	listWorkers: () => agentListWorkers(),
+	listContainers: (id: string) => agentListWorkerContainers({ path: { id } }),
+	revokeWorker: (id: string) => agentRevokeWorker({ path: { id } }),
+	deleteWorker: (id: string) => agentDeleteWorker({ path: { id } }),
+	createToken: (body: gen.CreateTokenInputBody) => agentCreateToken({ body }),
+	listTokens: () => agentListTokens(),
 
 	// Not part of the OpenAPI document.
 	workerLogsUrl: (workerId: string, containerID: string): string =>

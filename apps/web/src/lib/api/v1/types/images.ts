@@ -1,3 +1,3 @@
-import type { Schemas } from "@/lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type Image = Schemas["Image"];
+export type Image = gen.Image;
