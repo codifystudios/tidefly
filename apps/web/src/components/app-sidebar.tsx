@@ -103,7 +103,7 @@ export function AppSidebar() {
 					<SidebarMenuItem>
 						<SidebarMenuButton size="lg" render={<Link to="/dashboard" />}>
 							<img src={mascot} alt="" className="size-8 rounded-md" />
-							<span className="font-semibold">{name}</span>
+							<span className="font-semibold text-sidebar-foreground">{name}</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>

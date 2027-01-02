@@ -1,9 +1,10 @@
 import { useState } from "react";
 
-import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import type { TemplateSummary } from "@/lib/api/v1/types/index.ts";
+
+import { TemplateIcon } from "./template-icon.tsx";
 
 const labels: Record<string, string> = {
 	database: "Databases",
@@ -57,36 +58,26 @@ export function Picker({ summaries, disabled, onSelect }: Props) {
 			{shown.length === 0 && (
 				<p className="py-10 text-center text-muted-foreground">No templates found</p>
 			)}
-			{categories
-				.filter((c) => shown.some((t) => t.category === c))
-				.map((c) => (
-					<div key={c} className="space-y-2">
-						<h2 className="font-medium text-muted-foreground">{labels[c] ?? c}</h2>
-						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-							{shown
-								.filter((t) => t.category === c)
-								.map((t) => (
-									<button
-										key={t.slug}
-										type="button"
-										disabled={disabled}
-										onClick={() => onSelect(t.slug)}
-										className="flex flex-col gap-2 rounded-md border bg-card p-4 text-left hover:border-primary/60 disabled:opacity-50"
-									>
-										<span className="text-sm font-medium">{t.name}</span>
-										<span className="line-clamp-2 text-muted-foreground">{t.description}</span>
-										<span className="flex flex-wrap gap-1">
-											{(t.tags ?? []).slice(0, 3).map((tag) => (
-												<Badge key={tag} variant="secondary">
-													{tag}
-												</Badge>
-											))}
-										</span>
-									</button>
-								))}
-						</div>
-					</div>
+			<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+				{shown.map((t) => (
+					<button
+						key={t.slug}
+						type="button"
+						disabled={disabled}
+						onClick={() => onSelect(t.slug)}
+						className="flex items-start gap-3 rounded-md border bg-card p-4 text-left text-xs/relaxed hover:border-primary/60 disabled:opacity-50"
+					>
+						<TemplateIcon name={t.icon} />
+						<span className="min-w-0 space-y-1">
+							<span className="flex items-baseline gap-2">
+								<span className="text-sm font-medium">{t.name}</span>
+								<span className="text-muted-foreground">{labels[t.category] ?? t.category}</span>
+							</span>
+							<span className="block text-muted-foreground">{t.description}</span>
+						</span>
+					</button>
 				))}
+			</div>
 		</>
 	);
 }
