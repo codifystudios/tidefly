@@ -9,6 +9,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 )
 
 // ── ListWorkerContainers ──────────────────────────────────────────────────────
@@ -41,6 +43,9 @@ func (h *Handler) listWorkerContainers(ctx context.Context, input *listWorkerCon
 	}
 	result := make([]containerInfo, 0, len(containers))
 	for _, c := range containers {
+		if !runtime.Owned(c.Labels) {
+			continue
+		}
 		result = append(result, containerInfo{
 			ID:      c.ID,
 			Name:    c.Name,
@@ -69,6 +74,17 @@ func (h *Handler) WorkerContainerLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	follow := r.URL.Query().Get("follow") != "false"
 
+	ctx := r.Context()
+	// Only what Tidefly deployed is read, as on the plane. Of a worker that is
+	// away nothing is known, which is said below.
+	if h.agentClient.IsConnected(workerID) {
+		c, err := h.agentClient.Runtime(workerID, "").GetContainer(ctx, containerID)
+		if err != nil || !runtime.Owned(c.Labels) {
+			http.Error(w, `{"error":"container not found"}`, http.StatusNotFound)
+			return
+		}
+	}
+
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
@@ -80,8 +96,6 @@ func (h *Handler) WorkerContainerLogs(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "streaming not supported", http.StatusInternalServerError)
 		return
 	}
-
-	ctx := r.Context()
 
 	if !h.agentClient.IsConnected(workerID) {
 		data, _ := json.Marshal(map[string]string{"error": "worker not connected"})

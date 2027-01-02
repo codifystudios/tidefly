@@ -107,42 +107,13 @@ func (h *Handler) fetchContainers(ctx context.Context, isAdmin bool, scope acces
 }
 
 func (h *Handler) fetchImages(ctx context.Context, isAdmin bool, scope access.Scope, mu *sync.Mutex, out *[]runtime.Image, setErr func(error)) {
-	cs, err := h.runtime.ListContainers(ctx, true)
+	images, err := access.NewStore(h.db).Images(ctx, h.runtime, scope)
 	if err != nil {
 		setErr(err)
 		return
-	}
-	allowedTags := make(map[string]struct{})
-	for _, c := range cs {
-		if access.IsInternal(c.Labels) {
-			continue
-		}
-		if (scope.Container(c.Labels, c.Networks)) && c.Image != "" {
-			allowedTags[c.Image] = struct{}{}
-		}
-	}
-	if len(allowedTags) == 0 {
-		mu.Lock()
-		*out = []runtime.Image{}
-		mu.Unlock()
-		return
-	}
-	imgs, err := h.runtime.ListImages(ctx)
-	if err != nil {
-		setErr(err)
-		return
-	}
-	filtered := make([]runtime.Image, 0)
-	for _, img := range imgs {
-		for _, tag := range img.Tags {
-			if _, ok := allowedTags[tag]; ok {
-				filtered = append(filtered, img)
-				break
-			}
-		}
 	}
 	mu.Lock()
-	*out = filtered
+	*out = images
 	mu.Unlock()
 }
 

@@ -361,7 +361,7 @@ func TestMembersReachTheirOwnContainers(t *testing.T) {
 		"tidefly.service-id": service.ID.String(),
 	} {
 		clear(labels)
-		labels[key] = value
+		labels[key], labels["tidefly-plane.managed"] = value, "true"
 		if code := call(r, "GET", "/api/v1/containers/{id}", token); code != http.StatusOK {
 			t.Errorf("%s: get = %d", key, code)
 		}

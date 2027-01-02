@@ -109,9 +109,6 @@ var handlers = map[string]handler{
 	methodDeleteImage: func(ctx context.Context, rt runtime.Runtime, r request) (any, error) {
 		return nil, rt.DeleteImage(ctx, r.ID, r.Force)
 	},
-	methodPruneImages: func(ctx context.Context, rt runtime.Runtime, r request) (any, error) {
-		return rt.PruneImages(ctx, r.Before)
-	},
 	methodListVolumes: func(ctx context.Context, rt runtime.Runtime, _ request) (any, error) {
 		return rt.ListVolumes(ctx)
 	},

@@ -102,17 +102,17 @@ func TestOnlyWhatTideflyLoadedIsRecorded(t *testing.T) {
 		t.Errorf("recorded = %v", got)
 	}
 
-	// A refresh of a recorded image keeps it on record.
+	// A refresh of a recorded image keeps it on record, and the one it replaced.
 	srv.arrives = "newer"
 	_ = rt.RefreshImage(ctx, "nginx")
-	if got := recorded(t, db); got["docker.io/library/nginx:latest"] != "newer" {
+	if got := recorded(t, db); got["docker.io/library/nginx:latest"] != "newer" || got["new"] != "new" {
 		t.Errorf("recorded = %v", got)
 	}
 
 	// Whether it was there cannot be told.
 	srv.lookupErr = errors.New("runtime unavailable")
 	_ = rt.PullImage(ctx, "redis")
-	if got := recorded(t, db); len(got) != 1 {
+	if got := recorded(t, db); len(got) != 2 {
 		t.Errorf("recorded = %v", got)
 	}
 }

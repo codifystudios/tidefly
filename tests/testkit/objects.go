@@ -84,12 +84,6 @@ func (r *Runtime) DeleteImage(_ context.Context, id string, _ bool) error {
 	return nil
 }
 
-func (r *Runtime) PruneImages(context.Context, time.Time) (int, error) {
-	unlock, err := r.lock("PruneImages")
-	defer unlock()
-	return 0, err
-}
-
 func (r *Runtime) ListVolumes(context.Context) ([]runtime.Volume, error) {
 	unlock, err := r.lock("ListVolumes")
 	defer unlock()
@@ -198,4 +192,19 @@ func (r *Runtime) JoinNetwork(_ context.Context, id string, l runtime.NetworkLin
 
 func (r *Runtime) DisconnectNetwork(_ context.Context, id, network string) error {
 	return r.connect("DisconnectNetwork", id, network, false)
+}
+
+// Foreign puts a container, a volume, a network and an image on the server that
+// somebody else made.
+func (r *Runtime) Foreign(name string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.containers[name] = &runtime.ContainerDetails{Container: runtime.Container{
+		ID: name, Name: name, Image: name + ":1", Status: runtime.StatusRunning, State: "running",
+		Labels: map[string]string{}, Created: time.Now(),
+	}, Networks: []string{name}}
+	r.containers[name].Ports = []runtime.Port{{HostPort: 4711, ContainerPort: 80, Protocol: "tcp"}}
+	r.volumes[name] = runtime.Volume{Name: name, Driver: "local", Labels: map[string]string{}}
+	r.networks[name] = runtime.Network{ID: name, Name: name, Driver: "bridge", Labels: map[string]string{}}
+	r.images[name+":1"] = image(name + ":1")
 }

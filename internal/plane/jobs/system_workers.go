@@ -247,11 +247,11 @@ func cleanupRuntime(ctx context.Context, db *gorm.DB, rt runtime.Runtime, p Runt
 		}
 	}
 	if p.DanglingImages {
-		n, err := rt.PruneImages(ctx, cutoff)
+		n, err := removeReplacedImages(ctx, db, rt, workerID, cutoff)
 		removed += n
 		if err != nil {
 			// Reported after the volumes are cleaned.
-			failed = errors.Join(failed, fmt.Errorf("cleanup: prune images: %w", err))
+			failed = errors.Join(failed, fmt.Errorf("cleanup: replaced images: %w", err))
 		}
 	}
 	if p.UnusedVolumes {
@@ -295,7 +295,7 @@ func (w *RuntimeHealthWorker) Work(ctx context.Context, _ *river.Job[RuntimeHeal
 		return fmt.Errorf("healthcheck: list containers: %w", err)
 	}
 	for _, c := range containers {
-		if c.Status == runtime.StatusDead {
+		if c.Status == runtime.StatusDead && runtime.Owned(c.Labels) {
 			name := c.Name
 			if c.WorkerName != "" {
 				name += " on " + c.WorkerName

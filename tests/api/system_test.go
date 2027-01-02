@@ -13,6 +13,7 @@ func TestSystemOverview(t *testing.T) {
 	p := testkit.Start(t)
 	if err := p.Runtime.CreateContainer(t.Context(), runtime.ContainerSpec{
 		Name: "web", Ports: []runtime.PortBinding{{HostPort: "8080", ContainerPort: 80, Protocol: "tcp"}},
+		Labels: map[string]string{runtime.LabelServiceID: "web"},
 	}); err != nil {
 		t.Fatal(err)
 	}

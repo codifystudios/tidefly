@@ -45,7 +45,7 @@ func (r *Runtime) call(ctx context.Context, method string, in request, out any) 
 	timeout := callTimeout
 	switch method {
 	case methodCreateContainer, methodPullImage, methodRefreshImage, methodBuildImage, methodBuildUpload,
-		methodDeleteImage, methodPruneImages:
+		methodDeleteImage:
 		timeout = slowTimeout
 	case methodStopContainer, methodRestartContainer:
 		// The worker answers only after the grace period.
@@ -230,11 +230,6 @@ func (r *Runtime) UpdateResources(
 func (r *Runtime) ListImages(ctx context.Context) (list []runtime.Image, err error) {
 	err = r.call(ctx, methodListImages, request{}, &list)
 	return list, err
-}
-
-func (r *Runtime) PruneImages(ctx context.Context, before time.Time) (removed int, err error) {
-	err = r.call(ctx, methodPruneImages, request{Before: before}, &removed)
-	return removed, err
 }
 
 func (r *Runtime) ImageID(ctx context.Context, ref string) (id string, err error) {

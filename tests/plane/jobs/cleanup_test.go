@@ -3,6 +3,7 @@ package jobs_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -19,7 +20,7 @@ import (
 // cleanupRuntime stands in for a plane or worker runtime during cleanup tests.
 type cleanupRuntime struct {
 	runtime.Runtime
-	pruned  int
+	listed  int
 	noPrune error
 	volumes []runtime.Volume
 	deleted []string
@@ -33,9 +34,17 @@ func (r *cleanupRuntime) ListContainers(context.Context, bool) ([]runtime.Contai
 	return nil, nil
 }
 
-func (r *cleanupRuntime) PruneImages(context.Context, time.Time) (int, error) {
-	r.pruned++
-	return 0, r.noPrune
+func (r *cleanupRuntime) ListImages(context.Context) ([]runtime.Image, error) {
+	r.listed++
+	return nil, r.noPrune
+}
+
+func (r *cleanupRuntime) DeleteImage(_ context.Context, id string, force bool) error {
+	if force {
+		return errors.New("forced")
+	}
+	r.deleted = append(r.deleted, id)
+	return nil
 }
 
 func (r *cleanupRuntime) ListVolumes(context.Context) ([]runtime.Volume, error) {
@@ -76,6 +85,15 @@ func workerNode(t *testing.T, db *gorm.DB, id string, status models.WorkerStatus
 	t.Cleanup(func() { db.Unscoped().Delete(w) })
 }
 
+// replaced records an untagged image that a newer one of Tidefly took over from.
+func replaced(t *testing.T, db *gorm.DB, workerID, id string) {
+	t.Helper()
+	create(t, db, &models.LoadedImage{
+		WorkerID: workerID, Ref: id, ImageID: id, UnusedSince: new(time.Now().Add(-48 * time.Hour)),
+	})
+	t.Cleanup(func() { db.Delete(&models.LoadedImage{}, "ref = ?", id) })
+}
+
 func TestRuntimeCleanupCoversPlaneAndWorkers(t *testing.T) {
 	db := open(t)
 	workerNode(t, db, "w-ok", models.WorkerStatusConnected)
@@ -85,14 +103,18 @@ func TestRuntimeCleanupCoversPlaneAndWorkers(t *testing.T) {
 	ok := &cleanupRuntime{}
 	failing := &cleanupRuntime{fail: true}
 	offline := &cleanupRuntime{}
+	for _, id := range []string{"", "w-ok", "w-off"} {
+		replaced(t, db, id, "old-"+id)
+	}
 	w := newCleanupWorker(t, db, map[string]runtime.Runtime{
 		"": plane, "w-ok": ok, "w-fail": failing, "w-off": offline,
 	})
 	if err := w.Work(context.Background(), cleanupJob()); err != nil {
 		t.Fatal(err)
 	}
-	if plane.pruned != 1 || ok.pruned != 1 || offline.pruned != 0 {
-		t.Errorf("pruned: plane %d, worker %d, offline %d", plane.pruned, ok.pruned, offline.pruned)
+	if !slices.Equal(plane.deleted, []string{"old-"}) || !slices.Equal(ok.deleted, []string{"old-w-ok"}) ||
+		len(offline.deleted) != 0 {
+		t.Errorf("deleted: plane %v, worker %v, offline %v", plane.deleted, ok.deleted, offline.deleted)
 	}
 	if w.Timeout(nil) <= time.Minute {
 		t.Errorf("timeout = %v, want longer than River's default minute", w.Timeout(nil))
@@ -147,6 +169,7 @@ func TestRuntimeCleanupKeepsVolumeOwnerOfOtherServer(t *testing.T) {
 
 func TestFailedPruneStillCleansVolumes(t *testing.T) {
 	db := open(t)
+	replaced(t, db, "", "old-failed")
 	name := uuid.NewString()
 	plane := &cleanupRuntime{noPrune: errors.New("prune failed"), volumes: []runtime.Volume{cleanupVolume(name)}}
 	w := newCleanupWorker(t, db, map[string]runtime.Runtime{"": plane})

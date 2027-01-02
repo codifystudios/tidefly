@@ -142,10 +142,10 @@ apply to web services, not to the others.
 ## Cleanup
 
 The cleanup job is off by default. `JOBS_CLEANUP_STOPPED_CONTAINERS` and
-`JOBS_CLEANUP_UNUSED_VOLUMES` only touch what Tidefly deployed;
-`JOBS_CLEANUP_DANGLING_IMAGES` applies to the whole host of the plane and of every connected worker: it removes every image without a tag that no
-container uses, whoever built it. A rebuilt service leaves such an image behind. The first run after
-an upgrade clears everything that has piled up. Images with a tag of their own stay.
+`JOBS_CLEANUP_UNUSED_VOLUMES` only touch what Tidefly deployed.
+`JOBS_CLEANUP_DANGLING_IMAGES` removes the images that lost their tag when Tidefly pulled or built a
+newer one, once they have been replaced for `JOBS_CLEANUP_OLDER_THAN` and no container uses them.
+Other untagged images on the host stay.
 
 `JOBS_CLEANUP_UNUSED_IMAGES` removes the tagged ones that Tidefly pulled or built itself, such as
 earlier versions and those of deleted services, once no service and no container on that server has

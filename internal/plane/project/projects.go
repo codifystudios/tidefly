@@ -197,7 +197,7 @@ func (h *Handler) listContainers(ctx context.Context, input *listContainersInput
 	name := h.nodes.Name(ctx, workerID)
 	result := make([]runtime.Container, 0)
 	for _, ct := range all {
-		if slices.Contains(ct.Networks, p.NetworkName) {
+		if runtime.Owned(ct.Labels) && slices.Contains(ct.Networks, p.NetworkName) {
 			ct.WorkerID, ct.WorkerName = workerID, name
 			result = append(result, ct)
 		}

@@ -29,7 +29,9 @@ func TestScopeOnAWorker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	labeled := func(p *models.Project) map[string]string { return map[string]string{"tidefly.project": p.ID} }
+	labeled := func(p *models.Project) map[string]string {
+		return map[string]string{"tidefly.project": p.ID, "tidefly-plane.managed": "true"}
+	}
 	for name, got := range map[string]bool{
 		"own project on its worker":       scope.On(worker).Container(labeled(here), nil),
 		"plane project on the plane":      scope.On("").Container(labeled(there), nil),

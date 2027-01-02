@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 )
 
@@ -109,14 +110,14 @@ func (s Scope) Network(name string) bool {
 	return s.Admin || s.networks[name]
 }
 
-// Container reports whether the user may reach a container. Tidefly's own
-// containers are for administrators only.
+// Container reports whether the user may reach a container. Only what Tidefly
+// deployed is in reach: not what else runs on the server, nor Tidefly itself.
 func (s Scope) Container(labels map[string]string, networks []string) bool {
+	if !runtime.Owned(labels) {
+		return false
+	}
 	if s.Admin {
 		return true
-	}
-	if IsInternal(labels) {
-		return false
 	}
 	for _, key := range projectLabels {
 		if id := labels[key]; id != "" {
