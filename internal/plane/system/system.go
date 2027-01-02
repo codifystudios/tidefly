@@ -56,6 +56,21 @@ func (h *Handler) info(ctx context.Context, _ *InfoInput) (*InfoOutput, error) {
 	if err != nil {
 		return nil, fmt.Errorf("system info: %w", err)
 	}
+	// The server counts every container on it, the dashboard only its own.
+	containers, err := h.runtime.ListContainers(ctx, true)
+	if err != nil {
+		return nil, fmt.Errorf("list containers: %w", err)
+	}
+	info.ContainerCount, info.RunningCount = 0, 0
+	for _, c := range containers {
+		if !runtime.Owned(c.Labels) {
+			continue
+		}
+		info.ContainerCount++
+		if c.Status == runtime.StatusRunning {
+			info.RunningCount++
+		}
+	}
 	out := &InfoOutput{}
 	out.Body.SystemInfo = info
 	out.Body.TideflyVersion = version.Version
@@ -107,9 +122,16 @@ func (h *Handler) usedPorts(ctx context.Context, _ *UsedPortsInput) (*UsedPortsO
 		}
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Port < entries[j].Port })
-	// Members need the taken ports, not who holds them.
-	if u := middleware.UserFromHumaCtx(ctx); u == nil || u.Role != string(models.RoleAdmin) {
-		for i := range entries {
+	// Members need the taken ports, not who holds them, and nobody learns
+	// that of a container Tidefly did not deploy.
+	u := middleware.UserFromHumaCtx(ctx)
+	admin := u != nil && u.Role == string(models.RoleAdmin)
+	owned := map[string]bool{}
+	for _, c := range allContainers {
+		owned[c.Name] = runtime.Owned(c.Labels)
+	}
+	for i := range entries {
+		if !admin || !owned[entries[i].ContainerName] {
 			entries[i].ContainerID, entries[i].ContainerName = "", ""
 		}
 	}

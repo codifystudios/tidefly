@@ -203,6 +203,7 @@ func (r *Runtime) Foreign(name string) {
 		ID: name, Name: name, Image: name + ":1", Status: runtime.StatusRunning, State: "running",
 		Labels: map[string]string{}, Created: time.Now(),
 	}, Networks: []string{name}}
+	r.containers[name].Ports = []runtime.Port{{HostPort: 4711, ContainerPort: 80, Protocol: "tcp"}}
 	r.volumes[name] = runtime.Volume{Name: name, Driver: "local", Labels: map[string]string{}}
 	r.networks[name] = runtime.Network{ID: name, Name: name, Driver: "bridge", Labels: map[string]string{}}
 	r.images[name+":1"] = image(name + ":1")

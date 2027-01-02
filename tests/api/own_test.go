@@ -23,7 +23,7 @@ spec:
 	svc := apply(t, p, shop, text)
 	p.Runtime.Foreign("theirs")
 
-	for _, path := range []string{"/containers", "/images", "/volumes", "/networks", "/dashboard/overview"} {
+	for _, path := range []string{"/containers", "/images", "/volumes", "/networks", "/dashboard/overview", "/system/ports", "/system/info"} {
 		if body := string(p.Client.Do(http.MethodGet, path, nil).Want(http.StatusOK).Body); strings.Contains(body, "theirs") {
 			t.Errorf("%s: %s", path, body)
 		}
