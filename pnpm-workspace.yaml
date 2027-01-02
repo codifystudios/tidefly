@@ -3,6 +3,7 @@ packages:
 
 overrides:
   postcss-selector-parser@<6.1.6: ^6.1.6
+  js-yaml@>=5.0.0 <5.4.1: ^5.4.1
   vite@*: "catalog:"
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
