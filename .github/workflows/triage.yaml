@@ -1,11 +1,13 @@
 name: Triage
 
+# Both triggers let a stranger start a run with a token that may write. That is
+# safe here because nothing is checked out or run: titles, texts and file names
+# reach the scripts as data, never as part of them.
 on:
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
-  # Forks get a token that may write only this way. Nothing of a pull request is
-  # checked out or run: its title, text and file names are all that is read.
-  pull_request_target:
+  # Forks get a token that may write only this way.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, edited, reopened, synchronize]
 
 permissions: {}
