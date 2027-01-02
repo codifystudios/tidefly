@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -53,7 +54,7 @@ var providers = map[string]provider{
 		repos: "/api/v1/repos/search", branches: []string{"kim", "shop"},
 	},
 	"bitbucket": {
-		host: "api.bitbucket.org", header: "Authorization", value: "Basic a2ltOnJpZ2h0",
+		host: "api.bitbucket.org", header: "Authorization", value: "Basic " + base64.StdEncoding.EncodeToString([]byte("kim:right")),
 		answers: map[string]string{
 			"/2.0/user": `{}`,
 			"/2.0/repositories/kim": `{"values":[{"uuid":"{7}","name":"The Shop","full_name":"kim/shop",
