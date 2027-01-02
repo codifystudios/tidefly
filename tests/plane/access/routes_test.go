@@ -237,7 +237,6 @@ func TestMembersAreNotAdministrators(t *testing.T) {
 	r, _, db := server(t, foreign())
 	token := member(t, db)
 	for _, route := range []string{
-		"GET /api/v1/events/stream",
 		"GET /api/v1/logs/app",
 		"GET /api/v1/logs/app/stream",
 		"GET /api/v1/logs/audit",
@@ -287,6 +286,7 @@ var memberRoutes = []string{
 	"GET /api/v1/containers",
 	"PATCH /api/v1/containers/{id}/resources", // rejected body
 	"GET /api/v1/dashboard/overview",
+	"GET /api/v1/events/stream", // filtered by access.Scope on every event
 	"GET /api/v1/git/integrations",
 	"POST /api/v1/git/integrations",
 	"PUT /api/v1/git/integrations/{id}/shares",

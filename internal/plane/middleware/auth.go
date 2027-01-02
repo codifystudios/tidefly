@@ -21,6 +21,10 @@ type SessionUser struct {
 type humaUserKey struct{}
 type humaCtxKey struct{}
 type humaIPKey struct{}
+
+// UserKey carries the authenticated user into a context outside Huma (e.g. SSE).
+var UserKey = humaUserKey{}
+
 type humaUserAgentKey struct{}
 
 // ── Huma middleware ───────────────────────────────────────────────────────────
@@ -72,6 +76,7 @@ func RequireAuthSSE(validate func(string) (*SessionUser, error)) func(http.Handl
 				return
 			}
 			ctx := context.WithValue(r.Context(), humaUserKey{}, user)
+			ctx = context.WithValue(ctx, UserKey, user)
 			ctx = context.WithValue(ctx, humaIPKey{}, realIP(
 				r.Header.Get("X-Real-IP"),
 				r.Header.Get("X-Forwarded-For"),
