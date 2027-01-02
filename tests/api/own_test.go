@@ -10,6 +10,25 @@ import (
 	"github.com/codifystudios/tidefly/tests/testkit"
 )
 
+// The same on a worker, also for its logs.
+func TestOnlyTideflyContainersOfAWorker(t *testing.T) {
+	p := testkit.Start(t)
+	w := p.Worker("edge")
+	w.Runtime.Foreign("theirs")
+
+	for _, path := range []string{"/containers", "/agent/workers/" + w.ID() + "/containers"} {
+		if body := string(p.Client.Do(http.MethodGet, path, nil).Want(http.StatusOK).Body); strings.Contains(body, "theirs") {
+			t.Errorf("%s: %s", path, body)
+		}
+	}
+	for _, path := range []string{
+		"/containers/theirs?worker=" + w.ID(),
+		"/agent/workers/" + w.ID() + "/containers/theirs/logs?follow=false",
+	} {
+		p.Client.Do(http.MethodGet, path, nil).Want(http.StatusNotFound)
+	}
+}
+
 // Only what Tidefly made is shown and can be acted on, whoever asks.
 func TestOnlyTideflyResourcesExist(t *testing.T) {
 	p := testkit.Start(t)

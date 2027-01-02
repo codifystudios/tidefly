@@ -96,14 +96,19 @@ func (h *Handler) delete(ctx context.Context, input *deleteInput) (*struct{}, er
 		return nil, fmt.Errorf("list containers: %w", err)
 	}
 	if slices.ContainsFunc(all, func(c runtime.Container) bool {
-		return !runtime.Owned(c.Labels) && tagged(img.Tags, c.Image)
+		return !runtime.Owned(c.Labels) && (tagged(img.Tags, c.Image) || access.SameImage(c.Image, img.ID))
 	}) {
 		return nil, huma.Error409Conflict("the image is used outside Tidefly")
 	}
 	if err := h.runtime.DeleteImage(ctx, input.ID, input.Force); err != nil {
 		return nil, fmt.Errorf("delete image: %w", err)
 	}
-	if err := h.access.ForgetImage(ctx, *img); err != nil {
+	// A tag takes only itself along, an ID every tag of the image.
+	gone := *img
+	if slices.Contains(img.Tags, input.ID) {
+		gone.Tags = []string{input.ID}
+	}
+	if err := h.access.ForgetImage(ctx, gone); err != nil {
 		return nil, err
 	}
 	h.bus.Publish(eventbus.Event{

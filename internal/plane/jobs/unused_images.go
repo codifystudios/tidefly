@@ -177,7 +177,7 @@ func removeReplacedImages(
 func inUse(err error) bool {
 	text := strings.ToLower(err.Error())
 	return strings.Contains(text, "in use") || strings.Contains(text, "being used") ||
-		strings.Contains(text, "dependent child") || strings.Contains(text, "409")
+		strings.Contains(text, "dependent child") || strings.Contains(text, "status 409")
 }
 
 func gone(err error) bool {

@@ -104,7 +104,7 @@ func (h *Handler) usedPorts(ctx context.Context, _ *UsedPortsInput) (*UsedPortsO
 		return nil, fmt.Errorf("inspect containers: %w", err)
 	}
 	var entries []UsedPortEntry
-	seen := make(map[int]bool)
+	seen, owned := map[int]bool{}, map[int]bool{}
 	for _, r := range results {
 		if r.details == nil {
 			continue
@@ -114,6 +114,7 @@ func (h *Handler) usedPorts(ctx context.Context, _ *UsedPortsInput) (*UsedPortsO
 				continue
 			}
 			seen[int(p.HostPort)] = true
+			owned[int(p.HostPort)] = runtime.Owned(r.details.Labels)
 			entries = append(entries, UsedPortEntry{
 				Port: int(p.HostPort), HostIP: p.HostIP,
 				ContainerID: r.details.ID, ContainerName: r.details.Name,
@@ -126,12 +127,8 @@ func (h *Handler) usedPorts(ctx context.Context, _ *UsedPortsInput) (*UsedPortsO
 	// that of a container Tidefly did not deploy.
 	u := middleware.UserFromHumaCtx(ctx)
 	admin := u != nil && u.Role == string(models.RoleAdmin)
-	owned := map[string]bool{}
-	for _, c := range allContainers {
-		owned[c.Name] = runtime.Owned(c.Labels)
-	}
 	for i := range entries {
-		if !admin || !owned[entries[i].ContainerName] {
+		if !admin || !owned[entries[i].Port] {
 			entries[i].ContainerID, entries[i].ContainerName = "", ""
 		}
 	}
