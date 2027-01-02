@@ -18,7 +18,7 @@ type AgentConfig struct {
 }
 
 type PlaneConfig struct {
-	Endpoint    string // plane gRPC endpoint, e.g. plane.example.com:7443
+	Endpoint    string // plane gRPC endpoint, e.g. dashboard.example.com:7443
 	Token       string // one-time registration token (tfy_reg_...)
 	CertFile    string // path to store issued client cert
 	KeyFile     string // path to store issued client key

@@ -1,43 +1,6 @@
 # Operations
 
-> There is no release yet. The commands below work from the first one on.
-
-## Install the plane
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install.sh | bash
-```
-
-This downloads `tidefly-installer` for Linux (amd64 or arm64). Then run it:
-
-```sh
-tidefly-installer
-```
-
-It asks for what it needs: the domain of the server, an email address for Let's Encrypt, the
-protection to set up and the first administrator. Point `dashboard.<domain>` at the server before;
-the dashboard is only served with HTTPS through Traefik. Fail2ban needs root.
-
-For a rootless Docker or Podman run the installer as the user of that runtime. Root has to allow
-two things once, and the installer names the command when one is missing:
-
-```sh
-echo net.ipv4.ip_unprivileged_port_start=80 | sudo tee /etc/sysctl.d/50-tidefly.conf
-sudo sysctl --system
-sudo loginctl enable-linger "$USER"
-```
-
-Without a terminal, give everything as flags (`tidefly-installer --help`). The installer changes
-nothing while one is missing:
-
-```sh
-TIDEFLY_ADMIN_PASSWORD=... tidefly-installer --runtime docker \
-  --domain example.com --acme-email ops@example.com \
-  --admin-email ada@example.com --admin-first-name Ada --admin-last-name Byron
-```
-
-Running it again keeps the secrets, the data and the settings. `tidefly-installer uninstall`
-removes everything, the database included. All settings are in
+[Installation](installation.md) says how to install the plane. All its settings are in
 [`plane.env.example`](../deploy/plane.env.example).
 
 ## Add a server
@@ -46,8 +9,10 @@ Create a registration token under **Servers** in the dashboard, then on the new 
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh |
-  sudo PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=plane.example.com:7443 sh
+  sudo PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=dashboard.example.com:7443 sh
 ```
+
+The host of `PLANE_ENDPOINT` is that of the dashboard, since the certificate of the plane names it.
 
 The agent runs on Linux (amd64, arm64, armv7) and needs outbound TCP to the plane on 7443 (gRPC)
 and 443 (registration, HTTPS). Its configuration is `/etc/tidefly-agent/.env`, see

@@ -71,7 +71,7 @@ func (c *Config) validate() error {
 	var errs []string
 
 	if c.Plane.Endpoint == "" {
-		errs = append(errs, "PLANE_ENDPOINT is required (e.g. plane.example.com:7443)")
+		errs = append(errs, "PLANE_ENDPOINT is required (e.g. dashboard.example.com:7443)")
 	}
 
 	// Token only required if no cert exists yet (first-time registration)
