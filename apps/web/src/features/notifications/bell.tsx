@@ -50,12 +50,17 @@ export function NotificationBell() {
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
 				render={
-					<Button variant="ghost" size="icon" className="relative" aria-label="Notifications" />
+					<Button
+						variant="ghost"
+						size="icon"
+						className="relative rounded-full"
+						aria-label="Notifications"
+					/>
 				}
 			>
 				<Bell />
 				{unread.length > 0 && (
-					<span className="absolute -top-1 -right-1 min-w-4 rounded-sm bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+					<span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
 						{unread.length > 99 ? "99+" : unread.length}
 					</span>
 				)}

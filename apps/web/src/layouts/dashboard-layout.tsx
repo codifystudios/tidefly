@@ -76,10 +76,12 @@ function UserMenu({ user, isAdmin }: Pick<Dashboard, "user" | "isAdmin">) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				render={<Button variant="ghost" size="icon" aria-label="Account menu" />}
+				render={
+					<Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu" />
+				}
 			>
-				<Avatar className="size-7 rounded-md after:rounded-md">
-					<AvatarFallback className="rounded-md text-xs">{initials}</AvatarFallback>
+				<Avatar className="size-7">
+					<AvatarFallback className="text-xs">{initials}</AvatarFallback>
 				</Avatar>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-56">

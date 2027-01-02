@@ -123,13 +123,6 @@ type GitIntegrationPayload struct {
 	Name string `json:"name"`
 }
 
-type NotificationCreatedPayload struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Message string `json:"message"`
-	Level   string `json:"level"`
-}
-
 type SystemMetricsPayload struct {
 	CPUPercent float64 `json:"cpu_percent"`
 	MemPercent float64 `json:"mem_percent"`
