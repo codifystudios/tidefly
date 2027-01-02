@@ -89,7 +89,7 @@ new server. [Add a server](operations.md#add-a-server) has the details.
 ## Back up
 
 The settings are in `.local/share/tidefly-plane/.env` in the home directory the installer ran with,
-with `sudo` that of root or yours, depending on the distribution. Keep a copy of that file without
+with `sudo` that of root or yours, depending on the distribution. Keep a copy of that file: without
 `APP_SECRET_KEY` and `TIDEFLY_ENCRYPTION_KEY`, stored credentials and secrets are lost. Back up the
 database together with it:
 
