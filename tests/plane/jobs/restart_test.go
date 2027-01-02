@@ -49,3 +49,29 @@ func TestServicesThatNeverRestartAreLeftDown(t *testing.T) {
 		}
 	}
 }
+
+// A reboot ends a web server cleanly; it must not count as finished.
+func TestServedServicesComeBackAfterACleanExit(t *testing.T) {
+	db := open(t)
+	for _, c := range []struct {
+		restart, expose string
+		down            bool
+	}{
+		{restart: "on-failure", down: true},
+		{restart: "on-failure", expose: `,"expose":{"domain":"web.example.org"}`},
+		{restart: "never", expose: `,"expose":{"domain":"web.example.org"}`, down: true},
+	} {
+		svc := models.Service{
+			ID: uuid.New(), Name: uuid.NewString(), Status: models.ServiceStatusRunning,
+			ManifestJSON: `{"spec":{"scaling":{"restart":"` + c.restart + `"}` + c.expose + `}}`,
+		}
+		create(t, db, &svc)
+		down, err := manifest.LeftDown(context.Background(), db, &svc, 0, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if down != c.down {
+			t.Errorf("%+v: down = %v", c, down)
+		}
+	}
+}

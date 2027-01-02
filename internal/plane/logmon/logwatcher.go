@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,13 +22,17 @@ import (
 
 // ── Patterns ──────────────────────────────────────────────────────────────────
 
+const levelWarn = "WARN"
+
 var levelPatterns = []struct {
 	level   string
 	pattern *regexp.Regexp
 }{
 	{"FATAL", regexp.MustCompile(`(?i)\b(fatal|panic)\b`)},
-	{"WARN", regexp.MustCompile(`(?i)\bwarn(ing)?\b`)},
-	{"WARN", regexp.MustCompile(`(?i)\bdeprecated\b`)},
+	// A line that calls itself an error is one, whatever else it mentions.
+	{"ERROR", regexp.MustCompile(`(?i)(^\W*|\[|\blevel"?[=:]\s*"?)(error|critical)\b`)},
+	{levelWarn, regexp.MustCompile(`(?i)\bwarn(ing)?\b`)},
+	{levelWarn, regexp.MustCompile(`(?i)\bdeprecated\b`)},
 	{"ERROR", regexp.MustCompile(`(?i)\b(error|err:|exception|fail(ed|ure)?|critical)\b`)},
 }
 
@@ -277,7 +282,7 @@ func (w *Watcher) processStream(ctx context.Context, c runtime.Container, reader
 	}
 	var activeBlock *blockState
 
-	emit := func(level, msg, detail string) {
+	emit := func(level, msg, detail string, notify bool) {
 		if len(msg) > w.cfg.MaxMessageLen {
 			msg = msg[:w.cfg.MaxMessageLen] + " …"
 		}
@@ -288,7 +293,7 @@ func (w *Watcher) processStream(ctx context.Context, c runtime.Container, reader
 
 		w.log.ContainerEvent(level, c.ID, name, msg, detail)
 
-		if w.notifSvc != nil {
+		if w.notifSvc != nil && notify {
 			severity := levelToSeverity(level)
 			fullMsg := msg
 			if detail != "" {
@@ -325,7 +330,7 @@ func (w *Watcher) processStream(ctx context.Context, c runtime.Container, reader
 			return
 		}
 		detail := strings.Join(activeBlock.lines, " | ")
-		emit(activeBlock.level, activeBlock.summary, detail)
+		emit(activeBlock.level, activeBlock.summary, detail, true)
 		activeBlock = nil
 	}
 
@@ -377,7 +382,7 @@ func (w *Watcher) processStream(ctx context.Context, c runtime.Container, reader
 			if bp.pattern.MatchString(cleaned) {
 				activeBlock = &blockState{
 					summary:  bp.summary,
-					level:    "WARN",
+					level:    levelWarn,
 					maxLines: bp.maxLines,
 				}
 				break
@@ -387,7 +392,8 @@ func (w *Watcher) processStream(ctx context.Context, c runtime.Container, reader
 			continue
 		}
 
-		emit(level, cleaned, "")
+		// Warnings are too common to ring the bell, unless they are a known problem.
+		emit(level, cleaned, "", level != levelWarn || isKnown(cleaned))
 	}
 }
 
@@ -416,11 +422,14 @@ func isNoise(cleaned string) bool {
 	return false
 }
 
+// isKnown reports whether the line names a problem the watcher recognizes.
+func isKnown(cleaned string) bool {
+	return slices.ContainsFunc(downgradePatternsToWarn, func(p *regexp.Regexp) bool { return p.MatchString(cleaned) })
+}
+
 func detectLevel(cleaned string) (level string, matched bool) {
-	for _, dp := range downgradePatternsToWarn {
-		if dp.MatchString(cleaned) {
-			return "WARN", true
-		}
+	if isKnown(cleaned) {
+		return levelWarn, true
 	}
 	for _, lp := range levelPatterns {
 		if lp.pattern.MatchString(cleaned) {

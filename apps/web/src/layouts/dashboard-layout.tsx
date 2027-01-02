@@ -1,55 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, Suspense, useEffect, useMemo } from "react";
-import { Link, Navigate, Outlet, useLocation } from "react-router";
+import { Suspense, useEffect, useMemo } from "react";
+import { Navigate, Outlet, useLocation } from "react-router";
 
 import { AppSidebar } from "@/components/app-sidebar.tsx";
 import { Loading } from "@/components/loading.tsx";
-import {
-	Breadcrumb,
-	BreadcrumbItem,
-	BreadcrumbLink,
-	BreadcrumbList,
-	BreadcrumbPage,
-	BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar.tsx";
 import { UserMenu } from "@/features/account/user-menu.tsx";
 import { NotificationBell } from "@/features/notifications/bell.tsx";
 import { UpdateDialog } from "@/features/update/update-dialog.tsx";
+import { Crumbs } from "@/layouts/crumbs.tsx";
 import { dashboardApi } from "@/lib/api/v1/dashboard/index.ts";
 import { isAdminPage } from "@/lib/features/auth/access.ts";
 import { live } from "@/lib/live.ts";
 import { DashboardContext, type Dashboard } from "@/providers/dashboard.ts";
-
-function Crumbs() {
-	const segments = useLocation().pathname.split("/").filter(Boolean);
-	return (
-		<Breadcrumb>
-			<BreadcrumbList>
-				{segments.map((segment, i) => {
-					const label = segment
-						.split("-")
-						.map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-						.join(" ");
-					const href = `/${segments.slice(0, i + 1).join("/")}`;
-					return (
-						<Fragment key={href}>
-							{i > 0 && <BreadcrumbSeparator />}
-							<BreadcrumbItem>
-								{i === segments.length - 1 ? (
-									<BreadcrumbPage>{label}</BreadcrumbPage>
-								) : (
-									<BreadcrumbLink render={<Link to={href} />}>{label}</BreadcrumbLink>
-								)}
-							</BreadcrumbItem>
-						</Fragment>
-					);
-				})}
-			</BreadcrumbList>
-		</Breadcrumb>
-	);
-}
 
 export default function DashboardLayout() {
 	const { pathname } = useLocation();
