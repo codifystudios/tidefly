@@ -14,7 +14,7 @@ One server runs the **plane**: the dashboard, the API, PostgreSQL and Traefik. F
 | Runtime | Docker or Podman, with compose. The installer can set either one up. |
 | Domain | Required. Installing without a domain is not possible. |
 | DNS | `dashboard.<domain>` points at the server. |
-| Ports | 80 and 443 (TCP, and UDP on 443) from the internet, 7443 (TCP) for agents. |
+| Ports | 80 and 443 (TCP, and UDP on 443), free on the server and reachable from the internet. 7443 (TCP) for agents. |
 
 Let's Encrypt has to reach port 443 of the server from the internet. At home this means forwarding
 the ports in the router.
@@ -41,8 +41,9 @@ The first command downloads `tidefly-installer` to `/usr/local/bin`. The second 
 
 Then open `https://dashboard.<domain>` and sign in. The first certificate can take a minute.
 
-To try it out without using up the limits of Let's Encrypt, add `--acme-staging`. Browsers warn about
-those certificates.
+To try out the plane without using up the limits of Let's Encrypt, add `--acme-staging`. Browsers warn
+about those certificates, and servers cannot be added with them. The setting stays on later runs until
+`sudo tidefly-installer --acme-staging=false` turns it off.
 
 ### Rootless Docker or Podman
 
@@ -54,16 +55,28 @@ sudo sysctl --system
 sudo loginctl enable-linger "$USER"
 ```
 
-Then run both commands without `sudo`, as that user. The installer is downloaded to `~/.local/bin`,
-and Fail2ban is left out.
+Then download the installer without `sudo`, as that user. It goes to `~/.local/bin`, and Fail2ban is
+left out. Podman is found by itself:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install.sh | bash
+tidefly-installer --runtime podman
+```
+
+For Docker the socket of your user has to be named, or the installer takes the rootful one:
+
+```sh
+tidefly-installer --runtime docker --socket "/run/user/$(id -u)/docker.sock"
+```
 
 ### Without questions
 
 Give everything as flags, see `tidefly-installer --help`. The installer changes nothing while one is
-missing.
+missing. Without a terminal it also stops if the runtime does not answer, unless `--install-runtime`
+allows it to set one up.
 
 ```sh
-TIDEFLY_ADMIN_PASSWORD=... tidefly-installer --runtime docker \
+sudo TIDEFLY_ADMIN_PASSWORD=... tidefly-installer --runtime docker \
   --domain example.com --acme-email ops@example.com \
   --admin-email ada@example.com --admin-first-name Ada --admin-last-name Byron
 ```
@@ -75,11 +88,13 @@ new server. [Add a server](operations.md#add-a-server) has the details.
 
 ## Back up
 
-The settings are in `.local/share/tidefly-plane/.env` in the home directory the installer ran with.
-Keep a copy of that file: without `APP_SECRET_KEY` and `TIDEFLY_ENCRYPTION_KEY`, stored credentials
-and secrets are lost. Back up the database together with it:
+The settings are in `.local/share/tidefly-plane/.env` in the home directory the installer ran with,
+with `sudo` that of root or yours, depending on the distribution. Keep a copy of that file without
+`APP_SECRET_KEY` and `TIDEFLY_ENCRYPTION_KEY`, stored credentials and secrets are lost. Back up the
+database together with it:
 
 ```sh
+sudo sh -c 'cat "$HOME/.local/share/tidefly-plane/.env"' > tidefly.env
 sudo docker exec tidefly_postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > tidefly.dump
 ```
 
