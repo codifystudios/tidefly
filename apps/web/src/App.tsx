@@ -23,6 +23,9 @@ const Project = lazy(() => import("@/pages/project.tsx"));
 const Git = lazy(() => import("@/pages/git.tsx"));
 const NewGit = lazy(() => import("@/pages/new-git.tsx"));
 const Webhooks = lazy(() => import("@/pages/webhooks.tsx"));
+const Images = lazy(() => import("@/pages/images.tsx"));
+const Volumes = lazy(() => import("@/pages/volumes.tsx"));
+const Networks = lazy(() => import("@/pages/networks.tsx"));
 
 export function App() {
 	// The plane pushes what changes, so nothing is asked for twice on its own.
@@ -70,6 +73,9 @@ export function App() {
 									<Route path="git" element={<Git />} />
 									<Route path="git/new" element={<NewGit />} />
 									<Route path="webhooks" element={<Webhooks />} />
+									<Route path="images" element={<Images />} />
+									<Route path="volumes" element={<Volumes />} />
+									<Route path="networks" element={<Networks />} />
 									<Route path="*" element={<Navigate to="/dashboard" replace />} />
 								</Route>
 							</Route>
