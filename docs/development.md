@@ -31,7 +31,7 @@ listens on <http://localhost:8181>. Set `API_DOCS_ENABLED=true` for the API refe
 | `backend:dev-agent` | agent from source |
 | `backend:test` | Go tests |
 | `backend:lint` | golangci-lint |
-| `backend:build` | all binaries into `bin/` |
+| `backend:build` | all binaries into `bin/`, the plane with the dashboard |
 | `backend:proto` | regenerate the protocol code |
 | `web:check`, `web:lint`, `web:build` | dashboard |
 

@@ -50,8 +50,12 @@ tasks:
       runInCI: false
 
   build:
+    deps:
+      - 'web:build'
     script: |
       mkdir -p bin
+      find internal/plane/webui/files -mindepth 1 ! -name .gitkeep -delete
+      cp -r apps/web/build/. internal/plane/webui/files/
       ver=$(git describe --tags --always --dirty 2>/dev/null || echo dev)
       pkg=github.com/codifystudios/tidefly/internal/plane/platform/version
       CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X $pkg.Version=$ver" -o bin/tidefly-plane ./cmd/tidefly-plane
@@ -86,12 +90,6 @@ tasks:
 
   docker-agent:
     command: 'docker build -f deploy/agent.Dockerfile -t ghcr.io/codifystudios/tidefly-agent:dev .'
-    options:
-      cache: false
-      runInCI: false
-
-  docker-web:
-    command: 'docker build -f apps/web/Dockerfile -t ghcr.io/codifystudios/tidefly-ui:dev .'
     options:
       cache: false
       runInCI: false

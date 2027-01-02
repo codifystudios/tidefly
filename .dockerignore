@@ -2,6 +2,8 @@
 .moon
 **/node_modules
 **/build
+internal/plane/webui/files/*
+!internal/plane/webui/files/.gitkeep
 bin
 dist
 tmp

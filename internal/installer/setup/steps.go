@@ -16,7 +16,6 @@ import (
 
 const (
 	imagePlane    = "ghcr.io/codifystudios/tidefly-plane:latest"
-	imageUI       = "ghcr.io/codifystudios/tidefly-ui:latest"
 	imageProxy    = "traefik:v3.7"
 	imageDatabase = "postgres:18-alpine"
 )
@@ -74,7 +73,7 @@ func hasData(ctx context.Context, c config) bool {
 }
 
 func (c config) pull(ctx context.Context) error {
-	for _, image := range []string{imagePlane, imageUI, imageProxy, imageDatabase} {
+	for _, image := range []string{imagePlane, imageProxy, imageDatabase} {
 		if err := c.exec(ctx, "pull", image); err != nil {
 			return err
 		}

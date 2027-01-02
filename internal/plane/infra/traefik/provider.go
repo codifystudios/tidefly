@@ -346,10 +346,10 @@ func (p *Provider) addDashboardRoutes(cfg *TraefikConfig) {
 		TLS:         p.tlsWith(certResolver),
 	}
 
-	// UI -> frontend
+	// The dashboard and everything else, webhooks and /health -> backend
 	cfg.HTTP.Routers["tidefly-ui"] = Router{
 		Rule:        fmt.Sprintf("Host(`%s`)", host),
-		Service:     "tidefly-ui-svc",
+		Service:     "tidefly-backend-svc",
 		EntryPoints: p.entryPoints(),
 		Middlewares: p.baseMiddlewares(),
 		TLS:         p.tlsWith(certResolver),
@@ -358,12 +358,6 @@ func (p *Provider) addDashboardRoutes(cfg *TraefikConfig) {
 	cfg.HTTP.Services["tidefly-backend-svc"] = Service{
 		LoadBalancer: LoadBalancer{
 			Servers: []Server{{URL: "http://tidefly_backend:8181"}},
-		},
-	}
-
-	cfg.HTTP.Services["tidefly-ui-svc"] = Service{
-		LoadBalancer: LoadBalancer{
-			Servers: []Server{{URL: "http://tidefly_ui:3000"}},
 		},
 	}
 }

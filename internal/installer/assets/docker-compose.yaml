@@ -132,27 +132,6 @@ services:
       retries: 5
       start_period: 30s
 
-  ui:
-    image: ghcr.io/codifystudios/tidefly-ui:latest
-    container_name: tidefly_ui
-    labels:
-      tidefly.internal: "true"
-    restart: unless-stopped
-    env_file:
-      - ./.env
-    networks:
-      - tidefly_internal
-      - tidefly_proxy
-    depends_on:
-      backend:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 15s
-
   postgres:
     image: postgres:18-alpine
     container_name: tidefly_postgres

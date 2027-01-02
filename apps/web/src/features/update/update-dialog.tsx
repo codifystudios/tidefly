@@ -18,7 +18,6 @@ import { useDashboard } from "@/providers/dashboard.ts";
 
 const names: Record<string, string> = {
 	plane: "Plane (Backend)",
-	ui: "Dashboard (UI)",
 	agent: "Agent",
 	traefik: "Traefik (Proxy)",
 };

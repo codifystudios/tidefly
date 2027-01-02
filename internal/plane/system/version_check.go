@@ -18,7 +18,6 @@ const (
 	versionRefreshInterval = 20 * time.Minute
 
 	componentPlane   = "plane"
-	componentUI      = "ui"
 	componentAgent   = "agent"
 	componentTraefik = "traefik"
 	versionUnknown   = "unknown"
@@ -126,9 +125,6 @@ func (h *Handler) fetchVersionInfo(ctx context.Context) (*versionInfo, error) {
 	}
 	components := []componentDef{
 		{name: componentPlane, repo: "tidefly", currentFn: currentVersion},
-		{name: componentUI, repo: "tidefly", currentFn: func() string {
-			return h.getContainerVersion(ctx, "tidefly_ui")
-		}},
 		{name: componentAgent, repo: "tidefly", currentFn: func() string {
 			return h.getContainerVersion(ctx, "tidefly_agent")
 		}},

@@ -343,7 +343,7 @@ A service name is made of letters, digits, `-` and `_`, up to 63 characters. It 
 container name and the DNS name, so it is unique across projects, first come, first served, ignoring
 case. Deploying never replaces a container of another service or one
 Tidefly did not create. Names starting with `tidefly_` are reserved, and for services that are exposed
-or outside a project also `backend`, `crowdsec`, `postgres`, `traefik` and `ui`.
+or outside a project also `backend`, `crowdsec`, `postgres` and `traefik`.
 Services created earlier with a dot in their name keep running. Rename them where you can, as such a
 name can pass for a host outside.
 

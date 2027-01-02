@@ -99,7 +99,7 @@ func uninstall(ctx context.Context, p *prompter) error {
 		}
 	}
 	// Without -f, so that an image somebody else uses stays.
-	for _, image := range []string{imagePlane, imageUI, imageProxy} {
+	for _, image := range []string{imagePlane, imageProxy} {
 		_ = cfg.command(ctx, "rmi", image).Run()
 	}
 

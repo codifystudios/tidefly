@@ -20,7 +20,7 @@ var ErrNameRefused = errors.New("name refused")
 
 // infraHosts are names by which Tidefly reaches its own containers over the
 // proxy network, on current or older installations.
-var infraHosts = []string{"backend", "crowdsec", "postgres", "traefik", "ui"}
+var infraHosts = []string{"backend", "crowdsec", "postgres", "traefik"}
 
 // CheckName refuses the name of a new service when it is taken or reserved. A
 // public service joins the proxy network.

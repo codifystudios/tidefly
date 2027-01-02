@@ -28,6 +28,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
 	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 	"github.com/codifystudios/tidefly/internal/plane/system"
+	"github.com/codifystudios/tidefly/internal/plane/webui"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 	"golang.org/x/sync/errgroup"
@@ -209,7 +210,7 @@ func (a *App) serveHTTP(ctx context.Context, r http.Handler) error {
 // Handler returns the routes of the application without serving them.
 func (a *App) Handler() http.Handler { return a.buildRouter() }
 
-func (a *App) buildRouter() chi.Router {
+func (a *App) buildRouter() http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware2.Recover(a.log))
@@ -258,5 +259,17 @@ func (a *App) buildRouter() chi.Router {
 
 	Register(humaAPI, r, a.jwtSvc, a.routes)
 
-	return r
+	// The dashboard stays outside the API's middleware: its files must not use
+	// up the rate limit, and they need a content security policy of their own.
+	ui := middleware2.Recover(a.log)(webui.Handler(webui.Files()))
+	// The API's routes stay walkable, which its tests rely on.
+	return handler{Handler: webui.Split(r, ui), apiRoutes: r}
+}
+
+// apiRoutes keeps the embedded field from hiding the method Routes.
+type apiRoutes interface{ chi.Routes }
+
+type handler struct {
+	http.Handler
+	apiRoutes
 }

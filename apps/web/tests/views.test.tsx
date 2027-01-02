@@ -104,9 +104,9 @@ describe("the users", () => {
 describe("the update notice", () => {
 	// A fake plane that refuses: nothing is ever updated.
 	it("shows a refusal instead of waiting for a restart", async () => {
-		const ui = { name: "ui", current: "1.0.0", latest: "1.1.0", update_available: true };
+		const plane = { name: "plane", current: "1.0.0", latest: "1.1.0", update_available: true };
 		serve({
-			...signedIn(admin, { version: { any_update_available: true, components: [ui] } }),
+			...signedIn(admin, { version: { any_update_available: true, components: [plane] } }),
 			"POST /api/v1/admin/system/update": Response.json({ detail: "not now" }, { status: 409 }),
 		});
 		open("/dashboard");
