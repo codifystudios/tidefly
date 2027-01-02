@@ -53,7 +53,10 @@ func (h *Handler) DownloadPostgresBackup(w http.ResponseWriter, r *http.Request)
 	cmd.Stderr = &stderr
 
 	if err := cmd.Run(); err != nil {
-		http.Error(w, fmt.Sprintf(`{"message":"pg_dump failed: %s"}`, stderr.String()), http.StatusInternalServerError)
+		// What pg_dump says has quotes and line breaks in it.
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		_ = json.NewEncoder(w).Encode(map[string]string{"message": "pg_dump failed: " + stderr.String()})
 		return
 	}
 
