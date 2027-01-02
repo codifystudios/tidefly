@@ -1,0 +1,86 @@
+name: Triage
+
+# Both triggers let a stranger start a run with a token that may write. That is
+# safe here because nothing is checked out or run: titles, texts and file names
+# reach the scripts as data, never as part of them.
+on:
+  issue_comment: # zizmor: ignore[dangerous-triggers]
+    types: [created]
+  # Forks get a token that may write only this way.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  claim:
+    name: Take an issue
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' && github.event.comment.user.type == 'User'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { comment, issue } = context.payload;
+            // "/assign" on a line of its own, or "Taking this" or "Taking #12" at the start.
+            const takes = /^\s*\/assign\s*$/m.test(comment.body) ||
+              new RegExp(`^\\s*(I(['’]m| am) )?taking (this|#${issue.number})\\b`, "i").test(comment.body);
+            // Whoever has it keeps it.
+            if (!takes || issue.assignees.length > 0) return;
+            await github.rest.issues.addAssignees({
+              ...context.repo, issue_number: issue.number, assignees: [comment.user.login],
+            });
+
+  pull-request:
+    name: Assign and label
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const assign = (number) => github.rest.issues.addAssignees({
+              ...context.repo, issue_number: number, assignees: [pr.user.login],
+            });
+
+            if (pr.user.type === "User") {
+              await assign(pr.number);
+              // GitHub leaves out an author who may not be assigned to an issue,
+              // which is one who never commented on it.
+              const named = (pr.body ?? "").matchAll(/\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?|part of)\s+#(\d+)/gi);
+              for (const number of new Set([...named].map((m) => Number(m[1])))) {
+                const { data: issue } = await github.rest.issues
+                  .get({ ...context.repo, issue_number: number })
+                  .catch(() => ({ data: null }));
+                if (issue && !issue.pull_request && issue.state === "open" && issue.assignees.length === 0) {
+                  await assign(number);
+                }
+              }
+            }
+
+            const areas = {
+              "area:web": ["apps/web/"],
+              "area:plane": ["internal/plane/", "cmd/tidefly-plane/"],
+              "area:agent": ["internal/agent/", "cmd/tidefly-agent/", "scripts/install-agent.sh"],
+              "area:installer": ["internal/installer/", "cmd/tidefly-installer/", "scripts/install.sh"],
+              "area:ci": [".github/"],
+            };
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...context.repo, pull_number: pr.number, per_page: 100,
+            });
+            const labels = Object.keys(areas).filter((label) =>
+              files.some((f) => areas[label].some((path) => f.filename.startsWith(path))));
+            if (labels.length > 0) {
+              await github.rest.issues.addLabels({ ...context.repo, issue_number: pr.number, labels });
+            }
