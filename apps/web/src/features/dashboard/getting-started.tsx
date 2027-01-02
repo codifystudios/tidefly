@@ -6,6 +6,7 @@ import { Hint } from "@/components/hint.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { agentApi } from "@/lib/api/v1/agent/index.ts";
+import { systemApi } from "@/lib/api/v1/system/index.ts";
 import { useDashboard } from "@/providers/dashboard.ts";
 
 type Step = { title: string; text: string; done: boolean; href: string; action: string };
@@ -15,6 +16,12 @@ function useSteps(): Step[] {
 	const workers = useQuery({
 		queryKey: ["workers"],
 		queryFn: agentApi.listWorkers,
+		enabled: isAdmin,
+	});
+	// The domain comes from the settings or from the configuration of the server.
+	const system = useQuery({
+		queryKey: ["system-info"],
+		queryFn: () => systemApi.info(),
 		enabled: isAdmin,
 	});
 	const deploy = {
@@ -37,7 +44,7 @@ function useSteps(): Step[] {
 		{
 			title: "Open it to the web",
 			text: "Point a wildcard DNS record at this server and enter the domain under Settings. Then open a service under Access; certificates come on their own.",
-			done: !!data.settings?.traefik_base_domain,
+			done: !!system.data?.base_domain,
 			href: "/dashboard/settings",
 			action: "Set the domain",
 		},
