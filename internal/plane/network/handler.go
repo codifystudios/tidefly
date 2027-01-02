@@ -72,22 +72,31 @@ func (h *Handler) list(ctx context.Context, _ *struct{}) (*listOutput, error) {
 	return &listOutput{Body: filtered}, nil
 }
 
-func (h *Handler) get(ctx context.Context, input *getInput) (*getOutput, error) {
-	n, err := h.runtime.GetNetwork(ctx, input.ID)
-	if err != nil {
-		return nil, huma.Error404NotFound("network not found")
-	}
+// find returns a network of Tidefly the user may reach.
+func (h *Handler) find(ctx context.Context, id string) (access.Scope, *runtime.Network, error) {
 	scope, err := h.access.Scope(ctx)
 	if err != nil {
-		return nil, err
+		return scope, nil, err
 	}
-	if !scope.Network(n.Name) {
-		return nil, huma.Error404NotFound("network not found")
+	n, err := h.runtime.GetNetwork(ctx, id)
+	if err != nil || !access.IsManaged(n.Labels) || n.Name == access.NetworkProxy || !scope.Network(n.Name) {
+		return scope, nil, huma.Error404NotFound("network not found")
+	}
+	return scope, n, nil
+}
+
+func (h *Handler) get(ctx context.Context, input *getInput) (*getOutput, error) {
+	_, n, err := h.find(ctx, input.ID)
+	if err != nil {
+		return nil, err
 	}
 	return &getOutput{Body: n}, nil
 }
 
 func (h *Handler) delete(ctx context.Context, input *deleteInput) (*struct{}, error) {
+	if _, _, err := h.find(ctx, input.ID); err != nil {
+		return nil, err
+	}
 	err := h.runtime.DeleteNetwork(ctx, input.ID)
 	h.log.Audit(ctx, logger.AuditEntry{Action: logger.AuditNetworkDelete, ResourceID: input.ID, Success: err == nil})
 	if err != nil {
@@ -102,16 +111,9 @@ func (h *Handler) delete(ctx context.Context, input *deleteInput) (*struct{}, er
 }
 
 func (h *Handler) containers(ctx context.Context, input *containersInput) (*containersOutput, error) {
-	network, err := h.runtime.GetNetwork(ctx, input.ID)
-	if err != nil {
-		return nil, huma.Error404NotFound("network not found")
-	}
-	scope, err := h.access.Scope(ctx)
+	scope, network, err := h.find(ctx, input.ID)
 	if err != nil {
 		return nil, err
-	}
-	if !scope.Network(network.Name) {
-		return nil, huma.Error404NotFound("network not found")
 	}
 	cs, err := h.runtime.ListContainers(ctx, true)
 	if err != nil {
@@ -120,7 +122,7 @@ func (h *Handler) containers(ctx context.Context, input *containersInput) (*cont
 	refs := make([]networkContainerRef, 0)
 	for _, ct := range cs {
 		details, err := h.runtime.GetContainer(ctx, ct.ID)
-		if err != nil {
+		if err != nil || !scope.Container(details.Labels, details.Networks) {
 			continue
 		}
 		for _, n := range details.Networks {

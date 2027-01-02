@@ -42,7 +42,7 @@ func (m mounted) ListVolumes(context.Context) ([]runtime.Volume, error) { return
 
 func container(projectID, volume string) *runtime.ContainerDetails {
 	d := &runtime.ContainerDetails{Mounts: []runtime.Mount{{Volume: volume, Source: "/var/lib/x/_data"}}}
-	d.Labels = map[string]string{"tidefly.project": projectID}
+	d.Labels = map[string]string{"tidefly.project": projectID, "tidefly-plane.managed": "true"}
 	return d
 }
 

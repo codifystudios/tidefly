@@ -9,6 +9,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 )
 
 // ── ListWorkerContainers ──────────────────────────────────────────────────────
@@ -41,6 +43,9 @@ func (h *Handler) listWorkerContainers(ctx context.Context, input *listWorkerCon
 	}
 	result := make([]containerInfo, 0, len(containers))
 	for _, c := range containers {
+		if !runtime.Owned(c.Labels) {
+			continue
+		}
 		result = append(result, containerInfo{
 			ID:      c.ID,
 			Name:    c.Name,

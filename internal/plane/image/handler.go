@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/codifystudios/tidefly/internal/plane/access"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/nodes"
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
+	"github.com/danielgtaylor/huma/v2"
 	"gorm.io/gorm"
 )
 
@@ -51,38 +51,60 @@ type containersOutput struct {
 	Body []imageContainerRef
 }
 
-// list returns the images; members get those their containers run.
+// list returns the images of Tidefly; members get those their containers run.
 func (h *Handler) list(ctx context.Context, _ *struct{}) (*listOutput, error) {
-	list, err := h.runtime.ListImages(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list images: %w", err)
-	}
 	scope, err := h.access.Scope(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if scope.Admin {
-		return &listOutput{Body: list}, nil
-	}
-	cs, err := h.runtime.ListContainers(ctx, true)
+	list, err := h.access.Images(ctx, h.runtime, scope)
 	if err != nil {
-		return nil, fmt.Errorf("list containers: %w", err)
+		return nil, err
 	}
-	var used []string
-	for _, c := range cs {
-		if scope.Container(c.Labels, c.Networks) {
-			used = append(used, c.Image)
-		}
-	}
-	list = slices.DeleteFunc(list, func(img runtime.Image) bool {
-		return !slices.ContainsFunc(used, func(ref string) bool { return tagged(img.Tags, ref) })
-	})
 	return &listOutput{Body: list}, nil
 }
 
+// find resolves an ID or tag to an image the user sees.
+func (h *Handler) find(ctx context.Context, ref string) (access.Scope, *runtime.Image, error) {
+	scope, err := h.access.Scope(ctx)
+	if err != nil {
+		return scope, nil, err
+	}
+	images, err := h.access.Images(ctx, h.runtime, scope)
+	if err != nil {
+		return scope, nil, err
+	}
+	for i, img := range images {
+		if slices.Contains(img.Tags, ref) || (len(ref) >= len(img.ID) && access.SameImage(img.ID, ref)) {
+			return scope, &images[i], nil
+		}
+	}
+	return scope, nil, nil
+}
+
 func (h *Handler) delete(ctx context.Context, input *deleteInput) (*struct{}, error) {
+	_, img, err := h.find(ctx, input.ID)
+	if err != nil {
+		return nil, err
+	}
+	if img == nil {
+		return nil, huma.Error404NotFound("image not found")
+	}
+	// A forced removal would take the containers of others with it.
+	all, err := h.runtime.ListAllContainers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list containers: %w", err)
+	}
+	if slices.ContainsFunc(all, func(c runtime.Container) bool {
+		return !runtime.Owned(c.Labels) && tagged(img.Tags, c.Image)
+	}) {
+		return nil, huma.Error409Conflict("the image is used outside Tidefly")
+	}
 	if err := h.runtime.DeleteImage(ctx, input.ID, input.Force); err != nil {
 		return nil, fmt.Errorf("delete image: %w", err)
+	}
+	if err := h.access.ForgetImage(ctx, *img); err != nil {
+		return nil, err
 	}
 	h.bus.Publish(eventbus.Event{
 		Type:    eventbus.EventImageDeleted,
@@ -93,41 +115,20 @@ func (h *Handler) delete(ctx context.Context, input *deleteInput) (*struct{}, er
 }
 
 func (h *Handler) containers(ctx context.Context, input *containersInput) (*containersOutput, error) {
-	scope, err := h.access.Scope(ctx)
+	scope, img, err := h.find(ctx, input.ID)
 	if err != nil {
 		return nil, err
 	}
-	images, err := h.runtime.ListImages(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list images: %w", err)
-	}
-	var matchedTags []string
-outer:
-	for _, img := range images {
-		if img.ID == input.ID || strings.HasPrefix(img.ID, input.ID) {
-			matchedTags = img.Tags
-			break
-		}
-		for _, tag := range img.Tags {
-			if tag == input.ID {
-				matchedTags = img.Tags
-				break outer
-			}
-		}
-	}
-	if len(matchedTags) == 0 {
-		return &containersOutput{Body: []imageContainerRef{}}, nil
+	refs := make([]imageContainerRef, 0)
+	if img == nil {
+		return &containersOutput{Body: refs}, nil
 	}
 	cs, err := h.runtime.ListContainers(ctx, true)
 	if err != nil {
 		return nil, fmt.Errorf("list containers: %w", err)
 	}
-	refs := make([]imageContainerRef, 0)
 	for _, ct := range cs {
-		if access.IsInternal(ct.Labels) || !scope.Container(ct.Labels, ct.Networks) {
-			continue
-		}
-		if tagged(matchedTags, ct.Image) {
+		if scope.Container(ct.Labels, ct.Networks) && tagged(img.Tags, ct.Image) {
 			refs = append(refs, imageContainerRef{ID: ct.ID, Name: ct.Name})
 		}
 	}

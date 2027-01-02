@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"time"
 
 	"github.com/distribution/reference"
 	"gorm.io/gorm"
@@ -77,9 +78,13 @@ func (t tracked) loading(ctx context.Context, ref string, load func() error) err
 	case before == "":
 		t.record(ctx, ref, after)
 	default:
-		t.saved(ref, t.db.WithContext(context.WithoutCancel(ctx)).Model(&models.LoadedImage{}).
+		update := t.db.WithContext(context.WithoutCancel(ctx)).Model(&models.LoadedImage{}).
 			Where("worker_id = ? AND ref = ? AND image_id = ?", t.workerID, ImageRef(ref), before).
-			Updates(map[string]any{"image_id": after, "unused_since": nil}).Error)
+			Updates(map[string]any{"image_id": after, "unused_since": nil})
+		t.saved(ref, update.Error)
+		if update.RowsAffected > 0 && before != after {
+			t.replaced(ctx, before)
+		}
 	}
 	return loadErr
 }
@@ -92,8 +97,21 @@ func (t tracked) built(ctx context.Context, tag string) {
 }
 
 func (t tracked) record(ctx context.Context, ref, id string) {
+	var before []string
+	t.saved(ref, t.db.WithContext(context.WithoutCancel(ctx)).Model(&models.LoadedImage{}).
+		Where("worker_id = ? AND ref = ?", t.workerID, ImageRef(ref)).Pluck("image_id", &before).Error)
+	if len(before) > 0 && before[0] != id {
+		t.replaced(ctx, before[0])
+	}
 	t.saved(ref, t.db.WithContext(context.WithoutCancel(ctx)).Clauses(clause.OnConflict{UpdateAll: true}).
 		Create(&models.LoadedImage{WorkerID: t.workerID, Ref: ImageRef(ref), ImageID: id}).Error)
+}
+
+// replaced records an image that lost its tag to a newer one. Its ID stands in
+// for the reference, and the cleanup may remove it.
+func (t tracked) replaced(ctx context.Context, id string) {
+	t.saved(id, t.db.WithContext(context.WithoutCancel(ctx)).Clauses(clause.OnConflict{DoNothing: true}).
+		Create(&models.LoadedImage{WorkerID: t.workerID, Ref: id, ImageID: id, UnusedSince: new(time.Now())}).Error)
 }
 
 // saved reports a record that was not written. The deploy goes on, the image

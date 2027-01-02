@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
+	"github.com/codifystudios/tidefly/internal/plane/access"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
@@ -21,7 +24,7 @@ func removeUnusedImages(
 	ctx context.Context, db *gorm.DB, rt runtime.Runtime, workerID string, cutoff time.Time,
 ) (int, error) {
 	var loaded []models.LoadedImage
-	if err := db.WithContext(ctx).Where("worker_id = ?", workerID).Find(&loaded).Error; err != nil {
+	if err := db.WithContext(ctx).Where("worker_id = ? AND ref <> image_id", workerID).Find(&loaded).Error; err != nil {
 		return 0, fmt.Errorf("list loaded images: %w", err)
 	}
 	if len(loaded) == 0 {
@@ -126,4 +129,58 @@ func usedImages(ctx context.Context, db *gorm.DB, rt runtime.Runtime, workerID s
 		used[id] = true
 	}
 	return used, nil
+}
+
+// removeReplacedImages removes the images that lost their tag to a newer pull
+// or build of Tidefly before cutoff. Other untagged images are not its to remove.
+func removeReplacedImages(
+	ctx context.Context, db *gorm.DB, rt runtime.Runtime, workerID string, cutoff time.Time,
+) (int, error) {
+	var replaced []models.LoadedImage
+	if err := db.WithContext(ctx).Where("worker_id = ? AND ref = image_id AND unused_since <= ?", workerID, cutoff).
+		Find(&replaced).Error; err != nil {
+		return 0, fmt.Errorf("list replaced images: %w", err)
+	}
+	if len(replaced) == 0 {
+		return 0, nil
+	}
+	tagged, err := rt.ListImages(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("list images: %w", err)
+	}
+	removed := 0
+	var failed []error
+	for _, image := range replaced {
+		// Someone gave it a name again, so it stays.
+		named := slices.ContainsFunc(tagged, func(i runtime.Image) bool { return access.SameImage(i.ID, image.ImageID) })
+		if !named {
+			switch err := rt.DeleteImage(ctx, image.ImageID, false); {
+			case err == nil:
+				removed++
+			case inUse(err):
+				continue
+			case !gone(err):
+				failed = append(failed, fmt.Errorf("image %q: %w", image.ImageID, err))
+				continue
+			}
+		}
+		// The key is spelled out: gorm leaves the empty worker of the plane out.
+		if err := db.WithContext(ctx).Where("worker_id = ? AND ref = ?", workerID, image.Ref).
+			Delete(&models.LoadedImage{}).Error; err != nil {
+			failed = append(failed, err)
+		}
+	}
+	return removed, errors.Join(failed...)
+}
+
+// The runtimes, and the workers that pass their errors on, only tell by text.
+func inUse(err error) bool {
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "in use") || strings.Contains(text, "being used") ||
+		strings.Contains(text, "dependent child") || strings.Contains(text, "409")
+}
+
+func gone(err error) bool {
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "no such image") || strings.Contains(text, "image not known")
 }

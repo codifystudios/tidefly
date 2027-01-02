@@ -377,13 +377,13 @@ func grpcToHTTP(grpcEndpoint string) string {
 }
 
 func (a *Agent) countContainers(ctx context.Context) int {
-	containers, err := a.rt.rt.ListContainers(ctx, true)
+	list, err := a.rt.rt.ListContainers(ctx, true)
 	if err != nil {
 		return 0
 	}
 	count := 0
-	for _, c := range containers {
-		if c.Labels["tidefly.internal"] != "true" && c.State == "running" {
+	for _, c := range list {
+		if containers.Owned(c.Labels) && c.State == "running" {
 			count++
 		}
 	}

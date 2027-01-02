@@ -93,7 +93,8 @@ func shown(event runtime.ContainerEvent) string {
 }
 
 func (s *Server) handleContainerEvent(ctx context.Context, event runtime.ContainerEvent) {
-	if event.Name == "" {
+	// What else runs on the server is none of Tidefly's business.
+	if event.Name == "" || !runtime.Owned(event.Labels) {
 		return
 	}
 	if e, ok := eventbus.RuntimeEvent(event); ok {

@@ -62,7 +62,6 @@ const (
 	methodListImages       = "ListImages"
 	methodDeleteImage      = "DeleteImage"
 	methodImageID          = "ImageID"
-	methodPruneImages      = "PruneImages"
 	methodListVolumes      = "ListVolumes"
 	methodCreateVolume     = "CreateVolume"
 	methodDeleteVolume     = "DeleteVolume"

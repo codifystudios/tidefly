@@ -197,7 +197,7 @@ func TestContainerHidesProjectSecrets(t *testing.T) {
 	p := testkit.Start(t)
 	if err := p.Runtime.CreateContainer(t.Context(), runtime.ContainerSpec{
 		Name: "vault", Env: []string{"TOKEN=hunter2", "MODE=live"},
-		Labels: map[string]string{manifest.LabelSecretEnv: "TOKEN"},
+		Labels: map[string]string{manifest.LabelSecretEnv: "TOKEN", runtime.LabelServiceID: "vault"},
 	}); err != nil {
 		t.Fatal(err)
 	}
