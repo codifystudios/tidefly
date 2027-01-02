@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/moby/moby/api/types/container"
@@ -77,6 +78,20 @@ func Finish() bool {
 		slog.Error("self update failed", "container", name, "image", image, "error", err)
 		return false
 	}
+	// Compose files name "latest", so a container made again from one is the
+	// new version and not the one before.
+	if err := tagLatest(ctx, cli, image); err != nil {
+		slog.Warn("self update: the new image is not tagged latest", "image", image, "error", err)
+	}
 	slog.Info("self update done", "container", name, "image", image)
 	return true
+}
+
+func tagLatest(ctx context.Context, cli *client.Client, image string) error {
+	repository := image
+	if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") {
+		repository = image[:i]
+	}
+	_, err := cli.ImageTag(ctx, client.ImageTagOptions{Source: image, Target: repository + ":latest"})
+	return err
 }

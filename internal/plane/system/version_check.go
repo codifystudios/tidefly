@@ -67,7 +67,8 @@ type githubRelease struct {
 }
 
 // fetchGitHubRelease returns the release a server on current is offered. The
-// "latest" release of GitHub would leave out every pre-release.
+// "latest" release of GitHub would leave out every pre-release. There may be
+// none to offer.
 func fetchGitHubRelease(ctx context.Context, repo, current string) (*githubRelease, error) {
 	url := fmt.Sprintf(githubAPIBase, repo)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -105,7 +106,7 @@ func fetchGitHubRelease(ctx context.Context, repo, current string) (*githubRelea
 			return &release, nil
 		}
 	}
-	return nil, fmt.Errorf("no release of %s to offer", repo)
+	return nil, nil
 }
 
 func cleanChangelog(body string) string {
@@ -156,7 +157,7 @@ func (h *Handler) fetchVersionInfo(ctx context.Context) (*versionInfo, error) {
 			current := def.currentFn()
 			comp := ComponentVersion{Name: def.name, Current: current, Latest: versionUnknown}
 			release, err := fetchGitHubRelease(ctx, def.repo, current)
-			if err == nil {
+			if err == nil && release != nil {
 				comp.Latest = release.TagName
 				comp.UpdateAvailable = isNewerVersion(release.TagName, current)
 				comp.Changelog = release.Body
