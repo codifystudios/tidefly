@@ -31,6 +31,7 @@ const Servers = lazy(() => import("@/pages/servers.tsx"));
 const WorkerLogs = lazy(() => import("@/pages/worker-logs.tsx"));
 const Users = lazy(() => import("@/pages/users.tsx"));
 const SettingsPage = lazy(() => import("@/pages/settings.tsx"));
+const Backups = lazy(() => import("@/pages/backups.tsx"));
 
 export function App() {
 	// The plane pushes what changes, so nothing is asked for twice on its own.
@@ -86,6 +87,7 @@ export function App() {
 									<Route path="servers/:id/logs" element={<WorkerLogs />} />
 									<Route path="users" element={<Users />} />
 									<Route path="settings" element={<SettingsPage />} />
+									<Route path="backups" element={<Backups />} />
 									<Route path="*" element={<Navigate to="/dashboard" replace />} />
 								</Route>
 							</Route>
