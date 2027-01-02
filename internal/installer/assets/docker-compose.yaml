@@ -34,6 +34,9 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+    # SELinux would keep the container away from the runtime socket.
+    security_opt:
+      - label=disable
     volumes:
       - traefik_data:/data
       - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
@@ -90,6 +93,9 @@ services:
     environment:
       COLLECTIONS: "crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/whitelist-good-actors"
       BOUNCER_KEY_traefik: ${CROWDSEC_API_KEY:-}
+    # SELinux would keep the container away from the runtime socket.
+    security_opt:
+      - label=disable
     volumes:
       - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
       - ./crowdsec-acquis.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
@@ -113,6 +119,9 @@ services:
       TIDEFLY_CONTAINER_NAME: tidefly_backend
       # The socket in the container, wherever it is on the host.
       RUNTIME_SOCKET: /var/run/docker.sock
+    # SELinux would keep the container away from the runtime socket.
+    security_opt:
+      - label=disable
     volumes:
       - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
       # The certificates Traefik got, for the gateways of databases.
