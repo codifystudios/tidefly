@@ -1,7 +1,9 @@
 package api_test
 
 import (
+	"context"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -15,7 +17,6 @@ import (
 var (
 	adminStreams = []string{
 		"GET /api/v1/agent/workers/{id}/containers/{containerID}/logs",
-		"GET /api/v1/events/stream",
 		"GET /api/v1/logs/app/stream",
 		"GET /api/v1/system/traefik-logs",
 		"POST /api/v1/backups/postgres/download",
@@ -25,6 +26,9 @@ var (
 		"GET /api/v1/containers/{id}/exec",
 		"GET /api/v1/containers/{id}/logs",
 		"GET /api/v1/containers/{id}/stats",
+		// Container events are filtered per member, so the stream starts for
+		// them but sends only events of their own projects.
+		"GET /api/v1/events/stream",
 	}
 	// These prove who calls in their own way, or serve the documentation.
 	ownProof = []string{
@@ -66,7 +70,8 @@ func TestRoutesBesideTheDocument(t *testing.T) {
 			t.Errorf("%s is listed and not routed", op)
 		}
 	}
-	// Both kinds answer before they start to stream.
+	// Both kinds answer before they start to stream. A member's container event
+	// stream starts with a ping; cancel it before reading the body.
 	for _, op := range slices.Concat(adminStreams, containerStreams) {
 		method, path, _ := strings.Cut(op, " ")
 		path = fill(path)
@@ -76,6 +81,20 @@ func TestRoutesBesideTheDocument(t *testing.T) {
 		want := http.StatusForbidden
 		if slices.Contains(containerStreams, op) {
 			want = http.StatusNotFound
+		}
+		if op == "GET /api/v1/events/stream" {
+			// A member's event stream stays open and sends only events of its
+			// own projects; cancel the request before reading its body.
+			ctx, cancel := context.WithCancel(t.Context())
+			cancel()
+			req := httptest.NewRequestWithContext(ctx, method, path, nil)
+			req.Header.Set("Authorization", "Bearer "+member.Token())
+			rec := httptest.NewRecorder()
+			p.Handler.ServeHTTP(rec, req)
+			if got := rec.Code; got != http.StatusOK {
+				t.Errorf("%s as a member: %d, want %d", op, got, http.StatusOK)
+			}
+			continue
 		}
 		if got := member.Do(method, path, nil).Status; got != want {
 			t.Errorf("%s as a member: %d, want %d", op, got, want)
