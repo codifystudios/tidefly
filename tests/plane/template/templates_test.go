@@ -37,6 +37,10 @@ func TestBuiltInTemplates(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// An image without the namespace draws nothing.
+			if !strings.Contains(s.Icon, `xmlns="http://www.w3.org/2000/svg"`) {
+				t.Error("the icon is no SVG")
+			}
 			if tmpl.Name == "" || tmpl.Description == "" || tmpl.DefaultVersion == "" {
 				t.Error("name, description and default_version are required")
 			}
@@ -105,7 +109,7 @@ func TestExpose(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	closed, err := template.Load(fstest.MapFS{"tools/app.yaml": {Data: []byte(minimal)}})
+	closed, err := template.Load(fstest.MapFS{"tools/app.yaml": {Data: []byte(minimal)}, "tools/app.svg": svg})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,6 +125,8 @@ func TestExpose(t *testing.T) {
 	}
 }
 
+var svg = &fstest.MapFile{Data: []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)}
+
 const minimal = `slug: app
 name: App
 fields: []
@@ -130,7 +136,7 @@ manifest:
 `
 
 func TestValuesCannotChangeTheStructure(t *testing.T) {
-	loader, err := template.Load(fstest.MapFS{"tools/app.yaml": {Data: []byte(minimal)}})
+	loader, err := template.Load(fstest.MapFS{"tools/app.yaml": {Data: []byte(minimal)}, "tools/app.svg": svg})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,13 +162,15 @@ func TestValuesCannotChangeTheStructure(t *testing.T) {
 }
 
 func TestLoadRefuses(t *testing.T) {
+	file := func(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(text)} }
 	for name, files := range map[string]fstest.MapFS{
-		"an unknown field": {"a/app.yaml": {Data: []byte(minimal + "extra: 1\n")}},
-		"another slug":     {"a/other.yaml": {Data: []byte(minimal)}},
+		"an unknown field": {"a/app.yaml": file(minimal + "extra: 1\n"), "a/app.svg": svg},
+		"another slug":     {"a/other.yaml": file(minimal), "a/other.svg": svg},
 		"a slug twice": {
-			"a/app.yaml": {Data: []byte(minimal)},
-			"b/app.yaml": {Data: []byte(minimal)},
+			"a/app.yaml": file(minimal), "a/app.svg": svg,
+			"b/app.yaml": file(minimal), "b/app.svg": svg,
 		},
+		"a template without an icon": {"a/app.yaml": file(minimal)},
 	} {
 		if _, err := template.Load(files); err == nil {
 			t.Errorf("%s is accepted", name)

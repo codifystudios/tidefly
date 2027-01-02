@@ -1,6 +1,5 @@
 slug: redis
 name: Redis
-icon: redis
 description: An in-memory data structure store used as a database, cache, and message broker.
 tags: [cache, database, in-memory, message-broker, self-hosted]
 versions: ["8.0", "7.4", "7.2", "7.0"]

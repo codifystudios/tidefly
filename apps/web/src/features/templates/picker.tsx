@@ -74,7 +74,7 @@ export function Picker({ summaries, disabled, onSelect }: Props) {
 										onClick={() => onSelect(t.slug)}
 										className="flex items-start gap-3 rounded-md border bg-card p-4 text-left text-xs/relaxed hover:border-primary/60 disabled:opacity-50"
 									>
-										<TemplateIcon name={t.icon} />
+										<TemplateIcon svg={t.icon} />
 										<span className="min-w-0 space-y-1">
 											<span className="block text-sm font-medium">{t.name}</span>
 											<span className="block text-muted-foreground">{t.description}</span>

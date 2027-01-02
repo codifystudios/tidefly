@@ -7,7 +7,7 @@ type Template struct {
 	Slug           string          `json:"slug" yaml:"slug"`
 	Name           string          `json:"name" yaml:"name"`
 	Category       string          `json:"category" yaml:"-"`
-	Icon           string          `json:"icon" yaml:"icon"`
+	Icon           string          `json:"icon" yaml:"-"`
 	Description    string          `json:"description" yaml:"description"`
 	Tags           []string        `json:"tags,omitempty" yaml:"tags,omitempty"`
 	Versions       []string        `json:"versions" yaml:"versions"`

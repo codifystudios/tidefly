@@ -1,6 +1,5 @@
 slug: mongodb
 name: MongoDB
-icon: mongodb
 description: A document-oriented NoSQL database for modern applications.
 tags: [database, nosql, document, self-hosted]
 versions: ["8.0", "8.2"]

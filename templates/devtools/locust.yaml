@@ -1,6 +1,5 @@
 slug: locust
 name: Locust
-icon: locust
 description: Open-source load testing tool with a web UI. Define user behavior in Python and simulate millions of users.
 tags: [devtools, testing, load-testing, self-hosted]
 versions: ["2.32", "2.31", latest]

@@ -1,28 +1,9 @@
-import {
-	SiLocust,
-	SiMariadb,
-	SiMongodb,
-	SiMysql,
-	SiPostgresql,
-	SiRedis,
-} from "@icons-pack/react-simple-icons";
-import { Box } from "lucide-react";
-
-// Keyed by the icon a template names.
-const icons: Record<string, typeof SiRedis | typeof Box> = {
-	locust: SiLocust,
-	mariadb: SiMariadb,
-	mongodb: SiMongodb,
-	mysql: SiMysql,
-	postgres: SiPostgresql,
-	redis: SiRedis,
-};
-
-export function TemplateIcon({ name }: { name: string }) {
-	const Icon = icons[name] ?? Box;
+// The icon is used as a mask, so it takes the colour of the text in both themes.
+export function TemplateIcon({ svg }: { svg: string }) {
+	const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / contain no-repeat`;
 	return (
 		<span className="flex size-10 shrink-0 items-center justify-center rounded-md border bg-muted">
-			<Icon className="size-5" aria-hidden />
+			<span className="size-5 bg-current" style={{ mask }} aria-hidden />
 		</span>
 	);
 }

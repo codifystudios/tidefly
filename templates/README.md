@@ -1,14 +1,16 @@
 # Service templates
 
 Templates are what the deploy wizard offers. Each is one YAML file,
-`<category>/<slug>.yaml`, built into the plane: a new or changed template
-arrives with the next release.
+`<category>/<slug>.yaml`, and its icon `<category>/<slug>.svg`, both built into
+the plane: a new or changed template arrives with the next release.
+
+The dashboard draws the icon in the colour of its text, so only the shape
+counts: use one colour and no background. The file needs the `xmlns` of SVG.
 
 ```yaml
 slug: my-app # the file name without .yaml
 name: My App
 description: Shown in the deploy wizard. Keep it short.
-icon: my-app
 tags: [database, self-hosted]
 versions: ["2.1", "2.0"] # quoted, so that 2.0 stays 2.0
 default_version: "2.1"
