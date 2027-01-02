@@ -74,3 +74,29 @@ describe("the system tab", () => {
 		live.disconnect();
 	});
 });
+
+describe("the users", () => {
+	it("are searched by name and address", async () => {
+		const person = (id: string, name: string, email: string) => ({
+			id,
+			name,
+			email,
+			role: "member",
+			created_at: "2026-01-01T00:00:00Z",
+		});
+		serve({
+			...signedIn(),
+			"GET /api/v1/admin/users": {
+				users: [person("1", "Grace", "grace@navy.test"), person("2", "Ada", "ada@engine.test")],
+			},
+		});
+		open("/dashboard/users");
+		await screen.findByText("Grace");
+		const search = screen.getByPlaceholderText("Search users…");
+		fireEvent.change(search, { target: { value: "engine" } });
+		expect(screen.queryByText("Grace")).toBeNull();
+		fireEvent.change(search, { target: { value: "gra" } });
+		expect(screen.getByText("Grace")).toBeDefined();
+		expect(screen.queryByText("Ada")).toBeNull();
+	});
+});
