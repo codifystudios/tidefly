@@ -80,40 +80,6 @@ func (s *Service) Upsert(
 	return nil
 }
 
-func (s *Service) Publish(ctx context.Context, severity models.NotificationSeverity, title, message string) error {
-	fp := Fingerprint("system", string(severity), title+"|"+message)
-	now := time.Now()
-	n := models.Notification{
-		ID:              ulid.Make().String(),
-		ContainerID:     "",
-		ContainerName:   "system",
-		Severity:        severity,
-		Message:         truncate(title+": "+message, 1024),
-		Fingerprint:     fp,
-		OccurrenceCount: 1,
-		CreatedAt:       now,
-		UpdatedAt:       now,
-	}
-	result := s.db.WithContext(ctx).
-		Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "fingerprint"}},
-			DoUpdates: clause.Assignments(map[string]interface{}{
-				"occurrence_count": gorm.Expr("notifications.occurrence_count + 1"),
-				"acknowledged_at":  nil,
-				"updated_at":       now,
-			}),
-		}).
-		Create(&n)
-	if result.Error != nil {
-		return fmt.Errorf("notifications.Publish: %w", result.Error)
-	}
-	var final models.Notification
-	if err := s.db.WithContext(ctx).Where("fingerprint = ?", fp).First(&final).Error; err == nil {
-		s.publish(&final)
-	}
-	return nil
-}
-
 func (s *Service) List(ctx context.Context) ([]models.Notification, error) {
 	var ns []models.Notification
 	err := s.db.WithContext(ctx).

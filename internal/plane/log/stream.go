@@ -25,6 +25,8 @@ func (h *Handler) streamAppLogs(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	lastID := h.store.latestAppLogID()
+	// The client learns that the stream is open, not only once a line comes.
+	flusher.Flush()
 	heartbeat := time.NewTicker(15 * time.Second)
 	poll := time.NewTicker(2 * time.Second)
 	defer heartbeat.Stop()

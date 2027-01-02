@@ -80,25 +80,6 @@ func (s *Service) RevokeWorkerCert(workerID string, revokedBy string) error {
 		).Error
 }
 
-func (s *Service) GetWorkerCertPEM(workerID string) (certPEM, keyPEM string, err error) {
-	var issued models.IssuedCertificate
-	if err := s.db.Where(
-		"owner_type = ? AND owner_id = ? AND revoked = false AND renewed_to_id IS NULL",
-		"worker", workerID,
-	).Order("created_at DESC").First(&issued).Error; err != nil {
-		return "", "", fmt.Errorf("ca: find worker cert: %w", err)
-	}
-	certPEM, err = crypto.DecryptString(s.encryptionKey, issued.CertPEM)
-	if err != nil {
-		return "", "", fmt.Errorf("ca: decrypt cert: %w", err)
-	}
-	keyPEM, err = crypto.DecryptString(s.encryptionKey, issued.KeyPEM)
-	if err != nil {
-		return "", "", fmt.Errorf("ca: decrypt key: %w", err)
-	}
-	return certPEM, keyPEM, nil
-}
-
 func (s *Service) GetCACertPEM() (string, error) {
 	var ca models.CertificateAuthority
 	if err := s.db.First(&ca).Error; err != nil {

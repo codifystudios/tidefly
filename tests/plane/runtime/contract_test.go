@@ -191,7 +191,6 @@ func TestContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkPortTaken(ctx, t, rt)
-
 	seen := collect(ctx, rt)
 
 	spec := runtime.ContainerSpec{
@@ -243,6 +242,7 @@ func checkRunning(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 		return err == nil && d.Health == "healthy"
 	})
 	checkDetails(ctx, t, rt, d)
+	checkLists(ctx, t, rt)
 	checkUse(ctx, t, rt)
 	checkCommands(ctx, t, rt)
 	checkHangup(ctx, t, rt)
@@ -417,22 +417,6 @@ func checkExec(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 		t.Errorf("exec did not end: %s", ws.output())
 	}
 	close(ws.in)
-}
-
-func checkUpdate(ctx context.Context, t *testing.T, rt runtime.Runtime) {
-	t.Helper()
-	if !limited() {
-		return
-	}
-	if _, err := rt.UpdateResources(ctx, service, runtime.ResourceConfig{
-		CPUCores: 0.25, MemoryMB: 128, RestartPolicy: "always",
-	}); err != nil {
-		t.Errorf("update: %v", err)
-	}
-	limits, err := rt.GetResources(ctx, service)
-	if err != nil || limits.MemoryMB != 128 || limits.CPUCores != 0.25 || limits.RestartPolicy != "always" {
-		t.Errorf("limits after update: %+v, %v", limits, err)
-	}
 }
 
 func checkNetworks(ctx context.Context, t *testing.T, rt runtime.Runtime) {
