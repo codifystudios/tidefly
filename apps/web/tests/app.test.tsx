@@ -1,39 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
 
-import { App } from "@/App.tsx";
-
-import { serve } from "./setup.ts";
-
-vi.mock("reconnecting-websocket", () => ({
-	default: class {
-		addEventListener() {}
-		close() {}
-		send() {}
-	},
-}));
-
-const admin = { id: "u1", email: "a@example.com", name: "Ada", role: "admin", project_ids: [] };
-
-const overview = (user: object, containers: object[] = []) => ({
-	user,
-	containers,
-	images: [],
-	volumes: [],
-	networks: [],
-	notifications: [],
-	projects: [],
-});
-
-const signedIn = (user: object = admin, containers: object[] = []) => ({
-	"POST /api/v1/auth/refresh": { access_token: "t" },
-	"GET /api/v1/dashboard/overview": overview(user, containers),
-});
-
-function open(path: string) {
-	window.history.pushState({}, "", path);
-	render(<App />);
-}
+import { admin, open, serve, signedIn } from "./setup.ts";
 
 const type = (label: string, value: string) =>
 	fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -87,7 +55,7 @@ describe("the list of containers", () => {
 
 	it("is searched and starts a container on its worker", async () => {
 		const sent = serve({
-			...signedIn(admin, containers),
+			...signedIn(admin, { containers }),
 			"POST /api/v1/containers/b/start": new Response(null, { status: 204 }),
 		});
 		open("/dashboard/containers");
@@ -101,7 +69,7 @@ describe("the list of containers", () => {
 	});
 
 	it("asks before it deletes", async () => {
-		serve(signedIn(admin, containers));
+		serve(signedIn(admin, { containers }));
 		open("/dashboard/containers");
 		fireEvent.click(await screen.findByRole("button", { name: "Delete web" }));
 		const dialog = await screen.findByRole("alertdialog");
