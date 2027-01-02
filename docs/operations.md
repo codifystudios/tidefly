@@ -1,7 +1,5 @@
 # Operations
 
-> There is no release yet. The commands below work from the first one on.
-
 ## Install the plane
 
 ```sh

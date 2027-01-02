@@ -22,7 +22,7 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-> **Status:** alpha, no release yet. Interfaces and the database schema still change. Do not use it
+> **Status:** alpha. Interfaces and the database schema still change. Do not use it
 > in production.
 
 A control plane with a web dashboard, and an agent on every further server. Git repositories,
