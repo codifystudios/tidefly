@@ -15,7 +15,6 @@ coverage/
 users.acl
 
 node_modules/
-.svelte-kit/
 build/
 .pnpm-store/
 .moon/cache/

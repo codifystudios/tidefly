@@ -1,7 +1,6 @@
 .git
 .moon
 **/node_modules
-**/.svelte-kit
 **/build
 bin
 dist
