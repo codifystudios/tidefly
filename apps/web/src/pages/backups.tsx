@@ -9,7 +9,7 @@ export default function Backups() {
 	const config = useQuery({ queryKey: ["backups-config"], queryFn: () => backupApi.getConfig() });
 
 	return (
-		<div className="max-w-2xl space-y-4">
+		<div className="mx-auto w-full max-w-2xl space-y-4">
 			<h1 className="text-lg font-semibold">Backups</h1>
 			{config.data ? (
 				<S3Settings config={config.data} />

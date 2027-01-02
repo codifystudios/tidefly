@@ -10,7 +10,7 @@ export default function SettingsPage() {
 	const loading = <p className="text-muted-foreground">{error?.message ?? "Loading…"}</p>;
 
 	return (
-		<div className="max-w-2xl space-y-4">
+		<div className="mx-auto w-full max-w-2xl space-y-4">
 			<h1 className="text-lg font-semibold">Settings</h1>
 			<Tabs defaultValue="general">
 				<TabsList>
