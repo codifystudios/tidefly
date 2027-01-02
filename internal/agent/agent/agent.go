@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/codifystudios/tidefly/internal/agent/config"
+	"github.com/codifystudios/tidefly/internal/agent/update"
 	containers "github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -27,6 +28,7 @@ import (
 )
 
 type Agent struct {
+	update  update.Updater
 	cfg     *config.Config
 	version string
 	id      string
@@ -38,7 +40,9 @@ func New(cfg *config.Config, version string) (*Agent, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newAgent(cfg, version, rt), nil
+	a := newAgent(cfg, version, rt)
+	a.update = update.Replace(cfg, rt.rt.RefreshImage)
+	return a, nil
 }
 
 // NewWith returns an agent for a runtime that is there already.
@@ -46,12 +50,15 @@ func NewWith(cfg *config.Config, version string, rt containers.Runtime) *Agent {
 	return newAgent(cfg, version, &RuntimeClient{rt: rt})
 }
 
+// SetUpdater sets how the agent replaces itself.
+func (a *Agent) SetUpdater(u update.Updater) { a.update = u }
+
 func newAgent(cfg *config.Config, version string, rt *RuntimeClient) *Agent {
 	id := cfg.Agent.ID
 	if id == "" {
 		id = uuid.New().String()
 	}
-	return &Agent{cfg: cfg, version: version, id: id, rt: rt}
+	return &Agent{cfg: cfg, version: version, id: id, rt: rt, update: update.Unavailable}
 }
 
 func (a *Agent) Run(ctx context.Context) error {
@@ -79,6 +86,8 @@ func (a *Agent) Run(ctx context.Context) error {
 		return fmt.Errorf("agent has no certs and no PLANE_TOKEN was provided — set PLANE_TOKEN to register")
 	}
 
+	// A marker of the agent before this one says nothing about it.
+	update.Forget(a.cfg)
 	go a.startRenewalLoop(ctx)
 	go a.serveWorkerLink(ctx)
 
@@ -269,7 +278,10 @@ func (a *Agent) connect(ctx context.Context) error {
 	calls, cancel := context.WithCancel(ctx)
 	defer cancel()
 	handler := NewCommandHandler(stream, a.rt)
+	handler.accepted = func() { update.Note(a.cfg, a.version) }
+	handler.update = a.update
 	defer handler.Close()
+	defer update.Forget(a.cfg)
 	for {
 		msg, err := stream.Recv()
 		if err != nil {

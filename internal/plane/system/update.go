@@ -110,7 +110,9 @@ func (h *Handler) pullAndRestartAll(ctx context.Context, components []ComponentV
 	}
 	// Replacing the plane ends this process.
 	h.publishProgress("restarting", "replacing "+name)
-	if err := selfupdate.HandOver(ctx, cli, name, image); err != nil {
+	if err := selfupdate.HandOver(ctx, cli, name, image, selfupdate.Helper{
+		Binary: "/app/tidefly-plane", Socket: "/var/run/docker.sock",
+	}); err != nil {
 		return fmt.Errorf("update %s: %w", name, err)
 	}
 	h.publishProgress("restarting", "the plane restarts in a moment")

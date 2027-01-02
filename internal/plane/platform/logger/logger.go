@@ -41,6 +41,8 @@ const (
 	AuditRegister       AuditAction = "auth.register"
 	AuditPasswordChange AuditAction = "auth.password_change"
 
+	AuditWorkerUpdate AuditAction = "worker.update"
+
 	AuditAdminUserCreate         AuditAction = "admin.user.create"
 	AuditAdminUserUpdate         AuditAction = "admin.user.update"
 	AuditAdminUserDelete         AuditAction = "admin.user.delete"

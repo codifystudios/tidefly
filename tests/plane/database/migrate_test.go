@@ -129,6 +129,7 @@ func TestEarlierDatabasesUpgrade(t *testing.T) {
 		`DROP TABLE database_ports`,
 		`ALTER TABLE services DROP COLUMN secret_versions`,
 		`ALTER TABLE services DROP COLUMN placed`,
+		`ALTER TABLE worker_nodes DROP COLUMN update_target, DROP COLUMN update_started_at, DROP COLUMN update_error`,
 		`ALTER TABLE projects DROP COLUMN worker_id`,
 		`INSERT INTO projects (id, name, network_name) VALUES ('p1', 'p1', 'p1'), ('p4', 'p4', 'p4'), ('p5', 'p5', 'p5')`,
 		`INSERT INTO worker_registration_tokens (token, expires_at, created_by_user_id)

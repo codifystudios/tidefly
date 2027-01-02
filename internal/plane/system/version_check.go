@@ -19,7 +19,6 @@ const (
 	versionRefreshInterval = 20 * time.Minute
 
 	componentPlane   = "plane"
-	componentAgent   = "agent"
 	componentTraefik = "traefik"
 	versionUnknown   = "unknown"
 )
@@ -118,21 +117,6 @@ func cleanChangelog(body string) string {
 	return body
 }
 
-func (h *Handler) getContainerVersion(ctx context.Context, containerName string) string {
-	details, err := h.runtime.GetContainer(ctx, containerName)
-	if err != nil {
-		return versionUnknown
-	}
-	if v, ok := details.Labels["org.opencontainers.image.version"]; ok && v != "" {
-		return v
-	}
-	parts := strings.SplitN(details.Image, ":", 2)
-	if len(parts) == 2 && parts[1] != "latest" {
-		return parts[1]
-	}
-	return versionUnknown
-}
-
 func (h *Handler) fetchVersionInfo(ctx context.Context) (*versionInfo, error) {
 	type componentDef struct {
 		name      string
@@ -141,9 +125,6 @@ func (h *Handler) fetchVersionInfo(ctx context.Context) (*versionInfo, error) {
 	}
 	components := []componentDef{
 		{name: componentPlane, repo: "tidefly", currentFn: currentVersion},
-		{name: componentAgent, repo: "tidefly", currentFn: func() string {
-			return h.getContainerVersion(ctx, "tidefly_agent")
-		}},
 		// Traefik ist official image, version check überspringen
 	}
 	results := make([]ComponentVersion, len(components))

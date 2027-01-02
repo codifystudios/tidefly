@@ -49,6 +49,14 @@ type WorkerNode struct {
 
 	RegisteredByUserID string `gorm:"type:varchar(64);not null" json:"registered_by_user_id"`
 
+	// The version an update of the agent was asked for, and how the last one
+	// ended. Only administrators see the error.
+	UpdateTarget    string     `gorm:"type:varchar(32)" json:"-"`
+	UpdateStartedAt *time.Time `json:"-"`
+	UpdateError     string     `gorm:"type:text"        json:"update_error,omitempty"`
+	UpdateAvailable bool       `gorm:"-"                json:"update_available"`
+	Updating        bool       `gorm:"-"                json:"updating"`
+
 	// Asked of a connected worker, not stored.
 	MissingLimits []string `gorm:"-" json:"missing_limits,omitempty"`
 }

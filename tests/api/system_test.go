@@ -43,24 +43,18 @@ func TestUpdateWithoutGitHub(t *testing.T) {
 	p.Client.Do(http.MethodGet, "/system/version", nil).Want(http.StatusOK)
 }
 
-// Only the plane and the dashboard are replaced from here.
-func TestUpdateWithAnOutdatedAgentOnly(t *testing.T) {
+// A plane that is as new as the releases, or is none, is left alone.
+func TestUpdateWithNothingNewer(t *testing.T) {
 	p := testkit.Start(t)
 	testkit.Play(t, "api.github.com", func(w http.ResponseWriter, _ *http.Request) {
-		// Older than or the same as whatever the plane under test calls itself.
 		_, _ = w.Write([]byte(`[{"tag_name":"v0.0.0","body":"Fixes\n## Docker\nhow to pull","html_url":"u"},{"tag_name":"v9.0.0","draft":true}]`))
 	})
-	if err := p.Runtime.CreateContainer(t.Context(), runtime.ContainerSpec{
-		Name: "tidefly_agent", Image: "ghcr.io/codifystudios/tidefly-agent:0.0.0-rc1",
-	}); err != nil {
-		t.Fatal(err)
-	}
 	got := string(p.Client.Do(http.MethodPost, "/admin/system/update", nil).Want(http.StatusOK).Body)
 	if strings.Contains(got, "initiated") {
 		t.Errorf("nothing can be updated, yet: %s", got)
 	}
 	version := string(p.Client.Do(http.MethodGet, "/system/version", nil).Want(http.StatusOK).Body)
-	if !strings.Contains(version, `"any_update_available":true`) || strings.Contains(version, "how to pull") {
+	if !strings.Contains(version, `"latest":"v0.0.0"`) || strings.Contains(version, "how to pull") {
 		t.Errorf("version: %s", version)
 	}
 }

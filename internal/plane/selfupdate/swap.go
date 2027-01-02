@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/moby/moby/api/types/container"
@@ -30,8 +31,8 @@ func Client() (*client.Client, error) {
 
 // Swap replaces the container called name with one of image that is set up the
 // same way. Only one of the two runs at a time. A new one that does not get
-// healthy is removed, and the old one serves again.
-func Swap(ctx context.Context, cli *client.Client, name, image string) error {
+// healthy, or never passes the probe, is removed, and the old one serves again.
+func Swap(ctx context.Context, cli *client.Client, name, image string, probe ...string) error {
 	found, err := cli.ContainerInspect(ctx, name, client.ContainerInspectOptions{})
 	if err != nil {
 		return fmt.Errorf("inspect %q: %w", name, err)
@@ -55,7 +56,7 @@ func Swap(ctx context.Context, cli *client.Client, name, image string) error {
 		return errors.Join(fmt.Errorf("rename %q: %w", name, err), revive(after, cli, old.ID))
 	}
 
-	err = start(ctx, cli, name, config, old.HostConfig, networks)
+	err = start(ctx, cli, name, config, old.HostConfig, networks, probe)
 	if err == nil {
 		_, _ = cli.ContainerRemove(after, old.ID, client.ContainerRemoveOptions{Force: true})
 		return nil
@@ -88,7 +89,7 @@ func revive(ctx context.Context, cli *client.Client, id string) error {
 // start creates a container on its networks and waits until it is up.
 func start(
 	ctx context.Context, cli *client.Client, name string,
-	config *container.Config, host *container.HostConfig, networks []endpoint,
+	config *container.Config, host *container.HostConfig, networks []endpoint, probe []string,
 ) error {
 	created, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Name: name, Config: config, HostConfig: host, NetworkingConfig: first(host, networks),
@@ -102,10 +103,10 @@ func start(
 	if _, err := cli.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
 		return fmt.Errorf("start %q: %w", name, err)
 	}
-	return await(ctx, cli, created.ID)
+	return await(ctx, cli, created.ID, probe)
 }
 
-func await(ctx context.Context, cli *client.Client, id string) error {
+func await(ctx context.Context, cli *client.Client, id string, probe []string) error {
 	deadline := time.Now().Add(healthWait)
 	var since time.Time
 	for {
@@ -117,6 +118,10 @@ func await(ctx context.Context, cli *client.Client, id string) error {
 		switch {
 		case !state.Running || state.Restarting:
 			return fmt.Errorf("the new container stopped with exit code %d", state.ExitCode)
+		case len(probe) > 0:
+			if passes(ctx, cli, id, probe) {
+				return nil
+			}
 		case state.Health != nil && state.Health.Status == container.Healthy:
 			return nil
 		case state.Health != nil && state.Health.Status == container.Unhealthy:
@@ -136,4 +141,23 @@ func await(ctx context.Context, cli *client.Client, id string) error {
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// passes runs the command in the container and reports whether it succeeded.
+func passes(ctx context.Context, cli *client.Client, id string, command []string) bool {
+	created, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{AttachStdout: true, Cmd: command})
+	if err != nil {
+		return false
+	}
+	run, err := cli.ExecAttach(ctx, created.ID, client.ExecAttachOptions{})
+	if err != nil {
+		return false
+	}
+	defer run.Close()
+	// The output ends with the command.
+	if _, err := io.Copy(io.Discard, run.Reader); err != nil {
+		return false
+	}
+	found, err := cli.ExecInspect(ctx, created.ID, client.ExecInspectOptions{})
+	return err == nil && !found.Running && found.ExitCode == 0
 }

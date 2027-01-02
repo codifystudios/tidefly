@@ -97,6 +97,7 @@ var adminOnly = []string{
 	"POST /api/v1/backups/{id}/restore",
 	"POST /api/v1/notifications/{id}/acknowledge",
 	"POST /api/v1/projects",
+	"POST /api/v1/agent/workers/{id}/update",
 	"PUT /api/v1/admin/users/{id}/projects",
 	"PUT /api/v1/backups/config",
 	"PUT /api/v1/projects/{id}",

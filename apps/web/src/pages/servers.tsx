@@ -8,7 +8,13 @@ import { agentApi, type WorkerNode } from "@/lib/api/v1/agent/index.ts";
 import { systemApi } from "@/lib/api/v1/system/index.ts";
 import { live } from "@/lib/live.ts";
 
-type Update = { id: string; status: string; cpu_percent?: number; mem_percent?: number };
+type Update = {
+	id: string;
+	status: string;
+	cpu_percent?: number;
+	mem_percent?: number;
+	refresh?: boolean;
+};
 
 export default function Servers() {
 	const queries = useQueryClient();
@@ -18,7 +24,14 @@ export default function Servers() {
 
 	useEffect(
 		() =>
-			live.on<Update>("worker.updated", (update) =>
+			live.on<Update>("worker.updated", (update) => {
+				const known = queries
+					.getQueryData<WorkerNode[]>(["workers"])
+					?.find((w) => w.id === update.id);
+				// A new status or an update changes more than the event carries.
+				if (update.refresh || known?.status !== update.status) {
+					void queries.invalidateQueries({ queryKey: ["workers"] });
+				}
 				queries.setQueryData<WorkerNode[]>(["workers"], (old) =>
 					old?.map((w) =>
 						w.id === update.id
@@ -30,8 +43,8 @@ export default function Servers() {
 								}
 							: w
 					)
-				)
-			),
+				);
+			}),
 		[queries]
 	);
 

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Terminal, Trash2, X } from "lucide-react";
+import { CircleArrowUp, Terminal, Trash2, X } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -81,8 +81,14 @@ export function WorkerTable({ workers }: { workers: WorkerNode[] }) {
 										{worker.runtime_type && (
 											<Badge variant="secondary">{worker.runtime_type}</Badge>
 										)}
-										{worker.agent_version && <span>v{worker.agent_version}</span>}
+										{worker.agent_version && <span>v{worker.agent_version.replace(/^v/, "")}</span>}
+										{worker.updating && <span className="text-warning">Updating…</span>}
 									</p>
+									{worker.update_error && !worker.updating && (
+										<p className="max-w-md whitespace-normal text-destructive">
+											{worker.update_error}
+										</p>
+									)}
 								</TableCell>
 								<TableCell className={state.color}>{state.label}</TableCell>
 								<TableCell>
@@ -93,6 +99,19 @@ export function WorkerTable({ workers }: { workers: WorkerNode[] }) {
 								</TableCell>
 								<TableCell className="hidden sm:table-cell">{ago(worker.last_seen_at)}</TableCell>
 								<TableCell className="text-right">
+									{worker.status === "connected" && worker.update_available && !worker.updating && (
+										<Confirm
+											trigger={
+												<Button variant="ghost" size="icon-sm" aria-label={`Update ${worker.name}`}>
+													<CircleArrowUp />
+												</Button>
+											}
+											title="Update Agent"
+											description={`Bring the agent on ${worker.name} to the version of the Plane? Connections to its services are interrupted while it restarts.`}
+											action="Update"
+											onConfirm={() => change.mutate(() => agentApi.updateWorker(worker.id))}
+										/>
+									)}
 									{worker.status === "connected" && (
 										<Button
 											variant="ghost"

@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/codifystudios/tidefly/internal/agent/update"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime/remote"
 	agentpb "github.com/codifystudios/tidefly/internal/proto"
 )
@@ -16,6 +17,11 @@ import (
 type CommandHandler struct {
 	stream agentpb.AgentService_ConnectClient
 	rt     *RuntimeClient
+
+	// accepted is told that the plane took the connection, update replaces the
+	// agent.
+	accepted func()
+	update   update.Updater
 
 	// runtime answers the calls of the plane.
 	runtime *remote.Server
@@ -57,6 +63,9 @@ func (h *CommandHandler) Handle(ctx context.Context, msg *agentpb.PlaneMessage) 
 			return fmt.Errorf("plane rejected connection: %s", p.Ack.Reason)
 		}
 		slog.Info("agent: connection accepted by plane")
+		if h.accepted != nil {
+			h.accepted()
+		}
 
 	case *agentpb.PlaneMessage_Runtime:
 		if p.Runtime.Method == remote.MethodCancel {
@@ -110,7 +119,16 @@ func (h *CommandHandler) cancel(cmdID string) {
 
 func (h *CommandHandler) handleRuntime(ctx context.Context, cmdID string, cmd *agentpb.CmdRuntime) {
 	result := &agentpb.RuntimeResult{CommandId: cmdID}
-	answer, err := h.runtime.Serve(ctx, cmd.Method, cmd.Args)
+	var answer []byte
+	var err error
+	if cmd.Method == remote.MethodUpdateAgent && h.update != nil {
+		var version string
+		if version, err = remote.UpdateVersion(cmd.Args); err == nil {
+			err = h.update(ctx, version)
+		}
+	} else {
+		answer, err = h.runtime.Serve(ctx, cmd.Method, cmd.Args)
+	}
 	if err != nil {
 		result.Error, result.ErrorKind = err.Error(), remote.Kind(err)
 	} else {

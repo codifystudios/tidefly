@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -121,15 +122,21 @@ func Start(t *testing.T) *Plane {
 	return p
 }
 
-// freePort returns a port nobody listens on at the moment.
+// freePort returns a port nobody listens on. It is below those the system hands
+// out by itself, so that no server or connection of the test takes it before it
+// is listened on.
 func freePort(t *testing.T) string {
 	t.Helper()
-	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	for range 100 {
+		port := strconv.Itoa(20000 + rand.IntN(12000))
+		l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", ":"+port)
+		if err == nil {
+			_ = l.Close()
+			return port
+		}
 	}
-	defer func() { _ = l.Close() }()
-	return strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
+	t.Fatal("no free port")
+	return ""
 }
 
 // Reconcile runs the control loop until ok, as its rounds would over time.

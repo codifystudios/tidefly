@@ -33,7 +33,8 @@ func successor(
 	config := *old.Config
 	config.Image = image
 	// The ID as hostname is the one the runtime gave. A shared one cannot be set.
-	if strings.HasPrefix(old.ID, config.Hostname) || old.HostConfig.UTSMode.IsHost() {
+	if strings.HasPrefix(old.ID, config.Hostname) || old.HostConfig.UTSMode.IsHost() ||
+		old.HostConfig.NetworkMode.IsHost() {
 		config.Hostname, config.Domainname = "", ""
 	}
 	// Podman reports a size for a shared memory it then refuses to size.

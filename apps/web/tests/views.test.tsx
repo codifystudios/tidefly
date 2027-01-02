@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { live } from "@/lib/live.ts";
@@ -113,5 +113,42 @@ describe("the update notice", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "Update" }));
 		fireEvent.click(await screen.findByRole("button", { name: "Update all" }));
 		expect(await screen.findByText("not now")).toBeDefined();
+	});
+});
+
+describe("the list of servers", () => {
+	const worker = { status: "connected", cpu_percent: 1, mem_percent: 2, agent_version: "v0.1.0" };
+	const page = (workers: object[], more: object = {}) =>
+		serve({
+			...signedIn(),
+			"GET /api/v1/agent/workers": workers,
+			"GET /api/v1/agent/tokens": [],
+			"GET /api/v1/system/info": {},
+			...more,
+		});
+
+	it("updates an older agent after asking", async () => {
+		const sent = page([{ ...worker, id: "w1", name: "edge", update_available: true }], {
+			"POST /api/v1/agent/workers/w1/update": new Response(null, { status: 204 }),
+		});
+		open("/dashboard/servers");
+		fireEvent.click(await screen.findByRole("button", { name: "Update edge" }));
+		fireEvent.click(await screen.findByRole("button", { name: "Update" }));
+		await waitFor(() =>
+			expect(sent.map((r) => `${r.method} ${r.path}`)).toContain(
+				"POST /api/v1/agent/workers/w1/update"
+			)
+		);
+	});
+
+	it("says what an update does or did", async () => {
+		page([
+			{ ...worker, id: "w1", name: "edge", update_available: true, updating: true },
+			{ ...worker, id: "w2", name: "core", update_error: "no space left on device" },
+		]);
+		open("/dashboard/servers");
+		await screen.findByText("Updating…");
+		expect(screen.getByText("no space left on device")).toBeDefined();
+		expect(screen.queryByRole("button", { name: /^Update / })).toBeNull();
 	});
 });

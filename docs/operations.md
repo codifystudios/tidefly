@@ -55,6 +55,16 @@ again needs no `AGENT_USER`.
 docker logs -f tidefly-agent
 ```
 
+### Updating the agent
+
+After the plane was updated, the page **Servers** offers to update the agent of each server that is
+online and older than the plane. The agent pulls the image of that version, and a second container
+(`tidefly-agent_updater`) puts the new agent in place of the old one. If the new agent does not reach
+the plane, the old one is started again and the page says so. Connections to the services of the
+server are interrupted while the agent restarts.
+
+An agent that cannot update itself says so; run the install script on its server once more.
+
 ### Traffic to a worker
 
 Everything between the plane and a worker is encrypted; there is no plain way to switch on. Traefik
