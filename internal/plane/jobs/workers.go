@@ -141,8 +141,9 @@ func (h *ServiceWorkers) finishDeploy(ctx context.Context, svc *models.Service, 
 			Topic:     eventbus.TopicServices,
 			ProjectID: svc.ProjectID,
 			Payload: eventbus.ServicePayload{
-				ID:   svc.ID.String(),
-				Name: svc.Name,
+				ID:        svc.ID.String(),
+				Name:      svc.Name,
+				ProjectID: svc.ProjectID,
 			},
 		})
 	}

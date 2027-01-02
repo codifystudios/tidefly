@@ -122,9 +122,34 @@ spec:
 		}
 	}
 
-	// Removing the member from the project must take effect on the open
-	// connection, without a reconnect. A final own-project event published
-	// after removal must never reach the member.
+	// Before removal, the member must receive its own project's service.
+	// Drain earlier events until ownsvc's service.created arrives.
+	var sawOwn bool
+	deadline = time.Now().Add(10 * time.Second)
+	for !sawOwn && time.Now().Before(deadline) {
+		select {
+		case ev := <-memberEvents:
+			if ev.ProjectID != "" && ev.ProjectID != own {
+				t.Fatalf("member received event of another project: %+v", ev)
+			}
+			if ev.Topic != eventbus.TopicMetrics && ev.ProjectID == "" {
+				t.Fatalf("member received an untagged %s event: %+v", ev.Topic, ev)
+			}
+			if ev.Type == eventbus.EventServiceCreated && ev.ProjectID == own {
+				payload, ok := ev.Payload.(map[string]any)
+				if ok && payload["name"] == "ownsvc" {
+					sawOwn = true
+				}
+			}
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	if !sawOwn {
+		t.Fatal("member did not receive its own service.created event")
+	}
+
+	// Remove the member while the connection stays open, then publish a
+	// marker event on the same project. The admin sees it; the member must not.
 	p.Client.Do(http.MethodPut, "/admin/users/"+created.User.ID+"/projects", map[string]any{
 		"project_ids": []string{},
 	}).Want(http.StatusOK)
@@ -133,25 +158,26 @@ spec:
 		p.DB.Model(&models.ProjectMember{}).Where("user_id = ? AND project_id = ?", created.User.ID, own).Count(&count)
 		return count == 0
 	})
-	// Publish a marker event after the removal: the admin sees it, the member
-	// must not. Real deploy/delete actions above already exercise the tagged
-	// publishers (including service.deleted and unassigned services).
-	p.Bus.Publish(eventbus.Event{
+	marker := eventbus.Event{
 		Type:      eventbus.EventServiceUpdated,
 		Topic:     eventbus.TopicServices,
 		ProjectID: own,
 		Payload:   eventbus.ServicePayload{ID: ownSvc.ID, Name: "ownsvc", ProjectID: own},
-	})
+	}
+	p.Bus.Publish(marker)
 
 	deadline = time.Now().Add(2 * time.Second)
 	var sawAdminMarker bool
 	for time.Now().Before(deadline) {
 		select {
 		case ev := <-adminEvents:
-			if ev.Type == eventbus.EventServiceUpdated && ev.ProjectID == own {
+			if ev.Type == marker.Type && ev.ProjectID == own {
 				sawAdminMarker = true
 			}
 		case ev := <-memberEvents:
+			if ev.Type == marker.Type && ev.ProjectID == own {
+				t.Fatalf("member received an event after removal: %+v", ev)
+			}
 			if ev.ProjectID != "" && ev.ProjectID != own {
 				t.Fatalf("member received event of another project: %+v", ev)
 			}

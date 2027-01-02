@@ -31,70 +31,53 @@ func (b *Bus) Melody() *melody.Melody {
 	return b.m
 }
 
+// membersOfProject loads the current members of a project once per publish.
+func (b *Bus) membersOfProject(projectID string) map[string]bool {
+	members := map[string]bool{}
+	if b.db == nil || projectID == "" {
+		return members
+	}
+	var ids []string
+	if err := b.db.Model(&models.ProjectMember{}).
+		Where("project_id = ?", projectID).Pluck("user_id", &ids).Error; err != nil {
+		return members
+	}
+	for _, id := range ids {
+		members[id] = true
+	}
+	return members
+}
+
 // Publish broadcasts an event to all sessions subscribed to the event's topic.
 func (b *Bus) Publish(event Event) {
 	data, err := json.Marshal(event)
 	if err != nil {
 		return
 	}
+	// Fail closed: for a member, an event without a project passes only on
+	// metrics; a project event passes only for current members of that project.
+	members := b.membersOfProject(event.ProjectID)
 	_ = b.m.BroadcastFilter(data, func(s *melody.Session) bool {
 		b.mu.RLock()
 		defer b.mu.RUnlock()
-		if admin, _ := s.Get("admin"); admin == true {
-			return true
-		}
 		raw, exists := s.Get("topics")
 		if !exists {
 			return false
 		}
 		topics, ok := raw.(map[string]bool)
-		if !ok {
+		if !ok || (!topics[event.Topic] && !topics["*"]) {
 			return false
 		}
-		if !topics[event.Topic] && !topics["*"] {
-			return false
+		if admin, _ := s.Get("admin"); admin == true {
+			return true
 		}
-		// Fail closed: for a member, only metrics and events explicitly tagged
-		// with one of their projects pass.
 		if event.ProjectID == "" {
 			return event.Topic == TopicMetrics
 		}
-		// Memberships may have changed since connect; check the database on
-		// every project event so removal takes effect without a reconnect.
-		if b.db == nil {
-			return false
-		}
 		userID, _ := s.Get("user_id")
 		id, ok := userID.(string)
-		if !ok || id == "" {
-			return false
-		}
-		var count int64
-		if err := b.db.Model(&models.ProjectMember{}).
-			Where("user_id = ? AND project_id = ?", id, event.ProjectID).
-			Count(&count).Error; err != nil {
-			return false
-		}
-		if count > 0 {
-			return true
-		}
-		projects, _ := s.Get("projects")
-		if allowed, ok := projects.(map[string]bool); ok {
-			allowed[event.ProjectID] = false
-		}
-		return false
+		return ok && members[id]
 	})
-}
-
-// SetProjects stores the project IDs a session may see.
-func (b *Bus) SetProjects(s *melody.Session, ids []string) {
-	m := make(map[string]bool, len(ids))
-	for _, id := range ids {
-		m[id] = true
-	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	s.Set("projects", m)
 }
 
 // SetTopics stores the subscribed topics on a session.

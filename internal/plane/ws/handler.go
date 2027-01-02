@@ -51,15 +51,6 @@ func initialTopics(s *melody.Session) []string {
 func (h *Handler) setupHandlers() {
 	m := h.bus.Melody()
 	m.HandleConnect(func(s *melody.Session) {
-		userID, _ := s.Get("user_id")
-		var projects []string
-		if id, ok := userID.(string); ok && id != "" && !isAdmin(s) {
-			if err := h.db.Model(&models.ProjectMember{}).
-				Where("user_id = ?", id).Pluck("project_id", &projects).Error; err != nil {
-				h.log.Errorw("ws", "load memberships", "error", err)
-			}
-		}
-		h.bus.SetProjects(s, projects)
 		h.bus.SetTopics(s, initialTopics(s))
 		go func() {
 			time.Sleep(100 * time.Millisecond)
