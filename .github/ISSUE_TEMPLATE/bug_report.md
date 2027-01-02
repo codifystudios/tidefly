@@ -27,9 +27,10 @@ What actually happened. Include error messages, logs, or screenshots if relevant
 ## Environment
 
 - Tidefly version:
-- Runtime: Docker / Podman
+- Runtime and version: Docker / Podman, rootful / rootless
 - OS:
-- Deployment: Docker Compose / Binary
+- Where: Plane / Worker
+- Architecture: amd64 / arm64 / armv7
 
 ## Logs
 

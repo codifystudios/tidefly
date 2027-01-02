@@ -8,8 +8,8 @@ Thank you for helping. Small pull requests are as welcome as large ones.
   and self-contained, with a place to start.
 - [help wanted](https://github.com/codifystudios/tidefly/labels/help%20wanted): larger, talk about
   the approach in the issue first.
-- An issue with an assignee is taken. Comment on a free one before you start, so that two people do
-  not build the same.
+- An issue with an assignee is taken. Before you start on a free one, comment `/assign` or
+  "Taking this" on it, so that it becomes yours and two people do not build the same.
 - For anything without an issue that is more than a small fix, open one first.
 
 A new service template is one YAML file and needs no Go: see
