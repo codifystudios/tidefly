@@ -7,16 +7,17 @@ import { afterEach, vi } from "vite-plus/test";
 import { App } from "@/App.tsx";
 import { tokenStore } from "@/lib/api/client.ts";
 
-export type Sent = { method: string; path: string; body: unknown };
+export type Sent = { method: string; path: string; query: string; body: unknown };
 
 export function serve(routes: Record<string, unknown>): Sent[] {
 	const sent: Sent[] = [];
 	vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
 		const method = init.method ?? "GET";
-		const path = input.split("?")[0];
+		const [path, query = ""] = input.split("?");
 		sent.push({
 			method,
 			path,
+			query,
 			body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
 		});
 		const key = `${method} ${path}`;

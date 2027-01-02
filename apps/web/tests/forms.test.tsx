@@ -2,12 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { admin, member, open, serve, signedIn } from "./setup.ts";
-
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const click = (name: string | RegExp) => fireEvent.click(button(name));
-const press = async (name: string | RegExp) =>
-	fireEvent.click(await screen.findByRole("button", { name }));
-const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+import { button, choose, click, press, type } from "./ui.ts";
 
 const projects = [
 	{ id: "p1", name: "shop", color: "#000", network_name: "tf-shop" },
@@ -34,17 +29,6 @@ async function configure() {
 	type(screen.getByLabelText("Image"), "ghcr.io/acme/web:2");
 	click("Continue");
 	await press(project);
-}
-
-// Opens a list and takes one of its entries, as a pointer would.
-async function choose(label: string, option: string) {
-	const trigger = screen.getByLabelText(label);
-	fireEvent.mouseDown(trigger);
-	const entry = await screen.findByRole("option", { name: option });
-	fireEvent.pointerDown(entry, { pointerType: "mouse" });
-	fireEvent.mouseUp(entry);
-	fireEvent.click(entry);
-	await waitFor(() => expect(trigger.textContent).toContain(option));
 }
 
 async function addSecret() {
