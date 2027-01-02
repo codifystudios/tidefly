@@ -10,6 +10,7 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/plane/gateway"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/codifystudios/tidefly/internal/plane/manifest"
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/workerlink"
 )
@@ -64,15 +65,14 @@ func (m *Manager) revoked(ctx context.Context, workerID string) bool {
 }
 
 // database returns the running container the gateway of a database reaches: on
-// the plane the one with the name of the service, on a worker the one that
-// publishes its port.
+// the plane one of the serving slot, on a worker the one that publishes its port.
 func database(svc *models.Service, containers []runtime.Container) (runtime.Container, bool) {
 	for _, c := range containers {
 		if c.Labels[runtime.LabelServiceID] != svc.ID.String() ||
 			runtime.MapStatus(c.State) != runtime.StatusRunning {
 			continue
 		}
-		if svc.WorkerID == "" && c.Name == svc.Name {
+		if svc.WorkerID == "" && c.Labels[manifest.LabelSlot] == svc.ActiveSlotName {
 			return c, true
 		}
 		if svc.WorkerID != "" && len(svc.WorkerPorts) > 0 &&

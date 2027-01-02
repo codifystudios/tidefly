@@ -25,7 +25,6 @@ import (
 const (
 	loopInterval     = 30 * time.Second
 	healDelay        = 2 * time.Second
-	healthTimeout    = 60 * time.Second
 	stuckDeployAfter = 10 * time.Minute
 	colLastError     = "last_error"
 )
@@ -366,12 +365,8 @@ func (r *Reconciler) update(ctx context.Context, rt runtime.Runtime, svc *models
 	if resolved.Build == nil {
 		err = rt.RefreshImage(ctx, resolved.Container.Image)
 	}
-	switch {
-	case err != nil:
-	case resolved.Scaling.Strategy == "blue-green":
-		err = rollout.BlueGreen(ctx, r.db, rt, r.ingress, svc, resolved)
-	default:
-		err = r.rolling(ctx, rt, svc, resolved)
+	if err == nil {
+		err = rollout.Update(ctx, r.db, rt, r.ingress, svc, resolved, nil)
 	}
 
 	if err != nil {
@@ -424,33 +419,6 @@ func countRunning(containers []runtime.Container) int {
 		}
 	}
 	return n
-}
-
-func waitHealthy(ctx context.Context, rt runtime.Runtime, containerName string, timeout time.Duration) error {
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		containers, err := rt.ListContainers(ctx, true)
-		if err != nil {
-			return err
-		}
-		for _, ct := range containers {
-			if ct.Name != containerName {
-				continue
-			}
-			switch ct.Status {
-			case runtime.StatusRunning:
-				return nil
-			case runtime.StatusExited, runtime.StatusDead:
-				return fmt.Errorf("container %q exited during startup", containerName)
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(2 * time.Second):
-		}
-	}
-	return fmt.Errorf("container %q did not become healthy within %s", containerName, timeout)
 }
 
 func shortDigest(d string) string {

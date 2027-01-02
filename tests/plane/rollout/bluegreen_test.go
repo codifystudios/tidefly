@@ -31,6 +31,8 @@ type server struct {
 	named      []string
 	// namedAtFirstDelete is how many had the name when the first one went.
 	namedAtFirstDelete int
+	// fewest is the lowest number of containers after a removal.
+	fewest int
 }
 
 func (s *server) Type() runtime.RuntimeType                               { return runtime.RuntimeDocker }
@@ -85,9 +87,15 @@ func (s *server) DeleteContainer(_ context.Context, id string, _ bool) error {
 	if s.namedAtFirstDelete == 0 {
 		s.namedAtFirstDelete = len(s.named)
 	}
+	before := len(s.containers)
 	s.containers = slices.DeleteFunc(s.containers, func(c runtime.Container) bool { return c.ID == id })
+	if len(s.containers) < before {
+		s.fewest = min(s.fewest, len(s.containers))
+	}
 	return nil
 }
+
+func (s *server) PullImage(context.Context, string) error { return nil }
 
 func (s *server) names() []string {
 	var names []string
@@ -127,7 +135,7 @@ func serving(t *testing.T, db *gorm.DB, names ...string) (*models.Service, *serv
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Unscoped().Delete(svc) })
-	rt := &server{}
+	rt := &server{fewest: len(names)}
 	for _, suffix := range names {
 		rt.containers = append(rt.containers, container(svc, svc.Name+suffix, ""))
 	}

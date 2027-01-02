@@ -62,8 +62,9 @@ func TestWebhookRedeploys(t *testing.T) {
 		}
 		return strings.Contains(got, `"success"`)
 	})
-	if got := p.Runtime.State("web"); got != "running" {
-		t.Errorf("web is %q", got)
+	// The redeploy rolled the service: one container, under either name.
+	if names := p.Runtime.Names(); len(names) != 1 || p.Runtime.State(names[0]) != "running" {
+		t.Errorf("containers %v", names)
 	}
 
 	var rotated struct {

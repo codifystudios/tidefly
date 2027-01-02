@@ -45,13 +45,7 @@ func (h *ServiceWorkers) rollOut(ctx context.Context, svc *models.Service, resol
 
 	// The versions are recorded once containers run with them, not before.
 	pin := func() error { return h.env.Pin(ctx, svc, versions) }
-	if resolved.Scaling.Strategy != "blue-green" {
-		return rollout.Recreate(ctx, h.db, rt, svc, resolved, pin)
-	}
-	if err := rollout.BlueGreen(ctx, h.db, rt, h.ingress, svc, resolved); err != nil {
-		return err
-	}
-	return pin()
+	return rollout.Update(ctx, h.db, rt, h.ingress, svc, resolved, pin)
 }
 
 func (h *ServiceWorkers) rebuild(
