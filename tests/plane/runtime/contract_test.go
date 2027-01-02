@@ -419,22 +419,6 @@ func checkExec(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	close(ws.in)
 }
 
-func checkUpdate(ctx context.Context, t *testing.T, rt runtime.Runtime) {
-	t.Helper()
-	if !limited() {
-		return
-	}
-	if _, err := rt.UpdateResources(ctx, service, runtime.ResourceConfig{
-		CPUCores: 0.25, MemoryMB: 128, RestartPolicy: "always",
-	}); err != nil {
-		t.Errorf("update: %v", err)
-	}
-	limits, err := rt.GetResources(ctx, service)
-	if err != nil || limits.MemoryMB != 128 || limits.CPUCores != 0.25 || limits.RestartPolicy != "always" {
-		t.Errorf("limits after update: %+v, %v", limits, err)
-	}
-}
-
 func checkNetworks(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 	t.Helper()
 	// The blue-green alias moves to a container that is running already.
