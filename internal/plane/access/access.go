@@ -4,7 +4,6 @@ package access
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/codifystudios/tidefly/internal/plane/models"
 	"gorm.io/gorm"
@@ -70,27 +69,6 @@ func (s *Store) AllowedNetworks(userID string) (map[string]struct{}, error) {
 		}
 	}
 	return nets, nil
-}
-
-// ── Container access ──────────────────────────────────────────────────────────
-
-// CheckProjectMembership checks if userID is a member of the container's project.
-// Callers must check admin role themselves before calling this.
-func CheckProjectMembership(db *gorm.DB, userID string, labels map[string]string) error {
-	projectID := labels[LabelProjectID]
-	if projectID == "" {
-		return fmt.Errorf("access denied: container is not part of any project")
-	}
-	var count int64
-	if err := db.Table("project_members").
-		Where("project_id = ? AND user_id = ?", projectID, userID).
-		Count(&count).Error; err != nil {
-		return fmt.Errorf("access check failed")
-	}
-	if count == 0 {
-		return fmt.Errorf("access denied: not a member of this container's project")
-	}
-	return nil
 }
 
 // ── Context user interface ────────────────────────────────────────────────────
