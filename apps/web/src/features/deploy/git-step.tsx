@@ -1,4 +1,3 @@
-import { SiBitbucket, SiGitea, SiGithub, SiGitlab } from "@icons-pack/react-simple-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Code, GitBranch, Lock } from "lucide-react";
 import { useState } from "react";
@@ -8,6 +7,7 @@ import { Option } from "@/components/option.tsx";
 import { Panel } from "@/components/panel.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import { ProviderIcon } from "@/features/git/providers.tsx";
 import { gitApi } from "@/lib/api/v1/git/index.ts";
 import type { GitRepository } from "@/lib/api/v1/types/git.ts";
 
@@ -17,14 +17,6 @@ export type Repo = {
 	fullName: string;
 	defaultBranch: string;
 	cloneUrl: string;
-};
-
-const icons: Record<string, typeof SiGithub> = {
-	github: SiGithub,
-	gitlab: SiGitlab,
-	gitea: SiGitea,
-	forgejo: SiGitea,
-	bitbucket: SiBitbucket,
 };
 
 type Props = {
@@ -94,23 +86,20 @@ export function GitStep({ integrationId, repo, branch, onIntegration, onRepo, on
 						</Link>
 					</p>
 				)}
-				{(integrations.data ?? []).map((i) => {
-					const Icon = icons[i.provider] ?? GitBranch;
-					return (
-						<Option
-							key={i.id}
-							icon={<Icon className="size-4" />}
-							title={i.name}
-							description={i.provider}
-							onClick={() => {
-								setOwner("all");
-								setRepoSearch("");
-								setBranchSearch("");
-								onIntegration(i.id);
-							}}
-						/>
-					);
-				})}
+				{(integrations.data ?? []).map((i) => (
+					<Option
+						key={i.id}
+						icon={<ProviderIcon provider={i.provider} />}
+						title={i.name}
+						description={i.provider}
+						onClick={() => {
+							setOwner("all");
+							setRepoSearch("");
+							setBranchSearch("");
+							onIntegration(i.id);
+						}}
+					/>
+				))}
 				{integrations.error && <p className="text-destructive">{integrations.error.message}</p>}
 			</Panel>
 		);
