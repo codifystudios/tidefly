@@ -66,7 +66,7 @@ export function AuditLogsTab() {
 				<Button type="button" variant="outline" onClick={() => void query.refetch()}>
 					Refresh
 				</Button>
-				<span className="text-muted-foreground ml-auto">
+				<span className="ml-auto text-muted-foreground">
 					{entries.length} / {total} entries
 				</span>
 			</form>
@@ -81,9 +81,9 @@ export function AuditLogsTab() {
 					cells: [
 						date(log.created_at),
 						log.success ? (
-							<CircleCheck key="ok" aria-label="Success" className="text-success size-3.5" />
+							<CircleCheck key="ok" aria-label="Success" className="size-3.5 text-success" />
 						) : (
-							<CircleX key="ok" aria-label="Failed" className="text-destructive size-3.5" />
+							<CircleX key="ok" aria-label="Failed" className="size-3.5 text-destructive" />
 						),
 						log.action,
 						log.user_email || log.user_id || "—",

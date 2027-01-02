@@ -37,12 +37,12 @@ export function BackupHistory() {
 							<span className="truncate font-mono">{backup.s3_key?.split("/").pop() || "—"}</span>
 							<span className={color[backup.status] ?? "text-warning"}>{backup.status}</span>
 						</p>
-						<p className="text-muted-foreground flex gap-3">
+						<p className="flex gap-3 text-muted-foreground">
 							<span>{backup.type}</span>
 							<span>{size(backup.size_bytes)}</span>
 							<span>{new Date(backup.created_at).toLocaleString("de-DE")}</span>
 						</p>
-						{backup.error && <p className="text-destructive truncate">{backup.error}</p>}
+						{backup.error && <p className="truncate text-destructive">{backup.error}</p>}
 					</div>
 					{backup.status === "completed" && (
 						<Button

@@ -28,7 +28,7 @@ export function ColorPicker({
 					type="button"
 					aria-label={`Select color ${color}`}
 					aria-pressed={value === color}
-					className="aria-pressed:ring-ring ring-offset-background size-6 rounded-md aria-pressed:ring-2 aria-pressed:ring-offset-2"
+					className="size-6 rounded-md ring-offset-background aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-2"
 					style={{ background: color }}
 					onClick={() => onChange(color)}
 				/>

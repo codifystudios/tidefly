@@ -46,14 +46,14 @@ export function StatCards({ containers, images, volumes, networks }: Props) {
 		<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
 			{cards.map((card) => (
 				<Link key={card.href} to={card.href}>
-					<Card className="hover:ring-primary/50 transition-shadow">
+					<Card className="transition-shadow hover:ring-primary/50">
 						<CardContent>
-							<div className="text-muted-foreground flex items-center justify-between">
+							<div className="flex items-center justify-between text-muted-foreground">
 								<span>{card.label}</span>
 								<card.icon className="size-4" />
 							</div>
 							<div className="mt-2 text-2xl font-semibold tabular-nums">{card.value}</div>
-							<div className="text-muted-foreground mt-1">{card.sub}</div>
+							<div className="mt-1 text-muted-foreground">{card.sub}</div>
 						</CardContent>
 					</Card>
 				</Link>

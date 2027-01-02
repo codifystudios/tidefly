@@ -102,7 +102,7 @@ export function Notifications({ settings }: { settings: Settings }) {
 						<div className="flex items-center justify-between">
 							<p>
 								<span className="font-medium">Email</span>
-								<span className="text-muted-foreground ml-2">
+								<span className="ml-2 text-muted-foreground">
 									{settings.smtp_host ? "Uses the SMTP settings" : "Configure SMTP first"}
 								</span>
 							</p>

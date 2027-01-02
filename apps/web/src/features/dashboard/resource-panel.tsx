@@ -28,7 +28,7 @@ export function ResourcePanel({ metrics }: { metrics: Metrics | null }) {
 								{percent === undefined ? "—" : `${percent.toFixed(1)}%`}
 							</span>
 						</div>
-						<div className="bg-muted h-1.5 overflow-hidden rounded-sm">
+						<div className="h-1.5 overflow-hidden rounded-sm bg-muted">
 							<div
 								className={`h-full transition-all ${color(percent ?? 0)}`}
 								style={{ width: `${Math.min(percent ?? 0, 100)}%` }}

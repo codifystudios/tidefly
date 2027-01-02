@@ -59,7 +59,7 @@ export default function Servers() {
 			{workers.error ? (
 				<p className="text-destructive">{workers.error.message}</p>
 			) : list.length === 0 ? (
-				<p className="text-muted-foreground py-10 text-center">
+				<p className="py-10 text-center text-muted-foreground">
 					{workers.isPending ? "Loading…" : "No servers connected"}
 				</p>
 			) : (

@@ -8,7 +8,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
 	return (
 		<div className="space-y-1">
 			<p className="text-muted-foreground">{label}</p>
-			<div className="bg-muted flex items-center gap-2 rounded-md px-3 py-1">
+			<div className="flex items-center gap-2 rounded-md bg-muted px-3 py-1">
 				<code className="flex-1 font-mono break-all">{value}</code>
 				<Button
 					variant="ghost"

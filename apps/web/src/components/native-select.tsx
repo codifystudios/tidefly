@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 export function NativeSelect({ className = "", ...props }: ComponentProps<"select">) {
 	return (
 		<select
-			className={`border-input bg-background focus-visible:ring-ring/50 h-8 rounded-md border px-2 text-xs outline-none focus-visible:ring-1 disabled:opacity-50 ${className}`}
+			className={`h-8 rounded-md border border-input bg-background px-2 text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring/50 disabled:opacity-50 ${className}`}
 			{...props}
 		/>
 	);

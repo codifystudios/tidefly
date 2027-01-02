@@ -87,7 +87,7 @@ export default function WorkerLogs() {
 		<div className="space-y-4">
 			<div>
 				<h1 className="text-lg font-semibold">Container Logs</h1>
-				<p className="text-muted-foreground font-mono">
+				<p className="font-mono text-muted-foreground">
 					{workers.data?.find((w) => w.id === id)?.name}
 				</p>
 			</div>
@@ -116,7 +116,7 @@ export default function WorkerLogs() {
 				{selected ? (
 					<Stream key={selected.id} workerId={id} container={selected} />
 				) : (
-					<p className="text-muted-foreground flex-1 rounded-md border py-24 text-center">
+					<p className="flex-1 rounded-md border py-24 text-center text-muted-foreground">
 						Select a container to stream its logs
 					</p>
 				)}

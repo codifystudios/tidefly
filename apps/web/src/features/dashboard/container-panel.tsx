@@ -31,7 +31,7 @@ export function ContainerPanel({ containers, pendingId, onAction }: Props) {
 			</CardHeader>
 			<CardContent className="divide-y">
 				{containers.length === 0 && (
-					<p className="text-muted-foreground py-4 text-center">Nothing running yet</p>
+					<p className="py-4 text-center text-muted-foreground">Nothing running yet</p>
 				)}
 				{containers.slice(0, 8).map((c) => (
 					<div key={c.id} className="flex items-center gap-3 py-2">
@@ -42,7 +42,7 @@ export function ContainerPanel({ containers, pendingId, onAction }: Props) {
 						<div className="flex min-w-0 flex-1 items-baseline gap-2">
 							<span className="truncate text-sm font-medium">{c.name}</span>
 							{c.worker_name && <span className="text-muted-foreground">on {c.worker_name}</span>}
-							<span className="text-muted-foreground hidden truncate font-mono sm:block">
+							<span className="hidden truncate font-mono text-muted-foreground sm:block">
 								{c.image}
 							</span>
 						</div>

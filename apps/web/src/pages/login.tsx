@@ -41,7 +41,7 @@ export default function Login() {
 					<form onSubmit={submit}>
 						<FieldGroup>
 							{data?.success === false && (
-								<p role="alert" className="text-destructive text-sm">
+								<p role="alert" className="text-sm text-destructive">
 									{data.error?.message}
 								</p>
 							)}

@@ -93,7 +93,7 @@ export function WebhookCard({ projectId, webhook }: { projectId: string; webhook
 						<CopyField label="Secret" value={rotate.data.secret} />
 					</>
 				)}
-				<p className="text-muted-foreground flex gap-4">
+				<p className="flex gap-4 text-muted-foreground">
 					<span className={statusColor(webhook.last_status)}>
 						{webhook.last_status || "never triggered"}
 					</span>
@@ -115,10 +115,10 @@ export function WebhookCard({ projectId, webhook }: { projectId: string; webhook
 								<div className="flex gap-2">
 									<span className={statusColor(d.status)}>{d.status}</span>
 									<span className="font-mono">{d.commit.slice(0, 7)}</span>
-									<span className="text-muted-foreground truncate">
+									<span className="truncate text-muted-foreground">
 										{d.branch} {d.commit_msg}
 									</span>
-									<span className="text-muted-foreground ml-auto shrink-0">
+									<span className="ml-auto shrink-0 text-muted-foreground">
 										{d.duration_ms}ms · {date(d.created_at)}
 									</span>
 								</div>

@@ -106,13 +106,13 @@ export function ContainersList() {
 	return (
 		<div className="space-y-4">
 			{!!data.unreachable_servers?.length && (
-				<p className="text-warning text-sm">
+				<p className="text-sm text-warning">
 					Not reachable, their containers are missing: {data.unreachable_servers.join(", ")}
 				</p>
 			)}
 			<div className="flex flex-wrap items-center gap-3">
 				<div className="relative w-full max-w-xs">
-					<Search className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+					<Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
 					<Input
 						className="pl-8"
 						placeholder="Search containers..."
@@ -151,7 +151,7 @@ export function ContainersList() {
 					<TableBody>
 						{shown.length === 0 && (
 							<TableRow>
-								<TableCell colSpan={6} className="text-muted-foreground py-10 text-center">
+								<TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
 									{all.length ? "No containers match your filter" : "No containers yet"}
 								</TableCell>
 							</TableRow>
@@ -216,7 +216,7 @@ export function ContainersList() {
 											names={(c.networks ?? []).filter((n) => !hiddenNetwork(n))}
 										/>
 									</TableCell>
-									<TableCell className="text-muted-foreground hidden xl:table-cell">
+									<TableCell className="hidden text-muted-foreground xl:table-cell">
 										{new Date(c.created).toLocaleDateString("de-DE")}
 									</TableCell>
 									<TableCell>

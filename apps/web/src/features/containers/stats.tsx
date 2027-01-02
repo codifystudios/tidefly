@@ -102,7 +102,7 @@ export function Stats({ containerId, status, worker }: Props) {
 				</Card>
 			</div>
 			{!last && (
-				<p className="text-muted-foreground text-center">
+				<p className="text-center text-muted-foreground">
 					{status === "running" ? "Connecting to stats stream…" : "Container is not running"}
 				</p>
 			)}

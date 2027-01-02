@@ -69,7 +69,7 @@ export function WorkerTable({ workers }: { workers: WorkerNode[] }) {
 									<p className="max-w-64 truncate font-medium" title={worker.name}>
 										{worker.name}
 									</p>
-									<p className="text-muted-foreground flex gap-2">
+									<p className="flex gap-2 text-muted-foreground">
 										{worker.last_seen_ip && (
 											<span className="font-mono">{worker.last_seen_ip}</span>
 										)}

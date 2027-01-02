@@ -46,7 +46,7 @@ export default function Git() {
 			</div>
 			{query.error && <p className="text-destructive">{query.error.message}</p>}
 			{query.isSuccess && integrations.length === 0 && (
-				<p className="text-muted-foreground py-10 text-center">
+				<p className="py-10 text-center text-muted-foreground">
 					No integrations yet. Connect a Git provider to deploy from source.
 				</p>
 			)}
@@ -58,8 +58,8 @@ export default function Git() {
 							<div className="flex items-center gap-2">
 								<span className="truncate font-medium">{i.name}</span>
 								{!i.is_owner && <Badge variant="secondary">Shared</Badge>}
-								{valid[i.id] === true && <CircleCheck className="text-success size-3.5" />}
-								{valid[i.id] === false && <CircleX className="text-destructive size-3.5" />}
+								{valid[i.id] === true && <CircleCheck className="size-3.5 text-success" />}
+								{valid[i.id] === false && <CircleX className="size-3.5 text-destructive" />}
 							</div>
 							<p className="text-muted-foreground">
 								{providerLabel(i.provider)}

@@ -131,7 +131,7 @@ export default function ContainerTerminal({ containerId, status, worker }: Props
 						onShell={setShell}
 					/>
 				) : (
-					<p className="text-muted-foreground flex h-full items-center justify-center">
+					<p className="flex h-full items-center justify-center text-muted-foreground">
 						Start the container to open a terminal
 					</p>
 				)}

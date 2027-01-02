@@ -31,7 +31,7 @@ export default function Images() {
 									</Badge>
 								))}
 							</div>
-							<p className="text-muted-foreground font-mono">{short(image.id)}</p>
+							<p className="font-mono text-muted-foreground">{short(image.id)}</p>
 						</div>
 					),
 				},

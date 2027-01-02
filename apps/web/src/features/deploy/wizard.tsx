@@ -70,7 +70,7 @@ function Code({
 			aria-label={label}
 			rows={16}
 			spellCheck={false}
-			className="border-input bg-background focus-visible:ring-ring w-full resize-none rounded-md border px-3 py-2 font-mono outline-none focus-visible:ring-1"
+			className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 font-mono outline-none focus-visible:ring-1 focus-visible:ring-ring"
 			value={value}
 			onChange={(e) => onChange(e.target.value)}
 		/>
@@ -151,7 +151,7 @@ export function DeployWizard() {
 				sources.map((s) => (
 					<Option
 						key={s.type}
-						icon={<s.icon className="text-primary size-5" />}
+						icon={<s.icon className="size-5 text-primary" />}
 						title={s.label}
 						description={s.desc}
 						onClick={() => {

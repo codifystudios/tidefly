@@ -81,7 +81,7 @@ export function ProxyLogsTab() {
 				<span className={connected ? "text-success" : "text-muted-foreground"}>
 					{connected ? "● Live" : "Disconnected"}
 				</span>
-				<span className="text-muted-foreground ml-auto">{entries.length} entries</span>
+				<span className="ml-auto text-muted-foreground">{entries.length} entries</span>
 				<Button variant="outline" onClick={() => setEntries([])}>
 					Clear
 				</Button>
@@ -99,11 +99,11 @@ export function ProxyLogsTab() {
 						</span>,
 						entry.method,
 						<Fragment key="uri">
-							<span className="text-muted-foreground block">
+							<span className="block text-muted-foreground">
 								{entry.method ? entry.host : entry.logger}
 							</span>
 							{entry.method ? entry.uri : entry.msg}
-							{entry.error && <span className="text-destructive block">{entry.error}</span>}
+							{entry.error && <span className="block text-destructive">{entry.error}</span>}
 						</Fragment>,
 						entry.status ? (
 							<span key="status" className={statusColor(entry.status)}>

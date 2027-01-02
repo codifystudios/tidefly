@@ -28,8 +28,8 @@ type Props = {
 	onBranch: (branch: string) => void;
 };
 
-const empty = <p className="text-muted-foreground py-4 text-center">Nothing found.</p>;
-const loading = <p className="text-muted-foreground py-4 text-center">Loading…</p>;
+const empty = <p className="py-4 text-center text-muted-foreground">Nothing found.</p>;
+const loading = <p className="py-4 text-center text-muted-foreground">Loading…</p>;
 
 export function GitStep({ integrationId, repo, branch, onIntegration, onRepo, onBranch }: Props) {
 	const [repoSearch, setRepoSearch] = useState("");

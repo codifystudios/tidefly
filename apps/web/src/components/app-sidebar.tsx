@@ -155,7 +155,7 @@ export function AppSidebar() {
 									<Plus /> New project
 								</SidebarMenuButton>
 							) : (
-								<p className="text-muted-foreground px-2 py-1 text-xs">No projects assigned</p>
+								<p className="px-2 py-1 text-xs text-muted-foreground">No projects assigned</p>
 							)}
 						</SidebarMenuItem>
 					</SidebarMenu>
@@ -182,7 +182,7 @@ export function AppSidebar() {
 			</SidebarContent>
 
 			<SidebarFooter>
-				<p className="text-muted-foreground text-center font-mono text-xs">
+				<p className="text-center font-mono text-xs text-muted-foreground">
 					{data.system_info?.tidefly_version ?? "dev"}
 				</p>
 			</SidebarFooter>

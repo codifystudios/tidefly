@@ -71,7 +71,7 @@ function View({ id }: { id: string }) {
 		<div className="space-y-4">
 			<Link
 				to="/dashboard/projects"
-				className="text-muted-foreground inline-flex items-center gap-1.5"
+				className="inline-flex items-center gap-1.5 text-muted-foreground"
 			>
 				<ArrowLeft className="size-3.5" /> Projects
 			</Link>
@@ -165,7 +165,7 @@ function View({ id }: { id: string }) {
 								<Link to={containerHref(c)} className="font-medium hover:underline">
 									{c.name}
 								</Link>
-								<p className="text-muted-foreground truncate">
+								<p className="truncate text-muted-foreground">
 									{c.image}
 									{c.worker_name && ` · on ${c.worker_name}`}
 								</p>

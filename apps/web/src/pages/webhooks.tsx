@@ -48,7 +48,7 @@ export default function Webhooks() {
 			)}
 			{query.error && <p className="text-destructive">{query.error.message}</p>}
 			{(query.isSuccess || !projectId) && webhooks.length === 0 && (
-				<p className="text-muted-foreground py-10 text-center">
+				<p className="py-10 text-center text-muted-foreground">
 					No webhooks yet. A webhook deploys when you push to your Git repository.
 				</p>
 			)}

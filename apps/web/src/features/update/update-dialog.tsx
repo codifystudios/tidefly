@@ -64,7 +64,8 @@ function useUpdate() {
 		const started = Date.now();
 		// The old plane still answers after it announced the restart.
 		let down = false;
-		let timer = setTimeout(async function probe() {
+		let timer = setTimeout(() => void probe(), every);
+		async function probe() {
 			try {
 				const { ok } = await fetch("/health", { cache: "no-store" });
 				if (ok && down) {
@@ -80,8 +81,8 @@ function useUpdate() {
 				setState((old) => ({ ...old, phase: "failed", waiting: false, error }));
 				return;
 			}
-			timer = setTimeout(probe, every);
-		}, every);
+			timer = setTimeout(() => void probe(), every);
+		}
 		return () => clearTimeout(timer);
 	}, [state.waiting]);
 
@@ -141,9 +142,8 @@ export function UpdateDialog() {
 					</DialogDescription>
 				</DialogHeader>
 				{phase === "updating" ? (
-					<div className="text-muted-foreground max-h-40 overflow-y-auto font-mono">
+					<div className="max-h-40 overflow-y-auto font-mono text-muted-foreground">
 						{log.map((line, i) => (
-							// eslint-disable-next-line react/no-array-index-key
 							<p key={i}>{line}</p>
 						))}
 					</div>
@@ -152,7 +152,7 @@ export function UpdateDialog() {
 						{components.map((c) => (
 							<div key={c.name} className="flex items-center gap-2 border-b pb-2">
 								<span className="font-medium">{names[c.name] ?? c.name}</span>
-								<span className="text-muted-foreground font-mono">
+								<span className="font-mono text-muted-foreground">
 									{c.current}
 									{c.update_available && ` → ${c.latest}`}
 								</span>
@@ -171,7 +171,7 @@ export function UpdateDialog() {
 							</div>
 						))}
 						{notes && (
-							<pre className="text-muted-foreground min-h-0 overflow-y-auto font-sans whitespace-pre-wrap">
+							<pre className="min-h-0 overflow-y-auto font-sans whitespace-pre-wrap text-muted-foreground">
 								{notes}
 							</pre>
 						)}

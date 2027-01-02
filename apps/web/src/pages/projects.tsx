@@ -31,7 +31,7 @@ export default function Projects() {
 				{add}
 			</div>
 			{projects.length === 0 && (
-				<p className="text-muted-foreground py-10 text-center">
+				<p className="py-10 text-center text-muted-foreground">
 					{isAdmin
 						? "No projects yet. A project groups containers in a network of their own."
 						: "An administrator can add you to a project."}
@@ -52,7 +52,7 @@ export default function Projects() {
 											<Button
 												variant="ghost"
 												size="icon-sm"
-												className="text-destructive ml-auto"
+												className="ml-auto text-destructive"
 												aria-label={`Delete ${p.name}`}
 											>
 												<Trash2 />
@@ -66,9 +66,9 @@ export default function Projects() {
 								)}
 							</div>
 							{p.description && (
-								<p className="text-muted-foreground line-clamp-2">{p.description}</p>
+								<p className="line-clamp-2 text-muted-foreground">{p.description}</p>
 							)}
-							<p className="text-muted-foreground flex items-center gap-1.5 font-mono">
+							<p className="flex items-center gap-1.5 font-mono text-muted-foreground">
 								<Network className="size-3" /> {p.network_name}
 							</p>
 							<p className="text-muted-foreground">

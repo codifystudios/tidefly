@@ -1,0 +1,72 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["eslint", "typescript", "react", "jsx-a11y", "import", "unicorn", "oxc", "promise"],
+	"jsPlugins": [
+		{
+			"name": "vite-plus",
+			"specifier": "vite-plus/oxlint-plugin"
+		}
+	],
+	"env": {
+		"browser": true,
+		"es2024": true
+	},
+	"options": {
+		"typeAware": true,
+		"typeCheck": true,
+		"reportUnusedDisableDirectives": "error"
+	},
+	"categories": {
+		"correctness": "error"
+	},
+	"rules": {
+		"eslint/no-console": [
+			"warn",
+			{
+				"allow": ["warn", "error"]
+			}
+		],
+		"prefer-const": "error",
+		"typescript/no-explicit-any": "warn",
+		"typescript/no-non-null-assertion": "warn",
+		"typescript/no-floating-promises": "error",
+		"typescript/no-misused-promises": "error",
+		"typescript/await-thenable": "error",
+		"typescript/consistent-type-imports": "error",
+		"react/react-in-jsx-scope": "off",
+		"react/rules-of-hooks": "error",
+		"react/exhaustive-deps": "error",
+		"import/no-cycle": "error",
+		"import/no-unassigned-import": [
+			"warn",
+			{
+				"allow": ["**/*.css", "**/setup.ts"]
+			}
+		],
+		"jsx-a11y/label-has-associated-control": [
+			"error",
+			{
+				"labelComponents": ["label", "Label"],
+				"controlComponents": ["Checkbox", "Input"]
+			}
+		],
+		"vite-plus/prefer-vite-plus-imports": "error"
+	},
+	"overrides": [
+		{
+			"files": ["vite.config.ts", "tests/**"],
+			"env": {
+				"node": true
+			}
+		}
+	],
+	"ignorePatterns": [
+		"build/",
+		"coverage/",
+		"node_modules/",
+		"public/",
+		"src/components/ui/",
+		"src/hooks/",
+		"src/lib/api/schema.d.ts"
+	]
+}

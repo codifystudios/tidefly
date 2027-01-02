@@ -93,7 +93,7 @@ function View({ id, worker, container }: Props) {
 						<span className={`size-2.5 rounded-full bg-current ${statusColor[container.status]}`} />
 						<div>
 							<h1 className="text-sm font-semibold">{container.name}</h1>
-							<p className="text-muted-foreground font-mono break-all">
+							<p className="font-mono break-all text-muted-foreground">
 								{container.id} · {container.image}
 								{container.worker_name && ` · on ${container.worker_name}`}
 							</p>
@@ -237,13 +237,13 @@ function Overview({ container }: { container: ContainerDetails }) {
 					{mounts.map((m) => (
 						<div key={`${m.source}:${m.destination}`} className="flex gap-2 font-mono">
 							<Link
-								className="text-primary truncate hover:underline"
+								className="truncate text-primary hover:underline"
 								to={`/dashboard/volumes?q=${encodeURIComponent(m.source)}`}
 							>
 								{m.source}
 							</Link>
-							<span className="text-muted-foreground truncate">→ {m.destination}</span>
-							{!m.rw && <span className="text-warning ml-auto">ro</span>}
+							<span className="truncate text-muted-foreground">→ {m.destination}</span>
+							{!m.rw && <span className="ml-auto text-warning">ro</span>}
 						</div>
 					))}
 				</Panel>
@@ -253,7 +253,7 @@ function Overview({ container }: { container: ContainerDetails }) {
 					{networks.map((n) => (
 						<Link
 							key={n}
-							className="text-primary block font-mono hover:underline"
+							className="block font-mono text-primary hover:underline"
 							to={`/dashboard/networks?q=${encodeURIComponent(n)}`}
 						>
 							{n}
@@ -268,8 +268,8 @@ function Overview({ container }: { container: ContainerDetails }) {
 							const [key, ...rest] = entry.split("=");
 							return (
 								<div key={entry} className="flex gap-4">
-									<span className="text-primary shrink-0">{key}</span>
-									<span className="text-muted-foreground truncate">{rest.join("=")}</span>
+									<span className="shrink-0 text-primary">{key}</span>
+									<span className="truncate text-muted-foreground">{rest.join("=")}</span>
 								</div>
 							);
 						})}

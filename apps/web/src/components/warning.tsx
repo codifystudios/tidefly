@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export function Warning({ children }: { children: ReactNode }) {
 	return (
-		<div className="border-warning/30 bg-warning/10 text-warning flex items-start gap-2 rounded-md border px-3 py-2">
+		<div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-warning">
 			<TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
 			<span>{children}</span>
 		</div>

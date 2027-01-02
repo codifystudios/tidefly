@@ -85,7 +85,7 @@ function UserMenu({ user, isAdmin }: Pick<Dashboard, "user" | "isAdmin">) {
 			<DropdownMenuContent align="end" className="w-56">
 				<div className="px-2 py-1.5">
 					<p className="text-sm font-medium">{user.name}</p>
-					<p className="text-muted-foreground truncate text-xs">{user.email}</p>
+					<p className="truncate text-xs text-muted-foreground">{user.email}</p>
 				</div>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem

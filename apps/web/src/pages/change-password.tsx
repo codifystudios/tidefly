@@ -56,7 +56,7 @@ export default function ChangePassword() {
 					<CardDescription>Choose a new password for your account.</CardDescription>
 				</CardHeader>
 				<CardContent>
-					<form onSubmit={submit}>
+					<form onSubmit={(e) => void submit(e)}>
 						<FieldGroup>
 							<Field>
 								<FieldLabel htmlFor="current">Current password</FieldLabel>

@@ -133,7 +133,7 @@ export function AppLogsTab() {
 				>
 					Live
 				</Button>
-				<span className="text-muted-foreground ml-auto">
+				<span className="ml-auto text-muted-foreground">
 					{entries.length} / {total} entries
 				</span>
 			</form>
@@ -156,7 +156,7 @@ export function AppLogsTab() {
 							raw.Component ?? raw.component,
 							<Fragment key="message">
 								{raw.Message ?? raw.message}
-								{error && <span className="text-destructive block">{error}</span>}
+								{error && <span className="block text-destructive">{error}</span>}
 							</Fragment>,
 						],
 					};

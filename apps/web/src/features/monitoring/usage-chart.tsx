@@ -119,7 +119,7 @@ export function UsageChart({
 			</svg>
 			{active && (
 				<div
-					className="bg-popover text-popover-foreground pointer-events-none absolute top-0 rounded-md border px-2 py-1 whitespace-nowrap"
+					className="pointer-events-none absolute top-0 rounded-md border bg-popover px-2 py-1 whitespace-nowrap text-popover-foreground"
 					style={{
 						left: x(active.date),
 						transform: `translateX(${x(active.date) > width / 2 ? "calc(-100% - 8px)" : "8px"})`,

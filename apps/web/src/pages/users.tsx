@@ -63,7 +63,7 @@ export default function Users() {
 					<TableBody>
 						{shown.length === 0 && (
 							<TableRow>
-								<TableCell colSpan={6} className="text-muted-foreground py-10 text-center">
+								<TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
 									{query.error?.message ?? (query.isPending ? "Loading…" : "No users found")}
 								</TableCell>
 							</TableRow>
@@ -73,12 +73,12 @@ export default function Users() {
 								<TableCell className="font-medium">
 									{u.name}
 									{u.force_password_change && (
-										<Badge variant="outline" className="text-warning ml-2">
+										<Badge variant="outline" className="ml-2 text-warning">
 											Temp password
 										</Badge>
 									)}
 								</TableCell>
-								<TableCell className="text-muted-foreground hidden md:table-cell">
+								<TableCell className="hidden text-muted-foreground md:table-cell">
 									{u.email}
 								</TableCell>
 								<TableCell>

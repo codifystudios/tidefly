@@ -55,7 +55,7 @@ export function NotificationBell() {
 			>
 				<Bell />
 				{unread.length > 0 && (
-					<span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 min-w-4 rounded-sm px-1 text-[10px] font-bold">
+					<span className="absolute -top-1 -right-1 min-w-4 rounded-sm bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
 						{unread.length > 99 ? "99+" : unread.length}
 					</span>
 				)}
@@ -89,7 +89,7 @@ export function NotificationBell() {
 				</div>
 				<div className="max-h-96 overflow-y-auto">
 					{unread.length === 0 && (
-						<p className="text-muted-foreground py-8 text-center">All clear</p>
+						<p className="py-8 text-center text-muted-foreground">All clear</p>
 					)}
 					{unread.map((n) => (
 						<div key={n.id} className="flex gap-2 border-b py-2 last:border-0">
@@ -106,13 +106,13 @@ export function NotificationBell() {
 									<Badge variant={n.severity === "INFO" ? "secondary" : "destructive"}>
 										{n.severity}
 									</Badge>
-									<span className="text-muted-foreground truncate font-mono">
+									<span className="truncate font-mono text-muted-foreground">
 										{n.container_name}
 									</span>
 									{n.occurrence_count > 1 && <span className="ml-auto">×{n.occurrence_count}</span>}
 								</span>
 								<span className="line-clamp-2">{n.message}</span>
-								<span className="text-muted-foreground block">
+								<span className="block text-muted-foreground">
 									{new Date(n.updated_at).toLocaleString("de-DE")}
 								</span>
 							</Link>

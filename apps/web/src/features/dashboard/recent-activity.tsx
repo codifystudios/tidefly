@@ -29,9 +29,9 @@ export function RecentActivity({ notifications }: { notifications: Notification[
 						<div className="min-w-0 flex-1">
 							<div className="flex gap-2">
 								<span className="truncate font-medium">{n.container_name || "system"}</span>
-								<span className="text-muted-foreground shrink-0">{ago(n.updated_at)}</span>
+								<span className="shrink-0 text-muted-foreground">{ago(n.updated_at)}</span>
 							</div>
-							<p className="text-muted-foreground truncate">{n.message}</p>
+							<p className="truncate text-muted-foreground">{n.message}</p>
 						</div>
 						{n.occurrence_count > 1 && <Badge variant="secondary">×{n.occurrence_count}</Badge>}
 					</div>

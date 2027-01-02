@@ -97,7 +97,7 @@ export function ResourceTable<T>(props: Props<T>) {
 							<TableRow>
 								<TableCell
 									colSpan={columns.length + 2}
-									className="text-muted-foreground py-10 text-center"
+									className="py-10 text-center text-muted-foreground"
 								>
 									{items ? `No ${title.toLowerCase()} found` : "Loading…"}
 								</TableCell>

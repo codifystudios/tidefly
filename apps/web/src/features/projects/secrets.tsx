@@ -70,7 +70,7 @@ export function Secrets({ projectId }: { projectId: string }) {
 					<div className="flex items-center gap-3">
 						<span className="font-mono font-medium">{secret.name}</span>
 						<span className="text-muted-foreground">version {secret.version}</span>
-						<span className="text-muted-foreground truncate">
+						<span className="truncate text-muted-foreground">
 							{(secret.services ?? []).map((s) => s.name).join(", ")}
 						</span>
 						{isAdmin && (
