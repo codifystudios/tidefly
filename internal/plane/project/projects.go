@@ -157,6 +157,14 @@ func (h *Handler) delete(ctx context.Context, input *deleteInput) (*struct{}, er
 	if err != nil {
 		return nil, huma.Error404NotFound("project not found")
 	}
+	// Their containers would keep running, without the secrets deleted here.
+	used, err := h.svc.HasServices(ctx, p.ID)
+	if err != nil {
+		return nil, fmt.Errorf("delete project: %w", err)
+	}
+	if used {
+		return nil, huma.Error409Conflict("delete the services of the project first")
+	}
 	h.dropNetwork(ctx, &p)
 	err = h.svc.Delete(&p)
 	h.log.Audit(ctx, logger.AuditEntry{

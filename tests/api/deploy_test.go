@@ -113,6 +113,7 @@ func TestServiceFromDeployToDelete(t *testing.T) {
 			get(p.Client, web.ID).Status == "running"
 	})
 
+	p.Client.Do(http.MethodDelete, "/projects/"+shop, nil).Want(http.StatusConflict)
 	p.Client.Do(http.MethodDelete, "/manifest/"+web.ID, nil).Want(http.StatusNoContent)
 	p.Eventually("the containers to go", func() bool { return len(p.Runtime.Names()) == 0 })
 	p.Eventually("the service to be gone", func() bool {
