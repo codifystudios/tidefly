@@ -94,8 +94,10 @@ export function ContainersList() {
 			(filter === "all" || (filter === "running") === (c.status === "running")) &&
 			(c.name.toLowerCase().includes(needle) || c.image.toLowerCase().includes(needle))
 	);
+	// Only a service can be deleted: the plane has no way to remove a container alone.
 	const canDelete = (c: Container) =>
-		isAdmin || !!c.labels?.["tidefly.project"] || !!c.labels?.["tidefly.service"];
+		!!c.labels?.["tidefly.service-id"] &&
+		(isAdmin || !!c.labels["tidefly.project"] || !!c.labels["tidefly.service"]);
 
 	return (
 		<div className="space-y-4">

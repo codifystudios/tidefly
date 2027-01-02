@@ -49,7 +49,11 @@ describe("a member", () => {
 });
 
 describe("the list of containers", () => {
-	const container = { image: "nginx:1", created: "2027-01-01T00:00:00Z", labels: {} };
+	const container = {
+		image: "nginx:1",
+		created: "2027-01-01T00:00:00Z",
+		labels: { "tidefly.service-id": "s1" },
+	};
 	const containers = [
 		{ ...container, id: "a", name: "web", status: "running" },
 		{ ...container, id: "b", name: "batch", status: "exited", worker_id: "w1" },
