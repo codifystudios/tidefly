@@ -360,6 +360,9 @@ starts or replaces it: the service is marked as failed, also when other replicas
 it to try again. `restart: never` is refused with it. A job that should end needs
 `restart: on-failure`; otherwise a container that ends with code 0 is started again.
 
+Unlike in Docker, a service with a domain is also started again after it ends with code 0 under
+`on-failure`: a web server ends like that when its server reboots, and it has to come back.
+
 `maintenance.restartCron` restarts a running service on a schedule of five fields in UTC, such as
 `30 4 * * *` for 04:30 each night. The containers restart one after another, each once the one before
 is ready.

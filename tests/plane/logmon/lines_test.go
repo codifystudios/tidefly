@@ -60,6 +60,7 @@ func TestWhatALogReports(t *testing.T) {
 			"write: broken pipe error",
 			"warning: this option is deprecated",
 			"panic: out of memory",
+			"[error] deprecated option, cannot start",
 			"ERROR: failed " + strings.Repeat("x", 300),
 			"Error: in 18+, these images are configured differently",
 			"!",
@@ -80,7 +81,7 @@ func TestWhatALogReports(t *testing.T) {
 
 	var got []string
 	deadline := time.Now().Add(10 * time.Second)
-	for len(got) < 4 {
+	for len(got) < 5 {
 		if time.Now().After(deadline) {
 			t.Fatalf("notifications: %q", got)
 		}
@@ -97,6 +98,7 @@ func TestWhatALogReports(t *testing.T) {
 	slices.Sort(got)
 	want := []string{
 		"db ERROR ERROR: failed " + strings.Repeat("x", 86) + " …",
+		"db ERROR [error] deprecated option, cannot start",
 		"db ERROR connection error: refused",
 		"db FATAL panic: out of memory",
 		"db WARN PostgreSQL upgrade required: run pg_upgrade or use a fresh volume — " +

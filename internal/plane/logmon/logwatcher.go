@@ -29,6 +29,8 @@ var levelPatterns = []struct {
 	pattern *regexp.Regexp
 }{
 	{"FATAL", regexp.MustCompile(`(?i)\b(fatal|panic)\b`)},
+	// A line that calls itself an error is one, whatever else it mentions.
+	{"ERROR", regexp.MustCompile(`(?i)(^\W*|\[|\blevel"?[=:]\s*"?)(error|critical)\b`)},
 	{levelWarn, regexp.MustCompile(`(?i)\bwarn(ing)?\b`)},
 	{levelWarn, regexp.MustCompile(`(?i)\bdeprecated\b`)},
 	{"ERROR", regexp.MustCompile(`(?i)\b(error|err:|exception|fail(ed|ure)?|critical)\b`)},
