@@ -71,7 +71,10 @@ export function GettingStarted({ onClose }: { onClose: () => void }) {
 			</CardHeader>
 			<CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 				{steps.map((step, i) => (
-					<div key={step.title} className="flex flex-col gap-2 rounded-md border p-3">
+					<div
+						key={step.title}
+						className="flex flex-col items-center gap-2 rounded-md border p-4 text-center"
+					>
 						<span
 							className={`flex size-6 items-center justify-center rounded-full text-xs font-medium ${step.done ? "bg-success/15 text-success" : "bg-primary/15 text-primary"}`}
 						>
@@ -80,9 +83,8 @@ export function GettingStarted({ onClose }: { onClose: () => void }) {
 						<p className="text-sm font-medium">{step.title}</p>
 						<p className="flex-1 text-muted-foreground">{step.text}</p>
 						<Button
-							variant="outline"
-							size="sm"
-							className="self-start"
+							variant={step.done ? "outline" : "default"}
+							className="mt-1"
 							nativeButton={false}
 							render={<Link to={step.href} />}
 						>

@@ -46,7 +46,7 @@ export default function Overview() {
 					</p>
 				</div>
 				<div className="flex gap-2">
-					<Button variant="ghost" onClick={() => showGuide(!guide)} aria-expanded={guide}>
+					<Button variant="outline" onClick={() => showGuide(!guide)} aria-expanded={guide}>
 						<CircleHelp /> How it works
 					</Button>
 					<Hint text="Databases and apps, ready with a few fields">
