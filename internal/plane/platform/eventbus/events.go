@@ -97,9 +97,10 @@ func RuntimeEvent(e runtime.ContainerEvent) (Event, bool) {
 
 // Event is the envelope sent over WebSocket to all subscribed clients.
 type Event struct {
-	Type    string `json:"type"`
-	Topic   string `json:"topic"`
-	Payload any    `json:"payload"`
+	Type      string `json:"type"`
+	Topic     string `json:"topic"`
+	ProjectID string `json:"project_id,omitempty"`
+	Payload   any    `json:"payload"`
 }
 
 // ── Payloads ──────────────────────────────────────────────────────────────────
@@ -134,6 +135,7 @@ type ServicePayload struct {
 }
 
 type DeployProgressPayload struct {
+	ProjectID string `json:"project_id,omitempty"`
 	DeployID  string `json:"deploy_id"`
 	ServiceID string `json:"service_id"`
 	Step      string `json:"step"`
@@ -142,11 +144,13 @@ type DeployProgressPayload struct {
 }
 
 type DeployDonePayload struct {
+	ProjectID string `json:"project_id,omitempty"`
 	DeployID  string `json:"deploy_id"`
 	ServiceID string `json:"service_id"`
 }
 
 type DeployFailedPayload struct {
+	ProjectID string `json:"project_id,omitempty"`
 	DeployID  string `json:"deploy_id"`
 	ServiceID string `json:"service_id"`
 	Error     string `json:"error"`

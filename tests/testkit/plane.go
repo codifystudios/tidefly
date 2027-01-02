@@ -27,6 +27,7 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/bootstrap"
 	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
 	"github.com/codifystudios/tidefly/internal/plane/jobs"
+	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"github.com/codifystudios/tidefly/internal/plane/reconciler"
 )
 
@@ -39,6 +40,7 @@ type Plane struct {
 	// Handler is the router of the plane.
 	Handler http.Handler
 
+	Bus        *eventbus.Bus
 	jobs       *jobs.Server
 	agents     *agent.Server
 	reconciler *reconciler.Reconciler
@@ -78,6 +80,7 @@ func Start(t *testing.T) *Plane {
 	}
 	fake := NewRuntime()
 	var (
+		bus    *eventbus.Bus
 		app    *bootstrap.App
 		worker *jobs.Server
 		db     *gorm.DB
@@ -87,7 +90,7 @@ func Start(t *testing.T) *Plane {
 	container := fx.New(
 		bootstrap.Module(), fx.NopLogger,
 		fx.Decorate(func(runtime.Runtime) runtime.Runtime { return fake }),
-		fx.Populate(&app, &worker, &db, &agents, &rec),
+		fx.Populate(&app, &worker, &db, &agents, &rec, &bus),
 	)
 	if err := container.Err(); err != nil {
 		t.Fatalf("assemble the plane: %v", err)
@@ -113,7 +116,7 @@ func Start(t *testing.T) *Plane {
 		}
 	})
 	p := &Plane{
-		t: t, Runtime: fake, DB: db, Handler: app.Handler(),
+		t: t, Runtime: fake, DB: db, Bus: bus, Handler: app.Handler(),
 		jobs: worker, agents: agents, reconciler: rec, agentPort: agentPort,
 	}
 	p.Client = newClient(t, p.Handler)

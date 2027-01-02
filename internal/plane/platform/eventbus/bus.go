@@ -31,18 +31,43 @@ func (b *Bus) Publish(event Event) {
 		return
 	}
 	_ = b.m.BroadcastFilter(data, func(s *melody.Session) bool {
+		b.mu.RLock()
+		defer b.mu.RUnlock()
+		if admin, _ := s.Get("admin"); admin == true {
+			return true
+		}
 		raw, exists := s.Get("topics")
 		if !exists {
-			return true
+			return false
 		}
 		topics, ok := raw.(map[string]bool)
 		if !ok {
+			return false
+		}
+		if !topics[event.Topic] && !topics["*"] {
+			return false
+		}
+		// Events without a project (metrics, worker status) are visible to
+		// every signed-in session. Project events reach only members of that
+		// project, unless they explicitly subscribe to a wider topic set.
+		if event.ProjectID == "" {
 			return true
 		}
-		b.mu.RLock()
-		defer b.mu.RUnlock()
-		return topics[event.Topic] || topics["*"]
+		projects, _ := s.Get("projects")
+		allowed, _ := projects.(map[string]bool)
+		return allowed[event.ProjectID]
 	})
+}
+
+// SetProjects stores the project IDs a session may see.
+func (b *Bus) SetProjects(s *melody.Session, ids []string) {
+	m := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		m[id] = true
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	s.Set("projects", m)
 }
 
 // SetTopics stores the subscribed topics on a session.

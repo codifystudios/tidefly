@@ -96,14 +96,16 @@ func (w *RedeployWorker) finish(svc *models.Service, raw *manifest.ServiceManife
 	id := svc.ID.String()
 	if w.h.bus != nil {
 		w.h.bus.Publish(eventbus.Event{
-			Type:    eventbus.EventDeployDone,
-			Topic:   eventbus.TopicDeploy,
-			Payload: eventbus.DeployDonePayload{DeployID: id, ServiceID: id},
+			Type:      eventbus.EventDeployDone,
+			Topic:     eventbus.TopicDeploy,
+			ProjectID: svc.ProjectID,
+			Payload:   eventbus.DeployDonePayload{DeployID: id, ServiceID: id},
 		})
 		w.h.bus.Publish(eventbus.Event{
-			Type:    eventbus.EventServiceUpdated,
-			Topic:   eventbus.TopicServices,
-			Payload: eventbus.ServicePayload{ID: id, Name: svc.Name},
+			Type:      eventbus.EventServiceUpdated,
+			Topic:     eventbus.TopicServices,
+			ProjectID: svc.ProjectID,
+			Payload:   eventbus.ServicePayload{ID: id, Name: svc.Name, ProjectID: svc.ProjectID},
 		})
 	}
 	w.h.log.Info("jobs", fmt.Sprintf("service redeploy complete: %s (strategy=%s)", svc.Name, strategy))
