@@ -1,10 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Database, Plus } from "lucide-react";
+import { CircleHelp, Database, Plus } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
+import { Hint } from "@/components/hint.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ContainerPanel } from "@/features/dashboard/container-panel.tsx";
+import { GettingStarted } from "@/features/dashboard/getting-started.tsx";
 import { RecentActivity } from "@/features/dashboard/recent-activity.tsx";
 import { ResourcePanel } from "@/features/dashboard/resource-panel.tsx";
 import { StatCards } from "@/features/dashboard/stat-cards.tsx";
@@ -17,6 +20,11 @@ export default function Overview() {
 	const state = useLive();
 	const queries = useQueryClient();
 	const containers = current(data.containers ?? [], state);
+	const [guide, setGuide] = useState(() => localStorage.getItem("guide") !== "hidden");
+	const showGuide = (show: boolean) => {
+		localStorage.setItem("guide", show ? "shown" : "hidden");
+		setGuide(show);
+	};
 
 	const action = useMutation({
 		mutationFn: (v: { id: string; action: "start" | "stop"; worker?: string }) =>
@@ -30,20 +38,34 @@ export default function Overview() {
 	return (
 		<div className="space-y-5">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h1 className="text-lg font-semibold">Dashboard</h1>
+				<div>
+					<h1 className="text-lg font-semibold">Dashboard</h1>
+					<p className="text-muted-foreground">
+						Welcome back{data.user.name ? `, ${data.user.name.split(" ")[0]}` : ""}. This is what
+						runs right now.
+					</p>
+				</div>
 				<div className="flex gap-2">
-					<Button
-						variant="outline"
-						nativeButton={false}
-						render={<Link to="/dashboard/containers/templates" />}
-					>
-						<Database /> Deploy Service
+					<Button variant="outline" onClick={() => showGuide(!guide)} aria-expanded={guide}>
+						<CircleHelp /> How it works
 					</Button>
-					<Button nativeButton={false} render={<Link to="/dashboard/containers/new" />}>
-						<Plus /> Run Container
-					</Button>
+					<Hint text="Databases and apps, ready with a few fields">
+						<Button
+							variant="outline"
+							nativeButton={false}
+							render={<Link to="/dashboard/containers/templates" />}
+						>
+							<Database /> Deploy Service
+						</Button>
+					</Hint>
+					<Hint text="Any image, with your own settings">
+						<Button nativeButton={false} render={<Link to="/dashboard/containers/new" />}>
+							<Plus /> Run Container
+						</Button>
+					</Hint>
 				</div>
 			</div>
+			{guide && <GettingStarted onClose={() => showGuide(false)} />}
 			<StatCards
 				containers={containers}
 				images={data.images?.length ?? 0}

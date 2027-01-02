@@ -36,13 +36,22 @@ async function configure() {
 	await press(project);
 }
 
+// Opens a list and takes one of its entries, as a pointer would.
+async function choose(label: string, option: string) {
+	const trigger = screen.getByLabelText(label);
+	fireEvent.mouseDown(trigger);
+	const entry = await screen.findByRole("option", { name: option });
+	fireEvent.pointerDown(entry, { pointerType: "mouse" });
+	fireEvent.mouseUp(entry);
+	fireEvent.click(entry);
+	await waitFor(() => expect(trigger.textContent).toContain(option));
+}
+
 async function addSecret() {
 	click("Add variable");
 	type(screen.getByLabelText("Variable name"), "TOKEN");
-	type(screen.getByLabelText("Kind of TOKEN"), "secret");
-	const select = screen.getByLabelText("Secret for TOKEN");
-	await waitFor(() => expect(select.textContent).toContain("api-token"));
-	type(select, "api-token");
+	await choose("Kind of TOKEN", "Secret");
+	await choose("Secret for TOKEN", "api-token");
 }
 
 describe("the deploy wizard", () => {

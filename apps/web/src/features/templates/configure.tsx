@@ -1,7 +1,7 @@
 import { Globe } from "lucide-react";
 import { Link } from "react-router";
 
-import { NativeSelect } from "@/components/native-select.tsx";
+import { Choice } from "@/components/choice.tsx";
 import { Dot, Option } from "@/components/option.tsx";
 import { Panel } from "@/components/panel.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -169,18 +169,13 @@ export function Configure({ template, choice, onChange, suggested }: Props) {
 					) : f.type === "select" && f.options ? (
 						<div key={f.key} className="space-y-1">
 							<Label htmlFor={f.key}>{f.label}</Label>
-							<NativeSelect
+							<Choice
 								id={f.key}
 								className="w-full"
 								value={choice.fields[f.key] ?? ""}
-								onChange={(e) => set(f.key, e.target.value)}
-							>
-								{f.options.map((o) => (
-									<option key={o.value} value={o.value}>
-										{o.label}
-									</option>
-								))}
-							</NativeSelect>
+								onChange={(next) => set(f.key, next)}
+								options={f.options.map((o) => ({ value: o.value, label: o.label }))}
+							/>
 						</div>
 					) : (
 						text(f, f.placeholder ?? preset(f))

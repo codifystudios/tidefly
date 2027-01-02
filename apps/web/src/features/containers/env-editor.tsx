@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 
-import { NativeSelect } from "@/components/native-select.tsx";
+import { Choice } from "@/components/choice.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { projectsApi } from "@/lib/api/v1/projects/index.ts";
@@ -33,32 +33,25 @@ export function EnvEditor({ rows, onChange, projectId }: Props) {
 						value={row.name}
 						onChange={(e) => set(row.id, { name: e.target.value })}
 					/>
-					<NativeSelect
+					<Choice
 						aria-label={`Kind of ${row.name}`}
+						className="w-28"
 						value={row.secret ? "secret" : "value"}
-						onChange={(e) => set(row.id, { secret: e.target.value === "secret", text: "" })}
-					>
-						<option value="value">Value</option>
-						<option value="secret" disabled={!projectId}>
-							Secret
-						</option>
-					</NativeSelect>
+						onChange={(next) => set(row.id, { secret: next === "secret", text: "" })}
+						options={[
+							{ value: "value", label: "Value" },
+							{ value: "secret", label: "Secret", disabled: !projectId },
+						]}
+					/>
 					{row.secret ? (
-						<NativeSelect
+						<Choice
 							className="flex-1 font-mono"
 							aria-label={`Secret for ${row.name}`}
+							placeholder="Choose a secret"
 							value={row.text}
-							onChange={(e) => set(row.id, { text: e.target.value })}
-						>
-							<option value="" disabled>
-								Choose a secret
-							</option>
-							{(secrets.data ?? []).map((s) => (
-								<option key={s.name} value={s.name}>
-									{s.name}
-								</option>
-							))}
-						</NativeSelect>
+							onChange={(next) => set(row.id, { text: next })}
+							options={(secrets.data ?? []).map((s) => ({ value: s.name, label: s.name }))}
+						/>
 					) : (
 						<Input
 							className="flex-1 font-mono"
