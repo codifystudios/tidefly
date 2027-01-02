@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+import { Choice } from "@/components/choice.tsx";
 import { CopyField } from "@/components/copy-field.tsx";
-import { NativeSelect } from "@/components/native-select.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -117,18 +117,13 @@ function Form({ projectId, onDone }: { projectId: string; onDone: () => void }) 
 			</div>
 			<div className="space-y-1">
 				<Label htmlFor="wh-provider">Git Provider</Label>
-				<NativeSelect
+				<Choice
 					id="wh-provider"
 					className="w-full"
 					value={provider}
-					onChange={(e) => setProvider(e.target.value as WebhookProvider)}
-				>
-					{Object.entries(guides).map(([value, guide]) => (
-						<option key={value} value={value}>
-							{guide.label}
-						</option>
-					))}
-				</NativeSelect>
+					onChange={(next) => setProvider(next as WebhookProvider)}
+					options={Object.entries(guides).map(([value, guide]) => ({ value, label: guide.label }))}
+				/>
 			</div>
 			<div className="space-y-1">
 				<Label htmlFor="wh-branch">Branch filter (empty = all branches)</Label>

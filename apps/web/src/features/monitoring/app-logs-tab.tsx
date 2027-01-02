@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 
-import { NativeSelect } from "@/components/native-select.tsx";
+import { Choice } from "@/components/choice.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { tokenStore } from "@/lib/api/client.ts";
@@ -93,19 +93,19 @@ export function AppLogsTab() {
 					apply({});
 				}}
 			>
-				<NativeSelect
+				<Choice
 					aria-label="Level"
+					className="w-32"
 					value={level}
-					onChange={(e) => {
-						setLevel(e.target.value);
-						apply({ level: e.target.value });
+					onChange={(next) => {
+						setLevel(next);
+						apply({ level: next });
 					}}
-				>
-					<option value="">All levels</option>
-					{Object.keys(color).map((l) => (
-						<option key={l}>{l}</option>
-					))}
-				</NativeSelect>
+					options={[
+						{ value: "", label: "All levels" },
+						...Object.keys(color).map((l) => ({ value: l, label: l })),
+					]}
+				/>
 				<Input
 					className="w-40"
 					placeholder="Filter component…"

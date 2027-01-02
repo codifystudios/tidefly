@@ -91,3 +91,15 @@ describe("the list of containers", () => {
 		expect(within(dialog).getByText('Delete "web"?')).toBeDefined();
 	});
 });
+
+describe("the guide on the dashboard", () => {
+	it("can be hidden and brought back", async () => {
+		serve({ ...signedIn(), "GET /api/v1/agent/workers": [] });
+		open("/dashboard");
+		await screen.findByText("Getting started");
+		fireEvent.click(screen.getByRole("button", { name: "Hide the guide" }));
+		expect(screen.queryByText("Getting started")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "How it works" }));
+		expect(screen.getByText("Getting started")).toBeTruthy();
+	});
+});

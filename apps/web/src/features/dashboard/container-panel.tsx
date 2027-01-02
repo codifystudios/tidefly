@@ -1,6 +1,7 @@
 import { ChevronRight, Play, Square } from "lucide-react";
 import { Link } from "react-router";
 
+import { Hint } from "@/components/hint.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { containerHref } from "@/lib/api/v1/containers/index.ts";
@@ -31,7 +32,9 @@ export function ContainerPanel({ containers, pendingId, onAction }: Props) {
 			</CardHeader>
 			<CardContent className="divide-y">
 				{containers.length === 0 && (
-					<p className="py-4 text-center text-muted-foreground">Nothing running yet</p>
+					<p className="py-4 text-center text-muted-foreground">
+						Nothing running yet. Start with “Deploy Service” above.
+					</p>
 				)}
 				{containers.slice(0, 8).map((c) => (
 					<div key={c.id} className="flex items-center gap-3 py-2">
@@ -46,24 +49,30 @@ export function ContainerPanel({ containers, pendingId, onAction }: Props) {
 								{c.image}
 							</span>
 						</div>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label={`${c.status === "running" ? "Stop" : "Start"} ${c.name}`}
-							disabled={pendingId === c.id}
-							onClick={() => onAction(c.id, c.status === "running" ? "stop" : "start", c.worker_id)}
-						>
-							{c.status === "running" ? <Square /> : <Play />}
-						</Button>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-label={`Open ${c.name}`}
-							nativeButton={false}
-							render={<Link to={containerHref(c)} />}
-						>
-							<ChevronRight />
-						</Button>
+						<Hint text={c.status === "running" ? "Stop" : "Start"}>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={`${c.status === "running" ? "Stop" : "Start"} ${c.name}`}
+								disabled={pendingId === c.id}
+								onClick={() =>
+									onAction(c.id, c.status === "running" ? "stop" : "start", c.worker_id)
+								}
+							>
+								{c.status === "running" ? <Square /> : <Play />}
+							</Button>
+						</Hint>
+						<Hint text="Details and logs">
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={`Open ${c.name}`}
+								nativeButton={false}
+								render={<Link to={containerHref(c)} />}
+							>
+								<ChevronRight />
+							</Button>
+						</Hint>
 					</div>
 				))}
 			</CardContent>

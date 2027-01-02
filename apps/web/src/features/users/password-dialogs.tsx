@@ -3,8 +3,8 @@ import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Choice } from "@/components/choice.tsx";
 import { CopyField } from "@/components/copy-field.tsx";
-import { NativeSelect } from "@/components/native-select.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
 	Dialog,
@@ -83,14 +83,17 @@ export function CreateUserDialog() {
 							value={email}
 							onChange={(e) => setEmail(e.target.value)}
 						/>
-						<NativeSelect
+						<Choice
+							id="role"
 							aria-label="Role"
+							className="w-full"
 							value={role}
-							onChange={(e) => setRole(e.target.value as UserRole)}
-						>
-							<option value="member">Member</option>
-							<option value="admin">Admin</option>
-						</NativeSelect>
+							onChange={(next) => setRole(next as UserRole)}
+							options={[
+								{ value: "member", label: "Member" },
+								{ value: "admin", label: "Admin" },
+							]}
+						/>
 						<Button type="submit" disabled={create.isPending}>
 							Create User
 						</Button>

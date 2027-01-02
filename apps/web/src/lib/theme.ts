@@ -1,6 +1,10 @@
 export type Theme = "dark" | "light" | "system";
 
-export function applyTheme(theme: Theme = (localStorage.getItem("theme") as Theme) ?? "dark") {
+export function currentTheme(): Theme {
+	return (localStorage.getItem("theme") as Theme | null) ?? "dark";
+}
+
+export function applyTheme(theme: Theme = currentTheme()) {
 	const dark =
 		theme === "dark" ||
 		(theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);

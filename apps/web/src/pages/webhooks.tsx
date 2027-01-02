@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import { NativeSelect } from "@/components/native-select.tsx";
+import { Choice } from "@/components/choice.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { CreateDialog } from "@/features/webhooks/create-dialog.tsx";
 import { WebhookCard } from "@/features/webhooks/webhook-card.tsx";
@@ -31,20 +31,16 @@ export default function Webhooks() {
 				</Button>
 			</div>
 			{projects.length > 1 && (
-				<label className="flex items-center gap-2">
+				<div className="flex items-center gap-2">
 					Project
-					<NativeSelect
+					<Choice
+						aria-label="Project"
 						className="w-56"
 						value={projectId}
-						onChange={(e) => setChosen(e.target.value)}
-					>
-						{projects.map((p) => (
-							<option key={p.id} value={p.id}>
-								{p.name}
-							</option>
-						))}
-					</NativeSelect>
-				</label>
+						onChange={setChosen}
+						options={projects.map((p) => ({ value: p.id, label: p.name }))}
+					/>
+				</div>
 			)}
 			{query.error && <p className="text-destructive">{query.error.message}</p>}
 			{(query.isSuccess || !projectId) && webhooks.length === 0 && (

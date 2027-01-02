@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleX } from "lucide-react";
 import { useState } from "react";
 
-import { NativeSelect } from "@/components/native-select.tsx";
+import { Choice } from "@/components/choice.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { logsApi } from "@/lib/api/v1/logs/index.ts";
@@ -47,19 +47,20 @@ export function AuditLogsTab() {
 					value={action}
 					onChange={(e) => setAction(e.target.value)}
 				/>
-				<NativeSelect
+				<Choice
 					aria-label="Result"
+					className="w-28"
 					value={success}
-					onChange={(e) => {
-						const next = e.target.value as typeof success;
-						setSuccess(next);
-						apply(next);
+					onChange={(next) => {
+						setSuccess(next as typeof success);
+						apply(next as typeof success);
 					}}
-				>
-					<option value="">All</option>
-					<option value="true">Success</option>
-					<option value="false">Failed</option>
-				</NativeSelect>
+					options={[
+						{ value: "", label: "All" },
+						{ value: "true", label: "Success" },
+						{ value: "false", label: "Failed" },
+					]}
+				/>
 				<Button type="submit" variant="outline">
 					Apply
 				</Button>

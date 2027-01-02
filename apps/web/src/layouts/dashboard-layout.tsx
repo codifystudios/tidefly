@@ -1,12 +1,9 @@
-import { useLogout } from "@refinedev/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, Monitor, Moon, Sun, UserIcon } from "lucide-react";
 import { Fragment, Suspense, useEffect, useMemo } from "react";
-import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 
 import { AppSidebar } from "@/components/app-sidebar.tsx";
 import { Loading } from "@/components/loading.tsx";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -16,22 +13,13 @@ import {
 	BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu.tsx";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar.tsx";
+import { UserMenu } from "@/features/account/user-menu.tsx";
 import { NotificationBell } from "@/features/notifications/bell.tsx";
 import { UpdateDialog } from "@/features/update/update-dialog.tsx";
 import { dashboardApi } from "@/lib/api/v1/dashboard/index.ts";
 import { isAdminPage } from "@/lib/features/auth/access.ts";
 import { live } from "@/lib/live.ts";
-import { setTheme } from "@/lib/theme.ts";
 import { DashboardContext, type Dashboard } from "@/providers/dashboard.ts";
 
 function Crumbs() {
@@ -60,60 +48,6 @@ function Crumbs() {
 				})}
 			</BreadcrumbList>
 		</Breadcrumb>
-	);
-}
-
-function UserMenu({ user, isAdmin }: Pick<Dashboard, "user" | "isAdmin">) {
-	const navigate = useNavigate();
-	const { mutate: logout } = useLogout();
-	const initials = (user.name || user.email || "U")
-		.split(" ")
-		.map((part) => part[0])
-		.join("")
-		.toUpperCase()
-		.slice(0, 2);
-
-	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu" />
-				}
-			>
-				<Avatar className="size-7">
-					<AvatarFallback className="text-xs">{initials}</AvatarFallback>
-				</Avatar>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-56">
-				<div className="px-2 py-1.5">
-					<p className="text-sm font-medium">{user.name}</p>
-					<p className="truncate text-xs text-muted-foreground">{user.email}</p>
-				</div>
-				<DropdownMenuSeparator />
-				<DropdownMenuItem
-					onClick={() => void navigate(isAdmin ? "/dashboard/settings" : "/change-password")}
-				>
-					<UserIcon /> {isAdmin ? "Profile" : "Change password"}
-				</DropdownMenuItem>
-				<DropdownMenuSeparator />
-				<DropdownMenuGroup>
-					<DropdownMenuLabel>Theme</DropdownMenuLabel>
-					<DropdownMenuItem onClick={() => setTheme("light")}>
-						<Sun /> Light
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => setTheme("dark")}>
-						<Moon /> Dark
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => setTheme("system")}>
-						<Monitor /> System
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
-				<DropdownMenuSeparator />
-				<DropdownMenuItem variant="destructive" onClick={() => logout()}>
-					<LogOut /> Logout
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
 	);
 }
 
@@ -181,7 +115,7 @@ export default function DashboardLayout() {
 
 	return (
 		<DashboardContext value={dashboard}>
-			<SidebarProvider style={{ "--sidebar-width": "17rem" } as React.CSSProperties}>
+			<SidebarProvider style={{ "--sidebar-width": "13.5rem" } as React.CSSProperties}>
 				<AppSidebar />
 				<SidebarInset className="min-w-0">
 					<header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
