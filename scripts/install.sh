@@ -59,10 +59,16 @@ check_deps() {
 }
 
 # ── Get latest version ────────────────────────────────────────────────────────
-get_latest_version() {
-    curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
-        | grep '"tag_name"' \
+tag_of() {
+    curl -fsSL "https://api.github.com/repos/${REPO}/$1" 2>/dev/null \
+        | grep -m 1 '"tag_name"' \
         | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/'
+}
+
+# "latest" leaves out pre-releases: before the first stable one, the newest
+# release is taken.
+get_latest_version() {
+    tag_of "releases/latest" || tag_of "releases?per_page=1" || true
 }
 
 # ── PATH hint for non-root ────────────────────────────────────────────────────
