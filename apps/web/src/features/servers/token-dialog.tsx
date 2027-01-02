@@ -16,8 +16,12 @@ import { Input } from "@/components/ui/input.tsx";
 import { agentApi } from "@/lib/api/v1/agent/index.ts";
 import { formatDateTime } from "@/lib/format.ts";
 
+// The certificate names the host of the dashboard, so the worker has to use it too.
+const planeHost = () =>
+	window.location.hostname === "localhost" ? "YOUR_PLANE_HOST" : window.location.hostname;
+
 const installCommand = (token: string) =>
-	`curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh | sudo PLANE_TOKEN=${token} PLANE_ENDPOINT=YOUR_PLANE_HOST:7443 sh`;
+	`curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh | sudo PLANE_TOKEN=${token} PLANE_ENDPOINT=${planeHost()}:7443 sh`;
 
 export function TokenDialog() {
 	const queries = useQueryClient();
@@ -57,8 +61,7 @@ export function TokenDialog() {
 						<CopyField label="Registration token" value={create.data.token} />
 						<CopyField label="Install command" value={installCommand(create.data.token)} />
 						<p className="text-muted-foreground">
-							Replace YOUR_PLANE_HOST with the hostname or IP of your Plane. The server appears in
-							the list once it has registered.
+							Run it on the new server. The server appears in the list once it has registered.
 						</p>
 					</div>
 				) : (
