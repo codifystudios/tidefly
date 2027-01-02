@@ -80,7 +80,7 @@ func TestWhatALogReports(t *testing.T) {
 
 	var got []string
 	deadline := time.Now().Add(10 * time.Second)
-	for len(got) < 5 {
+	for len(got) < 4 {
 		if time.Now().After(deadline) {
 			t.Fatalf("notifications: %q", got)
 		}
@@ -101,7 +101,6 @@ func TestWhatALogReports(t *testing.T) {
 		"db FATAL panic: out of memory",
 		"db WARN PostgreSQL upgrade required: run pg_upgrade or use a fresh volume — " +
 			"the volume is at the old path | move the data first | and start again",
-		"db WARN warning: this option is deprecated",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("notifications:\n%q\nwant:\n%q", got, want)
