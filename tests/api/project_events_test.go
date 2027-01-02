@@ -169,24 +169,34 @@ spec:
 		p.DB.Model(&models.ProjectMember{}).Where("user_id = ? AND project_id = ?", created.User.ID, own).Count(&count)
 		return count == 0
 	})
+	// Give the marker a unique payload so a late service.updated of ownsvc
+	// cannot be mistaken for it.
+	const markerName = "after-removal-marker"
 	marker := eventbus.Event{
 		Type:      eventbus.EventServiceUpdated,
 		Topic:     eventbus.TopicServices,
 		ProjectID: own,
-		Payload:   eventbus.ServicePayload{ID: ownSvc.ID, Name: "ownsvc", ProjectID: own},
+		Payload:   eventbus.ServicePayload{ID: ownSvc.ID, Name: markerName, ProjectID: own},
 	}
 	p.Bus.Publish(marker)
 
+	isMarker := func(ev eventbus.Event) bool {
+		if ev.Type != marker.Type || ev.ProjectID != own {
+			return false
+		}
+		payload, ok := ev.Payload.(map[string]any)
+		return ok && payload["name"] == markerName
+	}
 	deadline := time.Now().Add(2 * time.Second)
 	var sawAdminMarker bool
 	for time.Now().Before(deadline) {
 		select {
 		case ev := <-adminEvents:
-			if ev.Type == marker.Type && ev.ProjectID == own {
+			if isMarker(ev) {
 				sawAdminMarker = true
 			}
 		case ev := <-memberEvents:
-			if ev.Type == marker.Type && ev.ProjectID == own {
+			if isMarker(ev) {
 				t.Fatalf("member received an event after removal: %+v", ev)
 			}
 			expectNoForeignEvents(t, ev, own)
