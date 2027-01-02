@@ -8,7 +8,7 @@
 		"build": "vp build",
 		"preview": "vp preview",
 		"test": "vp test run",
-		"check": "tsc --noEmit",
+		"check": "vp check",
 		"lint": "vp lint && vp fmt --check",
 		"format": "vp fmt",
 		"generate": "openapi-typescript ../../docs/openapi.json -o src/lib/api/schema.d.ts"

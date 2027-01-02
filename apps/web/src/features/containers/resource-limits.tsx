@@ -171,9 +171,10 @@ export function LimitFields({ value, onChange, compact = false }: FieldsProps) {
 				onChange={(restart_policy) => set({ restart_policy })}
 			/>
 			{!compact && value.restart_policy === "on-failure" && (
-				<label className="flex items-center gap-2">
+				<div className="flex items-center gap-2">
 					Max retries
 					<Input
+						aria-label="Max retries"
 						type="number"
 						min="0"
 						max="100"
@@ -182,7 +183,7 @@ export function LimitFields({ value, onChange, compact = false }: FieldsProps) {
 						onChange={(e) => set({ max_retries: Number(e.target.value) })}
 					/>
 					<span className="text-muted-foreground">(0 = unlimited)</span>
-				</label>
+				</div>
 			)}
 		</div>
 	);
@@ -254,9 +255,9 @@ export function ContainerLimits({ containerId, worker }: { containerId: string; 
 					{saving ? "Applying…" : restarts ? "Apply & Restart" : "Apply Changes"}
 				</Button>
 				{result && (
-					<p role="status" className={result.ok ? "text-success" : "text-destructive"}>
+					<output className={result.ok ? "text-success" : "text-destructive"}>
 						{result.message}
-					</p>
+					</output>
 				)}
 			</div>
 		</div>

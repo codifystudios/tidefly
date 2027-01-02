@@ -21,7 +21,7 @@ export function ColorPicker({
 	onChange: (color: string) => void;
 }) {
 	return (
-		<div role="group" aria-label="Color" className="flex flex-wrap gap-2">
+		<fieldset aria-label="Color" className="flex flex-wrap gap-2">
 			{projectColors.map((color) => (
 				<button
 					key={color}
@@ -33,6 +33,6 @@ export function ColorPicker({
 					onClick={() => onChange(color)}
 				/>
 			))}
-		</div>
+		</fieldset>
 	);
 }
