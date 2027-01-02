@@ -10,6 +10,8 @@
 # For the rootless runtime of a user add AGENT_USER=name. Root only sets up the
 # firewall and lets the services of that user start at boot, the agent runs as
 # the user. Rootless Docker needs version 29.5 or newer.
+#
+# To remove the agent again: ... | sudo sh -s -- uninstall
 # =============================================================================
 set -eu
 # The braces make the shell read all of the script before it runs any of it.
@@ -66,6 +68,70 @@ asuser() {
     DBUS_SESSION_BUS_ADDRESS="unix:path=$RUN_DIR/bus" DOCKER_HOST="unix://$RUN_DIR/docker.sock" \
     PATH="$USER_HOME/bin:$PATH" "$@"
 }
+
+# ── Uninstall ─────────────────────────────────────────────────────────────────
+# The counterpart of "tidefly-installer uninstall": the agent, what Tidefly
+# deployed here and the settings go, volumes with their data stay.
+uninstall() {
+  if [ "${1:-}" != "--yes" ]; then
+    info "This removes the agent, every service Tidefly deployed here and the settings of the agent."
+    { printf 'Type "yes" to go on: ' > /dev/tty && read -r answer < /dev/tty; } 2> /dev/null \
+      || error "Without a terminal uninstall needs --yes: sudo sh -s -- uninstall --yes"
+    [ "$answer" = "yes" ] || error "Nothing was removed"
+  fi
+
+  if [ -n "$AGENT_USER" ]; then
+    cd /
+    systemctl start "user@$AGENT_UID.service" || error "The services of $AGENT_USER do not start"
+    asuser systemctl --user disable --now tidefly-agent.service > /dev/null 2>&1 || true
+    asuser rm -f "$USER_HOME/.config/systemd/user/tidefly-agent.service"
+    asuser systemctl --user daemon-reload > /dev/null 2>&1 || true
+  elif command -v systemctl > /dev/null 2>&1; then
+    systemctl disable --now tidefly-agent.service > /dev/null 2>&1 || true
+    rm -f /etc/systemd/system/tidefly-agent.service
+  fi
+
+  for rt in docker podman; do
+    asuser "$rt" info > /dev/null 2>&1 || continue
+    # The agent first, so that the plane does not deploy anew what goes next.
+    for c in "${CONTAINER_NAME}_updater" "$CONTAINER_NAME"; do
+      ! asuser "$rt" inspect "$c" > /dev/null 2>&1 || asuser "$rt" rm -f -v "$c" > /dev/null
+    done
+    for image in $(asuser "$rt" images --format '{{.Repository}}:{{.Tag}}' | grep '/tidefly-agent:' || true); do
+      asuser "$rt" rmi "$image" > /dev/null 2>&1 || true
+    done
+    if asuser "$rt" inspect tidefly_backend > /dev/null 2>&1; then
+      warn "The plane runs here too, its services stay"
+      continue
+    fi
+    info "Removing the services and networks of Tidefly from $rt..."
+    for label in tidefly.service tidefly.gateway; do
+      for id in $(asuser "$rt" ps -a --filter "label=$label" --format '{{.ID}}'); do
+        asuser "$rt" rm -f "$id" > /dev/null || warn "Container $id stays"
+      done
+    done
+    for network in $(asuser "$rt" network ls --format '{{.Name}}' | grep '^tidefly_' || true); do
+      asuser "$rt" network rm "$network" > /dev/null || warn "Network $network stays"
+    done
+  done
+
+  if command -v systemctl > /dev/null 2>&1; then
+    systemctl disable --now tidefly-agent-firewall.service > /dev/null 2>&1 || true
+    rm -f /etc/systemd/system/tidefly-agent-firewall.service
+    systemctl daemon-reload
+  fi
+  ! command -v nft > /dev/null 2>&1 || nft delete table inet tidefly_agent > /dev/null 2>&1 || true
+
+  [ -z "$AGENT_USER" ] || asuser rm -rf "$CONFIG_DIR"
+  rm -rf "$SYSTEM_DIR"
+  success "The Tidefly agent is removed. Delete this server under Servers in the dashboard."
+}
+
+case "${1:-}" in
+  "") ;;
+  uninstall) uninstall "${2:-}"; exit 0 ;;
+  *) error "Unknown argument $1" ;;
+esac
 
 # ── Validate required inputs ──────────────────────────────────────────────────
 [ -n "${PLANE_ENDPOINT:-}" ] || error "PLANE_ENDPOINT is required (e.g. plane.example.com:7443)"
