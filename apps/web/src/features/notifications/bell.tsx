@@ -1,0 +1,126 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Bell, Check, CheckCheck, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.tsx";
+import { notificationsApi } from "@/lib/api/v1/notifications/index.ts";
+import { live } from "@/lib/live.ts";
+import { useDashboard } from "@/providers/dashboard.ts";
+
+export function NotificationBell() {
+	const { data } = useDashboard();
+	const queries = useQueryClient();
+	const [open, setOpen] = useState(false);
+	const unread = (data.notifications ?? []).filter((n) => !n.acknowledged_at);
+	const refresh = () => queries.invalidateQueries({ queryKey: ["dashboard"] });
+
+	useEffect(
+		() =>
+			live.on("notification.created", () => queries.invalidateQueries({ queryKey: ["dashboard"] })),
+		[queries]
+	);
+
+	const change = useMutation({
+		mutationFn: (run: () => Promise<unknown>) => run(),
+		onSuccess: refresh,
+		onError: (error) => toast.error(error.message),
+	});
+	const ids = unread.map((n) => n.id);
+
+	return (
+		<Popover open={open} onOpenChange={setOpen}>
+			<PopoverTrigger
+				render={
+					<Button variant="ghost" size="icon" className="relative" aria-label="Notifications" />
+				}
+			>
+				<Bell />
+				{unread.length > 0 && (
+					<span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 min-w-4 rounded-sm px-1 text-[10px] font-bold">
+						{unread.length > 99 ? "99+" : unread.length}
+					</span>
+				)}
+			</PopoverTrigger>
+			<PopoverContent align="end" className="w-96">
+				<div className="flex items-center justify-between">
+					<p className="font-medium">Notifications</p>
+					<div className="flex gap-1">
+						{unread.length > 0 && (
+							<Button
+								variant="ghost"
+								size="xs"
+								onClick={() => change.mutate(() => notificationsApi.acknowledgeAll(ids))}
+							>
+								<CheckCheck /> All done
+							</Button>
+						)}
+						<Button
+							variant="ghost"
+							size="xs"
+							onClick={() =>
+								change.mutate(async () => {
+									await notificationsApi.acknowledgeAll(ids);
+									await notificationsApi.clearAcknowledged();
+								})
+							}
+						>
+							<Trash2 /> Clear
+						</Button>
+					</div>
+				</div>
+				<div className="max-h-96 overflow-y-auto">
+					{unread.length === 0 && (
+						<p className="text-muted-foreground py-8 text-center">All clear</p>
+					)}
+					{unread.map((n) => (
+						<div key={n.id} className="flex gap-2 border-b py-2 last:border-0">
+							<Link
+								className="min-w-0 flex-1 space-y-1"
+								to={
+									n.container_id
+										? `/dashboard/containers/${n.container_id}?tab=logs`
+										: "/dashboard/containers"
+								}
+								onClick={() => setOpen(false)}
+							>
+								<span className="flex items-center gap-2">
+									<Badge variant={n.severity === "INFO" ? "secondary" : "destructive"}>
+										{n.severity}
+									</Badge>
+									<span className="text-muted-foreground truncate font-mono">
+										{n.container_name}
+									</span>
+									{n.occurrence_count > 1 && <span className="ml-auto">×{n.occurrence_count}</span>}
+								</span>
+								<span className="line-clamp-2">{n.message}</span>
+								<span className="text-muted-foreground block">
+									{new Date(n.updated_at).toLocaleString("de-DE")}
+								</span>
+							</Link>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label="Mark as done"
+								onClick={() => change.mutate(() => notificationsApi.acknowledge(n.id))}
+							>
+								<Check />
+							</Button>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label="Delete notification"
+								onClick={() => change.mutate(() => notificationsApi.delete(n.id))}
+							>
+								<X />
+							</Button>
+						</div>
+					))}
+				</div>
+			</PopoverContent>
+		</Popover>
+	);
+}

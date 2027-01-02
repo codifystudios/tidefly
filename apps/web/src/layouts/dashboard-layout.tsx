@@ -26,6 +26,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar.tsx";
+import { NotificationBell } from "@/features/notifications/bell.tsx";
 import { dashboardApi } from "@/lib/api/v1/dashboard/index.ts";
 import { isAdminPage } from "@/lib/features/auth/access.ts";
 import { live } from "@/lib/live.ts";
@@ -168,6 +169,7 @@ export default function DashboardLayout() {
 						<SidebarTrigger />
 						<Crumbs />
 						<div className="ml-auto flex items-center gap-2">
+							{dashboard.isAdmin && <NotificationBell />}
 							<UserMenu user={dashboard.user} isAdmin={dashboard.isAdmin} />
 						</div>
 					</header>

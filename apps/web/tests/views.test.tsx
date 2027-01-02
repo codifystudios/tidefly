@@ -1,7 +1,9 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { open, serve, signedIn } from "./setup.ts";
+import { live } from "@/lib/live.ts";
+
+import { admin, open, serve, signedIn } from "./setup.ts";
 
 const created = "2027-01-01T00:00:00Z";
 
@@ -51,5 +53,24 @@ describe("the list of volumes", () => {
 		search("nfs");
 		expect(screen.queryByText("postgres-data")).toBeNull();
 		expect(screen.getByText("uploads")).toBeDefined();
+	});
+});
+
+describe("the system tab", () => {
+	it("draws the usage once metrics arrive", async () => {
+		serve(signedIn({ ...admin, role: "member" }));
+		open("/dashboard/monitoring");
+		await screen.findByText("Waiting for measurements…");
+		const metrics = { mem_percent: 40, disk_used: 512, disk_total: 2048 };
+		act(() => {
+			live.emit("system.metrics", { ...metrics, cpu_percent: 10 });
+			live.emit("system.metrics", { ...metrics, cpu_percent: 20 });
+		});
+		expect(await screen.findByRole("img", { name: "CPU, now 20%" })).toBeDefined();
+		expect(screen.getByRole("img", { name: "Memory, now 40%" })).toBeDefined();
+		expect(screen.getByRole("img", { name: "Disk, now 25%" })).toBeDefined();
+		// A member sees no logs, so none are asked for.
+		expect(screen.queryByRole("tab", { name: "Audit Log" })).toBeNull();
+		live.disconnect();
 	});
 });
