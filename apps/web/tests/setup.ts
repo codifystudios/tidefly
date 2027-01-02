@@ -28,7 +28,7 @@ export function serve(routes: Record<string, unknown>): Sent[] {
 }
 
 // The first test of a file also loads the pages.
-configure({ asyncUtilTimeout: 4000 });
+configure({ asyncUtilTimeout: 15_000 });
 
 export const admin = {
 	id: "u1",

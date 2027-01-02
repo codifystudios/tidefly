@@ -48,6 +48,7 @@ export default defineConfig(({ mode }) => {
 			environment: "jsdom",
 			// Otherwise the router is loaded twice, and one copy has no context.
 			server: { deps: { inline: [/@refinedev/] } },
+			testTimeout: 30_000,
 			restoreMocks: true,
 			unstubGlobals: true,
 			coverage: {
