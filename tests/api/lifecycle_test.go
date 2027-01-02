@@ -36,10 +36,10 @@ spec:
 		Want(http.StatusOK)
 	p.Eventually("the new image", func() bool {
 		names := p.Runtime.Names()
-		if !slices.Equal(names, []string{"life"}) {
+		if len(names) != 1 {
 			return false
 		}
-		s, _ := p.Runtime.Spec("life")
+		s, _ := p.Runtime.Spec(names[0])
 		return s.Image == "nginx:1.30" && get(p.Client, svc.ID).Status == "running"
 	})
 

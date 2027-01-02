@@ -9,7 +9,7 @@ volumes:
 
 services:
   traefik:
-    image: traefik:v3.7
+    image: docker.io/library/traefik:v3.7
     container_name: tidefly_traefik_dev
     labels:
       tidefly.internal: "true"
@@ -41,7 +41,7 @@ services:
       - "--experimental.plugins.coraza-http-wasm-traefik.version=v0.3.0"
 
   postgres:
-    image: postgres:18-alpine
+    image: docker.io/library/postgres:18-alpine
     container_name: tidefly_postgres_dev
     labels:
       tidefly.internal: "true"

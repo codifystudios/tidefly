@@ -80,6 +80,13 @@ func (s *Service) Update(p *models.Project, fields UpdateFields) ([]string, erro
 	return changes, nil
 }
 
+// HasServices reports whether services are deployed in the project.
+func (s *Service) HasServices(ctx context.Context, id string) (bool, error) {
+	var n int64
+	err := s.db.WithContext(ctx).Model(&models.Service{}).Where("project_id = ?", id).Count(&n).Error
+	return n > 0, err
+}
+
 func (s *Service) Delete(p *models.Project) error {
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		if err := secret.DeleteProject(tx, p.ID); err != nil {

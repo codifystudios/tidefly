@@ -17,6 +17,8 @@ set -eu
 
 IMAGE="ghcr.io/codifystudios/tidefly-agent"
 TAG="${TIDEFLY_VERSION:-latest}"
+# Images are tagged without the "v" of the release.
+TAG="${TAG#v}"
 CONTAINER_NAME="tidefly-agent"
 SYSTEM_DIR="/etc/tidefly-agent"
 CONFIG_DIR="$SYSTEM_DIR"

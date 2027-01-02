@@ -76,6 +76,49 @@ func TestSetUpPodman(t *testing.T) {
 	})
 }
 
+// Without polkit only root may switch lingering on, also when it already is.
+func TestLinger(t *testing.T) {
+	args := withDomain("--runtime", "podman", "--skip-admin")
+	for name, tt := range map[string]struct {
+		loginctl string
+		want     string
+	}{
+		"already on": {loginctl: "echo yes"},
+		"refused":    {loginctl: `[ "$1" = show-user ] && echo no && exit 0; exit 1`, want: "sudo loginctl enable-linger"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHost(t)
+			script := "#!/bin/sh\n" + tt.loginctl + "\n"
+			if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), "loginctl"), []byte(script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			// The fake Podman answers nothing else, so the run ends later anyway.
+			h.tool("podman")
+			_, err := h.run("", args...)
+			got := err != nil && strings.Contains(err.Error(), "linger")
+			if got != (tt.want != "") || got && !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v", err)
+			}
+		})
+	}
+}
+
+func TestRootlessWebPorts(t *testing.T) {
+	h := newHost(t)
+	h.tool("podman")
+	h.portStart = filepath.Join(t.TempDir(), "ports")
+	if err := os.WriteFile(h.portStart, []byte("1024\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := h.run("", withDomain("--runtime", "podman", "--skip-admin")...)
+	if err == nil || !strings.Contains(err.Error(), "ip_unprivileged_port_start=80") {
+		t.Errorf("err = %v", err)
+	}
+	if calls := h.calls(); strings.Contains(calls, "up -d") {
+		t.Errorf("installed anyway:\n%s", calls)
+	}
+}
+
 func TestFail2ban(t *testing.T) {
 	h := newHost(t)
 	h.root = true

@@ -22,6 +22,8 @@ type Options struct {
 	Root bool
 	// Jail is the file Fail2ban reads its own settings from.
 	Jail string
+	// PortStart holds the first port a user may listen on; empty skips the check.
+	PortStart string
 }
 
 type flags struct {
@@ -76,12 +78,13 @@ func NewCommand(opts Options) *cobra.Command {
 func DefaultOptions() Options {
 	terminal, secret := stdin()
 	return Options{
-		In:       os.Stdin,
-		Out:      os.Stdout,
-		Terminal: terminal,
-		Secret:   secret,
-		API:      "http://localhost:8181",
-		Root:     os.Geteuid() == 0,
-		Jail:     "/etc/fail2ban/jail.local",
+		In:        os.Stdin,
+		Out:       os.Stdout,
+		Terminal:  terminal,
+		Secret:    secret,
+		API:       "http://localhost:8181",
+		Root:      os.Geteuid() == 0,
+		Jail:      "/etc/fail2ban/jail.local",
+		PortStart: "/proc/sys/net/ipv4/ip_unprivileged_port_start",
 	}
 }

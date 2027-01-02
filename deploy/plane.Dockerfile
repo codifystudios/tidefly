@@ -64,6 +64,8 @@ COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 WORKDIR /app
 COPY --from=builder /out/tidefly-plane .
 COPY --from=builder /out/healthcheck .
+# podman-compose runs every check through a shell, which scratch has not.
+COPY --from=builder /out/healthcheck /bin/sh
 
 ARG VERSION=dev
 ARG COMMIT=unknown
