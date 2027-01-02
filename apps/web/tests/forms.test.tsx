@@ -223,3 +223,28 @@ describe("the secrets of a project", () => {
 		expect(screen.queryByRole("button", { name: /Delete|Edit/ })).toBeNull();
 	});
 });
+
+describe("the mail settings", () => {
+	it("keep the stored password when none is typed", async () => {
+		const sent = serve({
+			...signedIn(),
+			"GET /api/v1/admin/settings": { smtp_host: "mail.test", smtp_port: 25 },
+			"PATCH /api/v1/admin/settings": {},
+		});
+		open("/dashboard/settings");
+		fireEvent.click(await screen.findByRole("tab", { name: "SMTP" }));
+		fireEvent.change(await screen.findByLabelText("From Address"), {
+			target: { value: "tidefly@mail.test" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+		await waitFor(() =>
+			expect(sent.find((r) => r.method === "PATCH")?.body).toEqual({
+				smtp_host: "mail.test",
+				smtp_port: 25,
+				smtp_username: "",
+				smtp_from: "tidefly@mail.test",
+				smtp_tls_enabled: false,
+			})
+		);
+	});
+});
