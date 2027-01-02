@@ -191,7 +191,6 @@ func TestContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkPortTaken(ctx, t, rt)
-
 	seen := collect(ctx, rt)
 
 	spec := runtime.ContainerSpec{
@@ -213,7 +212,6 @@ func TestContract(t *testing.T) {
 	}
 
 	checkRunning(ctx, t, rt)
-	checkLists(ctx, t, rt)
 	checkUpdate(ctx, t, rt)
 	checkNetworks(ctx, t, rt)
 	peer := checkPeer(ctx, t, rt)
@@ -244,6 +242,7 @@ func checkRunning(ctx context.Context, t *testing.T, rt runtime.Runtime) {
 		return err == nil && d.Health == "healthy"
 	})
 	checkDetails(ctx, t, rt, d)
+	checkLists(ctx, t, rt)
 	checkUse(ctx, t, rt)
 	checkCommands(ctx, t, rt)
 	checkHangup(ctx, t, rt)
