@@ -1,5 +1,5 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type TemplateSummary = Schemas["Summary"];
-export type ServiceTemplate = Schemas["Template"];
-export type TemplateField = Schemas["TemplateField"];
+export type TemplateSummary = gen.Summary;
+export type ServiceTemplate = gen.Template;
+export type TemplateField = gen.TemplateField;

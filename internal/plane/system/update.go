@@ -33,21 +33,13 @@ type UpdateOutput struct {
 
 var componentImages = map[string]string{
 	componentPlane: "ghcr.io/codifystudios/tidefly-plane",
-	componentUI:    "ghcr.io/codifystudios/tidefly-ui",
 }
 
-func containerName(component string) string {
-	name := os.Getenv("TIDEFLY_CONTAINER_NAME")
-	switch component {
-	case componentPlane:
-		if name != "" {
-			return name
-		}
-		return "tidefly_backend"
-	case componentUI:
-		return "tidefly_ui"
+func planeContainer() string {
+	if name := os.Getenv("TIDEFLY_CONTAINER_NAME"); name != "" {
+		return name
 	}
-	return ""
+	return "tidefly_backend"
 }
 
 func (h *Handler) updateSelf(ctx context.Context, _ *UpdateInput) (*UpdateOutput, error) {
@@ -70,7 +62,7 @@ func (h *Handler) updateSelf(ctx context.Context, _ *UpdateInput) (*UpdateOutput
 
 	if len(toUpdate) == 0 {
 		out := &UpdateOutput{}
-		out.Body.Message = "the plane and the dashboard are up to date; agents are updated on their servers"
+		out.Body.Message = "the plane is up to date; agents are updated on their servers"
 		return out, nil
 	}
 
@@ -103,36 +95,20 @@ func (h *Handler) pullAndRestartAll(ctx context.Context, components []ComponentV
 	}
 	defer func() { _ = cli.Close() }()
 
-	// Everything is fetched before anything changes.
-	for _, c := range components {
-		img, ok := componentImages[c.Name]
-		if !ok {
-			continue
-		}
-		if err := h.pull(ctx, cli, img+":latest"); err != nil {
-			return fmt.Errorf("pull %s: %w", img, err)
-		}
+	// The plane is the only component: everything is fetched before it changes.
+	if !slices.ContainsFunc(components, func(c ComponentVersion) bool { return c.Name == componentPlane }) {
+		return nil
 	}
-
-	// The UI first: replacing the plane ends this process.
-	for _, name := range []string{componentUI, componentPlane} {
-		if !slices.ContainsFunc(components, func(c ComponentVersion) bool { return c.Name == name }) {
-			continue
-		}
-		cn, image := containerName(name), componentImages[name]+":latest"
-		h.publishProgress("restarting", "replacing "+cn)
-		if name == componentPlane {
-			if err := selfupdate.HandOver(ctx, cli, cn, image); err != nil {
-				return fmt.Errorf("update %s: %w", cn, err)
-			}
-			h.publishProgress("restarting", "the plane restarts in a moment")
-			continue
-		}
-		if err := selfupdate.Swap(ctx, cli, cn, image); err != nil {
-			return fmt.Errorf("update %s: %w", cn, err)
-		}
-		h.publishProgress("restarted", cn+" updated")
+	name, image := planeContainer(), componentImages[componentPlane]+":latest"
+	if err := h.pull(ctx, cli, image); err != nil {
+		return fmt.Errorf("pull %s: %w", image, err)
 	}
+	// Replacing the plane ends this process.
+	h.publishProgress("restarting", "replacing "+name)
+	if err := selfupdate.HandOver(ctx, cli, name, image); err != nil {
+		return fmt.Errorf("update %s: %w", name, err)
+	}
+	h.publishProgress("restarting", "the plane restarts in a moment")
 
 	globalVersionCache.set(nil)
 

@@ -105,8 +105,12 @@ func TestServicesCannotTakeOverRoutes(t *testing.T) {
 	if cfg.HTTP.Routers["tidefly-api"].Service != "tidefly-backend-svc" {
 		t.Errorf("api router = %+v", cfg.HTTP.Routers["tidefly-api"])
 	}
+	// The plane serves the dashboard, and webhooks and /health arrive on its host.
+	if r := cfg.HTTP.Routers["tidefly-ui"]; r.Rule != "Host(`"+dashboard+"`)" || r.Service != "tidefly-backend-svc" {
+		t.Errorf("dashboard router = %+v", r)
+	}
 	got := upstreams(cfg)
-	if got[dashboard] != "http://tidefly_ui:3000" {
+	if got[dashboard] != "http://tidefly_backend:8181" {
 		t.Errorf("dashboard leads to %s", got[dashboard])
 	}
 	if got["dup."+base] != "http://"+first.Name+":80" {

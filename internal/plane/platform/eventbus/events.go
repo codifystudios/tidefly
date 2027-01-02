@@ -1,5 +1,12 @@
 package eventbus
 
+import (
+	"time"
+
+	"github.com/codifystudios/tidefly/internal/plane/infra/runtime"
+	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
+)
+
 // Topic constants
 const (
 	TopicContainers    = "containers"
@@ -51,6 +58,42 @@ const (
 	// EventSystemMetrics Metrics
 	EventSystemMetrics = "system.metrics"
 )
+
+// MetricsEvent carries one measurement to the dashboard.
+func MetricsEvent(s metrics.Sample) Event {
+	return Event{
+		Type:  EventSystemMetrics,
+		Topic: TopicMetrics,
+		Payload: SystemMetricsPayload{
+			At:         s.At,
+			CPUPercent: s.CPUPercent,
+			MemPercent: s.MemPercent,
+			DiskUsed:   s.DiskUsedMB,
+			DiskTotal:  s.DiskTotalMB,
+		},
+	}
+}
+
+// RuntimeEvent tells the dashboard what the runtime reports about a container.
+// It is false for reports that say nothing about its state yet.
+func RuntimeEvent(e runtime.ContainerEvent) (Event, bool) {
+	switch e.Type {
+	case runtime.EventKill, runtime.EventRestart, runtime.EventOOM:
+		return Event{}, false
+	case runtime.EventDestroy:
+		return Event{
+			Type: EventContainerDeleted, Topic: TopicContainers,
+			Payload: ContainerDeletedPayload{ID: e.ContainerID},
+		}, true
+	default:
+		return Event{
+			Type: EventContainerUpdated, Topic: TopicContainers,
+			Payload: ContainerUpdatedPayload{
+				ID: e.ContainerID, Name: e.Name, Status: string(e.Status), State: string(e.Status),
+			},
+		}, true
+	}
+}
 
 // Event is the envelope sent over WebSocket to all subscribed clients.
 type Event struct {
@@ -123,16 +166,11 @@ type GitIntegrationPayload struct {
 	Name string `json:"name"`
 }
 
-type NotificationCreatedPayload struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Message string `json:"message"`
-	Level   string `json:"level"`
-}
-
 type SystemMetricsPayload struct {
-	CPUPercent float64 `json:"cpu_percent"`
-	MemPercent float64 `json:"mem_percent"`
-	DiskUsed   int64   `json:"disk_used"`
-	DiskTotal  int64   `json:"disk_total"`
+	// When it was measured: a client that reconnects gets it again.
+	At         time.Time `json:"at"`
+	CPUPercent float64   `json:"cpu_percent"`
+	MemPercent float64   `json:"mem_percent"`
+	DiskUsed   int64     `json:"disk_used"`
+	DiskTotal  int64     `json:"disk_total"`
 }

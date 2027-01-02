@@ -1,10 +1,10 @@
-import type { paths } from "#lib/api/schema.d.ts";
-import { api } from "#lib/api/typed.ts";
+import { logsApp, logsAudit } from "@/lib/api/generated/sdk.gen.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-type AppParams = paths["/api/v1/logs/app"]["get"]["parameters"]["query"];
-type AuditParams = paths["/api/v1/logs/audit"]["get"]["parameters"]["query"];
+type AppParams = gen.LogsAppData["query"];
+type AuditParams = gen.LogsAuditData["query"];
 
 export const logsApi = {
-	listApp: (query: AppParams = {}) => api.get("/api/v1/logs/app", { query }),
-	listAudit: (query: AuditParams = {}) => api.get("/api/v1/logs/audit", { query }),
+	listApp: (query: AppParams = {}) => logsApp({ query }),
+	listAudit: (query: AuditParams = {}) => logsAudit({ query }),
 };

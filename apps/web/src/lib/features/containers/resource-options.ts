@@ -1,63 +1,36 @@
-import type { ResourceLimits } from "#lib/api/v1/types/containers.ts";
-import type { DeployStrategy } from "#lib/api/v1/types/index.ts";
+import type { ResourceLimits } from "@/lib/api/v1/types/containers.ts";
+import type { DeployStrategy } from "@/lib/api/v1/types/index.ts";
 
 export const restartPolicies: {
 	value: NonNullable<ResourceLimits["restart_policy"]>;
 	label: string;
-	desc: string;
 	detail: string;
 }[] = [
-	{
-		value: "no",
-		label: "No",
-		desc: "Never restart",
-		detail: "Container stays stopped after it exits — you restart it manually.",
-	},
-	{
-		value: "always",
-		label: "Always",
-		desc: "Always restart",
-		detail: "Restarts automatically every time it stops, even if you stopped it on purpose.",
-	},
-	{
-		value: "on-failure",
-		label: "On Failure",
-		desc: "Only on crash",
-		detail: "Only restarts when the container crashes (non-zero exit code). Ignores manual stops.",
-	},
+	{ value: "no", label: "No", detail: "Stays stopped after it exits." },
+	{ value: "always", label: "Always", detail: "Restarts every time it stops." },
+	{ value: "on-failure", label: "On Failure", detail: "Restarts only after a crash." },
 	{
 		value: "unless-stopped",
 		label: "Unless Stopped",
-		desc: "Recommended default",
-		detail: "Restarts automatically unless you explicitly stopped it. Best for most services.",
+		detail: "Restarts unless you stopped it. Best for most services.",
 	},
 ];
 
-export const deployStrategies: {
-	value: DeployStrategy;
-	label: string;
-	desc: string;
-	detail: string;
-}[] = [
+export const deployStrategies: { value: DeployStrategy; label: string; detail: string }[] = [
 	{
 		value: "rolling",
 		label: "Rolling",
-		desc: "Zero-downtime",
-		detail: "Updates one replica at a time. Your service stays online throughout the deploy.",
+		detail: "Updates one replica at a time, the service stays online.",
 	},
 	{
 		value: "recreate",
 		label: "Recreate",
-		desc: "Brief downtime",
-		detail:
-			"Stops all running instances first, then starts the new version. Simpler but causes a short outage.",
+		detail: "Stops all instances, then starts the new version. A short outage.",
 	},
 	{
 		value: "blue-green",
 		label: "Blue / Green",
-		desc: "Instant switch",
-		detail:
-			"Starts the new version alongside the old one, then switches all traffic at once. Easy rollback.",
+		detail: "Starts the new version next to the old one and switches at once.",
 	},
 ];
 
@@ -85,9 +58,3 @@ export function formatMemory(mb: number) {
 	if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
 	return `${mb} MB`;
 }
-
-export const btnBase =
-	"px-3 py-1.5 rounded-md text-xs border transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap";
-export const btnActive = "bg-primary text-primary-foreground border-primary";
-export const btnInactive =
-	"bg-muted/50 border-border hover:border-primary/50 hover:bg-muted text-muted-foreground";

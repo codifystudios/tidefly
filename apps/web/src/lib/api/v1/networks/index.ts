@@ -1,9 +1,13 @@
-import { api } from "#lib/api/typed.ts";
+import {
+	networksContainers,
+	networksDelete,
+	networksGet,
+	networksList,
+} from "@/lib/api/generated/sdk.gen.ts";
 
 export const networksApi = {
-	list: (fetchFn?: typeof fetch) => api.get("/api/v1/networks", { fetch: fetchFn }),
-	get: (id: string, fetchFn?: typeof fetch) =>
-		api.get("/api/v1/networks/{id}", { path: { id }, fetch: fetchFn }),
-	containers: (id: string) => api.get("/api/v1/networks/{id}/containers", { path: { id } }),
-	delete: (id: string) => api.delete("/api/v1/networks/{id}", { path: { id } }),
+	list: () => networksList(),
+	get: (id: string) => networksGet({ path: { id } }),
+	containers: (id: string) => networksContainers({ path: { id } }),
+	delete: (id: string) => networksDelete({ path: { id } }),
 };

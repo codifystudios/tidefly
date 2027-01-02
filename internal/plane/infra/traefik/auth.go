@@ -47,6 +47,24 @@ func ForwardAuthHandler(
 	}
 }
 
+// SignedIn reports whether a request carries the token of an API client or the
+// session cookie of a browser.
+func SignedIn(jwtSvc *auth.JWTService, tokenStore *auth.TokenStore) func(*http.Request) bool {
+	return func(r *http.Request) bool {
+		if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+			if _, err := jwtSvc.ValidateAccessToken(token); err == nil {
+				return true
+			}
+		}
+		c, err := r.Cookie(auth.RefreshCookieName())
+		if err != nil || c.Value == "" {
+			return false
+		}
+		_, err = tokenStore.ValidateRefreshToken(r.Context(), c.Value)
+		return err == nil
+	}
+}
+
 func answer(w http.ResponseWriter, userID string, admin bool) {
 	if !admin {
 		http.Error(w, "forbidden", http.StatusForbidden)

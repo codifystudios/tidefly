@@ -1,6 +1,5 @@
 slug: mariadb
 name: MariaDB
-icon: mariadb
 description: A community-developed fork of MySQL with extra features and performance improvements.
 tags: [database, sql, mysql-compatible, self-hosted]
 versions: ["11.8", "11.4"]

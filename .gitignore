@@ -15,8 +15,10 @@ coverage/
 users.acl
 
 node_modules/
-.svelte-kit/
 build/
+# The built dashboard, which the plane embeds.
+internal/plane/webui/files/*
+!internal/plane/webui/files/.gitkeep
 .pnpm-store/
 .moon/cache/
 

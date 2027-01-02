@@ -109,7 +109,7 @@ func steps(p *prompter, opts Options, cfg config) []step {
 		secrets, files, settings, cleanup,
 		up("Starting Postgres and Traefik", core...),
 		healthy("Waiting for Postgres", "tidefly_postgres", 90*time.Second),
-		up("Starting backend and dashboard", "backend", "ui"),
+		up("Starting the plane", "backend"),
 		healthy("Waiting for the backend", "tidefly_backend", 2*time.Minute),
 	}
 }

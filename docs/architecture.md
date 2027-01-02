@@ -15,7 +15,7 @@ Traefik ── polls its routes ───► plane
 | Plane | HTTP API, jobs, reconciler, certificate authority for agents, gRPC server |
 | Agent | connects outwards to the plane, runs its runtime calls, reports heartbeats |
 | Installer | terminal wizard that writes the configuration and starts the services |
-| Dashboard | SvelteKit app in `apps/web` |
+| Dashboard | React app with Refine in `apps/web`, built into the plane, which serves it |
 
 The protocol between plane and agent is defined in `internal/proto/agent.proto`.
 

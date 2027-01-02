@@ -2,6 +2,8 @@ package metrics
 
 import (
 	"runtime"
+	"slices"
+	"sync"
 	"sync/atomic"
 	"time"
 	"unsafe"
@@ -17,6 +19,25 @@ type snapshot struct {
 	diskPercent atomic.Uint64
 	goroutines  atomic.Uint64
 	uptime      atomic.Uint64
+
+	mu      sync.Mutex
+	history []Sample
+}
+
+// historySize is a quarter of an hour of measurements.
+const historySize = 60
+
+// Sample is one measurement of the host.
+type Sample struct {
+	At time.Time
+	SystemSnapshot
+}
+
+// History returns the latest measurements, the oldest first.
+func (r *Registry) History() []Sample {
+	r.snap.mu.Lock()
+	defer r.snap.mu.Unlock()
+	return slices.Clone(r.snap.history)
 }
 
 type SystemSnapshot struct {
@@ -75,6 +96,14 @@ func (r *Registry) SetSystem(
 	storeFloat(&r.snap.diskUsedMB, float64(diskUsed))
 	storeFloat(&r.snap.diskTotalMB, float64(diskTotal))
 	storeFloat(&r.snap.diskPercent, diskPct)
+
+	sample := Sample{At: time.Now(), SystemSnapshot: r.GetSystem()}
+	r.snap.mu.Lock()
+	defer r.snap.mu.Unlock()
+	if len(r.snap.history) == historySize {
+		r.snap.history = r.snap.history[1:]
+	}
+	r.snap.history = append(r.snap.history, sample)
 }
 
 // UpdateRuntime Override UpdateRuntime to also update the snapshot.

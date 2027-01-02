@@ -28,7 +28,7 @@ var ignoredMessages = []string{
 }
 
 var internalContainers = []string{
-	"tidefly_traefik", "tidefly_backend", "tidefly_ui", "tidefly_postgres",
+	"tidefly_traefik", "tidefly_backend", "tidefly_postgres",
 	"tidefly_traefik_dev", "tidefly_postgres_dev",
 }
 

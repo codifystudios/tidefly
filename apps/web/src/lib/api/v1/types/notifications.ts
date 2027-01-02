@@ -1,5 +1,5 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type Notification = Schemas["Notification"];
-export type NotificationCount = Schemas["CountOutputBody"];
+export type Notification = gen.Notification;
+export type NotificationCount = gen.CountOutputBody;
 export type NotificationSeverity = Notification["severity"];

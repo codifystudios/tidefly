@@ -1,6 +1,5 @@
 slug: mysql
 name: MySQL
-icon: mysql
 description: The world's most popular open source relational database.
 tags: [database, sql, self-hosted]
 versions: ["9.7", 8.4.0]

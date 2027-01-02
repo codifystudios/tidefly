@@ -1,6 +1,5 @@
 slug: postgres
 name: PostgreSQL
-icon: postgres
 description: A powerful, open source object-relational database system.
 tags: [database, sql, self-hosted]
 versions: ["17", "18", "16", "15"]

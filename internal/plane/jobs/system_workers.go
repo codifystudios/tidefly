@@ -92,16 +92,9 @@ func (w *MetricsWorker) Work(ctx context.Context, _ *river.Job[MetricsArgs]) err
 	w.h.metrics.SetSystem(info.CPUPercent, info.MemUsedMB, info.MemTotalMB, info.MemPercent, info.DiskUsedMB, info.DiskTotalMB, info.DiskPercent)
 	w.h.metrics.UpdateRuntime()
 
-	w.h.bus.Publish(eventbus.Event{
-		Type:  eventbus.EventSystemMetrics,
-		Topic: eventbus.TopicMetrics,
-		Payload: eventbus.SystemMetricsPayload{
-			CPUPercent: info.CPUPercent,
-			MemPercent: info.MemPercent,
-			DiskUsed:   info.DiskUsedMB,
-			DiskTotal:  info.DiskTotalMB,
-		},
-	})
+	if history := w.h.metrics.History(); len(history) > 0 {
+		w.h.bus.Publish(eventbus.MetricsEvent(history[len(history)-1]))
+	}
 
 	w.h.metrics.IncJob(MetricsArgs{}.Kind())
 	if w.h.notifSvc == nil {

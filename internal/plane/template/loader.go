@@ -27,7 +27,7 @@ func NewLoader() (*Loader, error) {
 	return Load(templates.Files)
 }
 
-// Load reads every <category>/<slug>.yaml of files.
+// Load reads every <category>/<slug>.yaml of files and the icon beside it.
 func Load(files fs.FS) (*Loader, error) {
 	names, err := fs.Glob(files, "*/*.yaml")
 	if err != nil {
@@ -66,6 +66,11 @@ func parse(files fs.FS, name string) (*Template, error) {
 		return nil, errors.New("manifest is missing")
 	}
 	t.Category = path.Dir(name)
+	icon, err := fs.ReadFile(files, path.Join(t.Category, t.Slug+".svg"))
+	if err != nil {
+		return nil, fmt.Errorf("icon: %w", err)
+	}
+	t.Icon = string(icon)
 	t.Exposable = exposeOf(t.Spec) != nil
 	t.Protocol = "http"
 	if p, ok := exposeOf(t.Spec)["protocol"].(string); ok {

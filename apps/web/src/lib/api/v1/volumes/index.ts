@@ -1,7 +1,7 @@
-import { api } from "#lib/api/typed.ts";
+import { volumesContainers, volumesDelete, volumesList } from "@/lib/api/generated/sdk.gen.ts";
 
 export const volumesApi = {
-	list: (fetchFn?: typeof fetch) => api.get("/api/v1/volumes", { fetch: fetchFn }),
-	containers: (id: string) => api.get("/api/v1/volumes/{id}/containers", { path: { id } }),
-	delete: (id: string) => api.delete("/api/v1/volumes/{id}", { path: { id } }),
+	list: () => volumesList(),
+	containers: (id: string) => volumesContainers({ path: { id } }),
+	delete: (id: string) => volumesDelete({ path: { id } }),
 };

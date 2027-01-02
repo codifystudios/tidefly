@@ -99,10 +99,11 @@ Libraries depend on the standard library where they can and are licensed Apache-
 
 ## Web
 
-- Tidefly uses SvelteKit with Svelte 5 and shadcn-svelte.
+- The dashboard is React with Refine, react-router and shadcn.
 - The API client is generated from the OpenAPI document, not written by hand.
-- Lint and format with Vite+ (`vp lint`, `vp fmt`). `svelte-check` covers the markup, which the linter does not read.
-- One folder per feature in `src/lib/features/<name>` for its components, stores and queries. Shared code stays in `lib/components`, `lib/stores`, `lib/queries` and `lib/api`.
+- Vite+ builds, tests, lints, formats and type checks (`vp check`).
+- One folder per feature in `src/features/<name>`, one file per page in `src/pages`. Shared code stays in `src/components`, `src/providers` and `src/lib`.
+- The components in `src/components/ui` come from shadcn and are not edited by hand beyond the theme.
 - The 500 line limit applies.
 
 ## Commits and pull requests

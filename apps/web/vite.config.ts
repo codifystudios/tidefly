@@ -1,80 +1,34 @@
-import adapter from "@sveltejs/adapter-node";
-import { sveltekit } from "@sveltejs/kit/vite";
-import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
+import { fileURLToPath, URL } from "node:url";
+
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import react from "@vitejs/plugin-react";
+import { defineConfig, lazyPlugins, type UserConfig } from "vite-plus";
+
+import fmt from "./.oxfmtrc.json" with { type: "json" };
+import lint from "./.oxlintrc.json" with { type: "json" };
 
 export default defineConfig(({ mode }) => {
 	const apiTarget = process.env.VITE_API_TARGET ?? "http://localhost:8181";
 
 	return {
-		fmt: {
-			useTabs: true,
-			tabWidth: 2,
-			printWidth: 100,
-			trailingComma: "es5",
-			endOfLine: "lf",
-			sortImports: true,
-			svelte: { indentScriptAndStyle: false },
-			ignorePatterns: [
-				"src/lib/api/schema.d.ts",
-				"src/lib/components/ui",
-				"src/routes/layout.css",
-				"src/lib/assets/**/*.svg",
-				"static/**/*.svg",
-				"build",
-				".svelte-kit",
-			],
-		},
-		lint: {
-			plugins: ["typescript", "unicorn", "oxc", "import"],
-			jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-			categories: { correctness: "error" },
-			options: { typeAware: true },
-			env: { browser: true, node: true, es2024: true },
-			rules: {
-				"typescript/no-explicit-any": "warn",
-				"typescript/no-non-null-assertion": "warn",
-				"prefer-const": "error",
-				"vite-plus/prefer-vite-plus-imports": "error",
-			},
-			overrides: [
-				{
-					// oxlint reads only the script of a component, not what its markup uses.
-					files: ["**/*.svelte"],
-					rules: {
-						"no-unused-vars": "off",
-						"prefer-const": "off",
-						"no-unassigned-vars": "off",
-					},
-					globals: {
-						$state: "readonly",
-						$derived: "readonly",
-						$effect: "readonly",
-						$props: "readonly",
-						$bindable: "readonly",
-						$inspect: "readonly",
-						$host: "readonly",
-					},
-				},
-			],
-			ignorePatterns: ["src/lib/components/ui", "build", ".svelte-kit"],
-		},
-		plugins: lazyPlugins(() => [
-			tailwindcss(),
-			sveltekit({ preprocess: vitePreprocess(), adapter: adapter() }),
-		]),
+		// One source for the editor and for vp: .oxfmtrc.json and .oxlintrc.json.
+		// JSON only knows strings, vp wants its own unions.
+		fmt: fmt as UserConfig["fmt"],
+		lint: lint as unknown as UserConfig["lint"],
+		plugins: lazyPlugins(() => [react(), tailwindcss()]),
+		resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 		cacheDir: "node_modules/.vite",
-		// Components run as in the browser, not as on the server.
-		...(mode === "test" && { resolve: { conditions: ["browser"] } }),
+		build: { outDir: "build" },
 		test: {
 			environment: "jsdom",
-			include: ["tests/**/*.test.ts"],
+			// Otherwise the router is loaded twice, and one copy has no context.
+			server: { deps: { inline: [/@refinedev/] } },
+			testTimeout: 30_000,
 			restoreMocks: true,
 			unstubGlobals: true,
 			coverage: {
-				include: ["src/lib/**/*.{ts,svelte}"],
-				exclude: ["src/lib/api/schema.d.ts", "src/lib/components/ui/**"],
+				include: ["src/**/*.{ts,tsx}"],
+				exclude: ["src/lib/api/generated/**", "src/components/ui/**", "src/hooks/**"],
 				reporter: ["text-summary", "lcov"],
 			},
 		},
@@ -83,6 +37,9 @@ export default defineConfig(({ mode }) => {
 				proxy: {
 					"/api": { target: apiTarget, changeOrigin: true, ws: true },
 					"/webhooks": { target: apiTarget, changeOrigin: true },
+					"/health": { target: apiTarget, changeOrigin: true },
+					"/docs": { target: apiTarget, changeOrigin: true },
+					"/openapi.json": { target: apiTarget, changeOrigin: true },
 				},
 			}),
 		},

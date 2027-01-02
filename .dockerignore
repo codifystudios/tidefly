@@ -1,8 +1,9 @@
 .git
 .moon
 **/node_modules
-**/.svelte-kit
 **/build
+internal/plane/webui/files/*
+!internal/plane/webui/files/.gitkeep
 bin
 dist
 tmp

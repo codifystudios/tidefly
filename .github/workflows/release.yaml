@@ -45,10 +45,6 @@ jobs:
             file: deploy/agent.Dockerfile
             images: ghcr.io/codifystudios/tidefly-agent
             platforms: linux/amd64,linux/arm64,linux/arm/v7
-          - name: ui
-            file: apps/web/Dockerfile
-            images: ghcr.io/codifystudios/tidefly-ui
-            platforms: linux/amd64,linux/arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,6 +96,18 @@ jobs:
           go-version-file: go.mod
           # A release builds from nothing another run left behind.
           cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          # A release builds from nothing another run left behind.
+          package-manager-cache: false
+      # The plane has the dashboard built in.
+      - name: Build the dashboard
+        run: |
+          npm install -g pnpm@12.30.1
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --filter web run build
+          cp -r apps/web/build/. internal/plane/webui/files/
       - name: Build binaries
         env:
           TAG: ${{ github.ref_name }}

@@ -19,12 +19,12 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "80:80"
-      - "8080:8080"  # Traefik dashboard in dev (insecure)
+      # The dashboard asks for no sign-in here, so only this machine reaches it.
+      - "127.0.0.1:8080:8080"
     networks:
       - tidefly_internal
     command:
       - "--api.dashboard=true"
-      - "--api.basepath=/traefik"
       - "--api.insecure=true"
       - "--providers.http.endpoint=http://host.docker.internal:8181/api/v1/internal/traefik-config"
       - "--providers.http.pollInterval=3s"

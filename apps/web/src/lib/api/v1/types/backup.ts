@@ -1,4 +1,4 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
-export type BackupConfig = Schemas["GetConfigOutputBody"];
-export type BackupRecord = Schemas["BackupRecord"];
+export type BackupConfig = gen.GetConfigOutputBody;
+export type BackupRecord = gen.BackupRecord;

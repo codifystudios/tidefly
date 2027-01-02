@@ -1,8 +1,7 @@
-import { api } from "#lib/api/typed.ts";
+import { imagesContainers, imagesDelete, imagesList } from "@/lib/api/generated/sdk.gen.ts";
 
 export const imagesApi = {
-	list: (fetchFn?: typeof fetch) => api.get("/api/v1/images", { fetch: fetchFn }),
-	containers: (id: string) => api.get("/api/v1/images/{id}/containers", { path: { id } }),
-	delete: (id: string, force = false) =>
-		api.delete("/api/v1/images/{id}", { path: { id }, query: { force } }),
+	list: () => imagesList(),
+	containers: (id: string) => imagesContainers({ path: { id } }),
+	delete: (id: string, force = false) => imagesDelete({ path: { id }, query: { force } }),
 };

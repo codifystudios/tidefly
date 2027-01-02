@@ -37,12 +37,8 @@ func (s *Service) publish(n *models.Notification) {
 	s.bus.Publish(eventbus.Event{
 		Type:  eventbus.EventNotificationCreated,
 		Topic: eventbus.TopicNotifications,
-		Payload: eventbus.NotificationCreatedPayload{
-			ID:      n.ID,
-			Title:   n.ContainerName,
-			Message: n.Message,
-			Level:   string(n.Severity),
-		},
+		// The dashboard adds it to its list as it is.
+		Payload: n,
 	})
 }
 

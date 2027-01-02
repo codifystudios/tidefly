@@ -1,0 +1,24 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"printWidth": 100,
+	"tabWidth": 2,
+	"useTabs": true,
+	"trailingComma": "es5",
+	"endOfLine": "lf",
+	"sortImports": true,
+	"sortPackageJson": false,
+	"sortTailwindcss": {
+		"stylesheet": "./src/index.css",
+		"functions": ["cn", "cva", "clsx"]
+	},
+	"ignorePatterns": [
+		"build/",
+		"coverage/",
+		"node_modules/",
+		"public/",
+		"src/components/ui/",
+		"src/hooks/",
+		"src/lib/api/generated/",
+		"src/index.css"
+	]
+}

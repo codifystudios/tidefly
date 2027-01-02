@@ -5,8 +5,8 @@ import {
 	deployRequest,
 	imageName,
 	type DeployForm,
-} from "#lib/features/containers/deploy/request.ts";
-import { envComplete, envRows, envVars } from "#lib/features/containers/EnvEditor.svelte";
+} from "@/lib/features/containers/deploy/request.ts";
+import { envComplete, envRows, envVars } from "@/lib/features/containers/env.ts";
 
 const form: DeployForm = {
 	source: "image",

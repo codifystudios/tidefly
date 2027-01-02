@@ -61,7 +61,7 @@ func TestInstall(t *testing.T) {
 	}
 	wantInOrder(t, h.calls(),
 		"compose version", "pull ghcr.io/codifystudios/tidefly-plane", " down --remove-orphans",
-		" up -d postgres traefik crowdsec", "tidefly_postgres", " up -d backend ui", "tidefly_backend")
+		" up -d postgres traefik crowdsec", "tidefly_postgres", " up -d backend", "tidefly_backend")
 	got := h.read(".env")
 	for _, want := range []string{
 		"TRAEFIK_ENABLED=true\n", "TRAEFIK_BASE_DOMAIN=apps.example.org\n",

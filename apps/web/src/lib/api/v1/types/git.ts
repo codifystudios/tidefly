@@ -1,12 +1,12 @@
-import type { Schemas } from "#lib/api/typed.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
 export type GitProvider = "github" | "gitlab" | "gitea" | "bitbucket";
 export type GitAuthType = "token" | "oauth2";
 
-export type GitIntegration = Schemas["IntegrationResponse"];
-export type GitRepository = Schemas["Repository"];
-export type GitBranch = Schemas["Branch"];
-export type CreateGitIntegrationRequest = Schemas["GitCreateInputBody"];
+export type GitIntegration = gen.IntegrationResponse;
+export type GitRepository = gen.Repository;
+export type GitBranch = gen.Branch;
+export type CreateGitIntegrationRequest = gen.GitCreateInputBody;
 
 export const providerMeta: Record<
 	GitProvider,

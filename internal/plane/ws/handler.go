@@ -53,20 +53,11 @@ func (h *Handler) setupHandlers() {
 		h.bus.SetTopics(s, initialTopics(s))
 		go func() {
 			time.Sleep(100 * time.Millisecond)
-			snap := h.metrics.GetSystem()
-			evt := eventbus.Event{
-				Type:  eventbus.EventSystemMetrics,
-				Topic: eventbus.TopicMetrics,
-				Payload: eventbus.SystemMetricsPayload{
-					CPUPercent: snap.CPUPercent,
-					MemPercent: snap.MemPercent,
-					DiskUsed:   snap.DiskUsedMB,
-					DiskTotal:  snap.DiskTotalMB,
-				},
-			}
-			data, err := json.Marshal(evt)
-			if err == nil {
-				_ = s.Write(data)
+			// The charts start with what was measured before.
+			for _, sample := range h.metrics.History() {
+				if data, err := json.Marshal(eventbus.MetricsEvent(sample)); err == nil {
+					_ = s.Write(data)
+				}
 			}
 		}()
 	})

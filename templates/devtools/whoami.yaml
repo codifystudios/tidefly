@@ -1,6 +1,5 @@
 slug: whoami
 name: Whoami
-icon: whoami
 description: A tiny HTTP server that echoes request information. Useful for testing deployments.
 tags: [devtools, testing, utilities]
 versions: [latest]

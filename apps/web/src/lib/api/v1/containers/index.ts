@@ -1,5 +1,14 @@
-import { tokenStore } from "#lib/api/client.ts";
-import { api, type Schemas } from "#lib/api/typed.ts";
+import { tokenStore } from "@/lib/api/client.ts";
+import {
+	containersGet,
+	containersGetResources,
+	containersList,
+	containersRestart,
+	containersStart,
+	containersStop,
+	containersUpdateResources,
+} from "@/lib/api/generated/sdk.gen.ts";
+import type * as gen from "@/lib/api/generated/types.gen.ts";
 
 // A container of a worker is addressed with the ID of the worker.
 function on(path: string, worker?: string): string {
@@ -18,21 +27,16 @@ function withToken(url: string): string {
 
 export const containersApi = {
 	// ── CRUD ──────────────────────────────────────────────────────────────────
-	list: (all = false, fetchFn?: typeof fetch) =>
-		api.get("/api/v1/containers", { query: { all }, fetch: fetchFn }),
-	get: (id: string, worker?: string, fetchFn?: typeof fetch) =>
-		api.get("/api/v1/containers/{id}", { path: { id }, query: { worker }, fetch: fetchFn }),
-	start: (id: string, worker?: string) =>
-		api.post("/api/v1/containers/{id}/start", { path: { id }, query: { worker } }),
-	stop: (id: string, worker?: string) =>
-		api.post("/api/v1/containers/{id}/stop", { path: { id }, query: { worker } }),
-	restart: (id: string, worker?: string) =>
-		api.post("/api/v1/containers/{id}/restart", { path: { id }, query: { worker } }),
+	list: (all = false) => containersList({ query: { all } }),
+	get: (id: string, worker?: string) => containersGet({ path: { id }, query: { worker } }),
+	start: (id: string, worker?: string) => containersStart({ path: { id }, query: { worker } }),
+	stop: (id: string, worker?: string) => containersStop({ path: { id }, query: { worker } }),
+	restart: (id: string, worker?: string) => containersRestart({ path: { id }, query: { worker } }),
 	// ── Resources ─────────────────────────────────────────────────────────────
 	getResources: (id: string, worker?: string) =>
-		api.get("/api/v1/containers/{id}/resources", { path: { id }, query: { worker } }),
-	updateResources: (id: string, body: Schemas["UpdateResourcesInputBody"], worker?: string) =>
-		api.patch("/api/v1/containers/{id}/resources", { path: { id }, query: { worker }, body }),
+		containersGetResources({ path: { id }, query: { worker } }),
+	updateResources: (id: string, body: gen.UpdateResourcesInputBody, worker?: string) =>
+		containersUpdateResources({ path: { id }, query: { worker }, body }),
 	// ── Streaming ─────────────────────────────────────────────────────────────
 	// These routes are not part of the OpenAPI document.
 	logsUrl: (id: string, worker?: string) => withToken(on(`/api/v1/containers/${id}/logs`, worker)),

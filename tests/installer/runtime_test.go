@@ -85,7 +85,7 @@ func TestFail2ban(t *testing.T) {
 	if out, err := h.run("", args...); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	wantInOrder(t, h.calls(), "up -d backend ui", "dnf install -y fail2ban", "systemctl enable --now fail2ban")
+	wantInOrder(t, h.calls(), "up -d backend", "dnf install -y fail2ban", "systemctl enable --now fail2ban")
 	if data, err := os.ReadFile(h.jail); err != nil || !strings.Contains(string(data), "[sshd]") {
 		t.Fatalf("jail = %q, %v", data, err)
 	}

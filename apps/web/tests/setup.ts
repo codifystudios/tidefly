@@ -1,18 +1,16 @@
-// A server for components: it answers the routes a test names and keeps the
+// A server for the dashboard: it answers the routes a test names and keeps the
 // requests they sent.
-import { cleanup, render } from "@testing-library/svelte";
-import type { Component } from "svelte";
+import { cleanup, configure, render } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, vi } from "vite-plus/test";
 
-import { tokenStore } from "#lib/api/client.ts";
-
-import Query from "./Query.svelte";
+import { App } from "@/App.tsx";
+import { tokenStore } from "@/lib/api/client.ts";
 
 export type Sent = { method: string; path: string; body: unknown };
 
 export function serve(routes: Record<string, unknown>): Sent[] {
 	const sent: Sent[] = [];
-	tokenStore.set("token");
 	vi.stubGlobal("fetch", async (input: string, init: RequestInit = {}) => {
 		const method = init.method ?? "GET";
 		const path = input.split("?")[0];
@@ -29,17 +27,60 @@ export function serve(routes: Record<string, unknown>): Sent[] {
 	return sent;
 }
 
-// Renders a component that loads data, with a cache of its own.
-export function mount<P extends Record<string, unknown>>(
-	component: Component<P>,
-	props: P,
-	context: Record<string, unknown> = {}
-) {
-	return render(Query, {
-		props: { component: component as unknown as Component<Record<string, unknown>>, props },
-		context: new Map(Object.entries(context)),
-	});
+// The first test of a file also loads the pages.
+configure({ asyncUtilTimeout: 15_000 });
+
+export const admin = {
+	id: "u1",
+	email: "a@example.com",
+	name: "Ada",
+	role: "admin",
+	project_ids: [] as string[],
+};
+
+export const member = { ...admin, role: "member", project_ids: ["p1"] };
+
+// The routes a signed in user needs before any page shows.
+export const signedIn = (user: object = admin, data: object = {}) => ({
+	"POST /api/v1/auth/refresh": { access_token: "t" },
+	"GET /api/v1/dashboard/overview": {
+		user,
+		containers: [],
+		images: [],
+		volumes: [],
+		networks: [],
+		notifications: [],
+		projects: [],
+		...data,
+	},
+});
+
+export function open(path: string) {
+	window.history.pushState({}, "", path);
+	return render(createElement(App));
 }
+
+vi.mock("reconnecting-websocket", () => ({
+	default: class {
+		addEventListener() {}
+		close() {}
+		send() {}
+	},
+}));
+
+// jsdom has neither, the layout asks for both.
+window.matchMedia ??= (query) =>
+	({
+		matches: false,
+		media: query,
+		addEventListener: () => {},
+		removeEventListener: () => {},
+	}) as unknown as MediaQueryList;
+globalThis.ResizeObserver ??= class {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+};
 
 afterEach(() => {
 	cleanup();

@@ -1,14 +1,20 @@
-import { api } from "#lib/api/typed.ts";
+import {
+	notifAck,
+	notifCount,
+	notifDelete,
+	notifDeleteAcked,
+	notifList,
+	notifListAll,
+} from "@/lib/api/generated/sdk.gen.ts";
 
-const acknowledge = (id: string) =>
-	api.post("/api/v1/notifications/{id}/acknowledge", { path: { id } });
+const acknowledge = (id: string) => notifAck({ path: { id } });
 
 export const notificationsApi = {
-	list: () => api.get("/api/v1/notifications"),
-	listAll: () => api.get("/api/v1/notifications/all"),
-	count: () => api.get("/api/v1/notifications/count"),
+	list: () => notifList(),
+	listAll: () => notifListAll(),
+	count: () => notifCount(),
 	acknowledge,
 	acknowledgeAll: (ids: string[]) => Promise.all(ids.map(acknowledge)),
-	delete: (id: string) => api.delete("/api/v1/notifications/{id}", { path: { id } }),
-	clearAcknowledged: () => api.delete("/api/v1/notifications/acknowledged"),
+	delete: (id: string) => notifDelete({ path: { id } }),
+	clearAcknowledged: () => notifDeleteAcked(),
 };

@@ -43,7 +43,7 @@ keeps them running.
 ## Built with
 
 Go, PostgreSQL, River, Huma, Traefik, [podkit](https://github.com/codifystudios/podkit) and a
-SvelteKit dashboard.
+React dashboard built on Refine.
 
 ## Run it from source
 

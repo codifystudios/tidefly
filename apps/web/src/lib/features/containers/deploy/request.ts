@@ -1,7 +1,7 @@
 // What the deploy wizard sends, apart from its markup.
-import type { ServiceCreateRequest } from "#lib/api/v1/types/manifest.ts";
+import type { ServiceCreateRequest } from "@/lib/api/v1/types/manifest.ts";
 
-import { envComplete, envVars, type Row } from "../EnvEditor.svelte";
+import { envComplete, envVars, type Row } from "../env.ts";
 
 export type SourceType = "image" | "git" | "dockerfile" | "compose";
 
