@@ -233,6 +233,7 @@ func (s *Server) handleHello(stream proto.AgentService_ConnectServer, conn *Work
 	if hello.Hello.MemTotalMb > 0 {
 		worker.MemTotalMB = hello.Hello.MemTotalMb
 	}
+	judgeUpdate(worker)
 	s.db.Save(worker)
 
 	return conn.SendNoWait(

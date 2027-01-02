@@ -4450,9 +4450,18 @@
           "status": {
             "type": "string"
           },
+          "update_available": {
+            "type": "boolean"
+          },
+          "update_error": {
+            "type": "string"
+          },
           "updated_at": {
             "format": "date-time",
             "type": "string"
+          },
+          "updating": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -4467,7 +4476,9 @@
           "cpu_percent",
           "mem_percent",
           "container_count",
-          "registered_by_user_id"
+          "registered_by_user_id",
+          "update_available",
+          "updating"
         ],
         "type": "object"
       },
@@ -5348,6 +5359,40 @@
           }
         },
         "summary": "Permanently delete a revoked worker node",
+        "tags": [
+          "Agent"
+        ]
+      }
+    },
+    "/api/v1/agent/workers/{id}/update": {
+      "post": {
+        "operationId": "agent-update-worker",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update the agent of a worker to the version of the plane",
         "tags": [
           "Agent"
         ]

@@ -1321,7 +1321,10 @@ export type WorkerNode = {
   registered_by_user_id: string;
   runtime_type?: string;
   status: string;
+  update_available: boolean;
+  update_error?: string;
   updated_at: string;
+  updating: boolean;
 };
 
 export type WorkerRegisterInputBody = {
@@ -2570,6 +2573,33 @@ export type AgentDeleteWorkerResponses = {
 };
 
 export type AgentDeleteWorkerResponse = AgentDeleteWorkerResponses[keyof AgentDeleteWorkerResponses];
+
+export type AgentUpdateWorkerData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: '/api/v1/agent/workers/{id}/update';
+};
+
+export type AgentUpdateWorkerErrors = {
+  /**
+   * Error
+   */
+  default: ErrorModel;
+};
+
+export type AgentUpdateWorkerError = AgentUpdateWorkerErrors[keyof AgentUpdateWorkerErrors];
+
+export type AgentUpdateWorkerResponses = {
+  /**
+   * No Content
+   */
+  204: void;
+};
+
+export type AgentUpdateWorkerResponse = AgentUpdateWorkerResponses[keyof AgentUpdateWorkerResponses];
 
 export type AuthChangePasswordData = {
   body: ChangePasswordInputBodyWritable;

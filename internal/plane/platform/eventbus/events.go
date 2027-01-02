@@ -159,6 +159,8 @@ type WorkerUpdatedPayload struct {
 	CPUPercent     float64 `json:"cpu_percent"`
 	MemPercent     float64 `json:"mem_percent"`
 	ContainerCount int32   `json:"container_count"`
+	// Refresh says that more changed than is sent here.
+	Refresh bool `json:"refresh,omitempty"`
 }
 
 type GitIntegrationPayload struct {

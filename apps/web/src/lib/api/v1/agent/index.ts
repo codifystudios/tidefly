@@ -6,6 +6,7 @@ import {
 	agentListWorkerContainers,
 	agentListWorkers,
 	agentRevokeWorker,
+	agentUpdateWorker,
 } from "@/lib/api/generated/sdk.gen.ts";
 import type * as gen from "@/lib/api/generated/types.gen.ts";
 
@@ -23,6 +24,7 @@ export const agentApi = {
 	listContainers: (id: string) => agentListWorkerContainers({ path: { id } }),
 	revokeWorker: (id: string) => agentRevokeWorker({ path: { id } }),
 	deleteWorker: (id: string) => agentDeleteWorker({ path: { id } }),
+	updateWorker: (id: string) => agentUpdateWorker({ path: { id } }),
 	createToken: (body: gen.CreateTokenInputBody) => agentCreateToken({ body }),
 	listTokens: () => agentListTokens(),
 

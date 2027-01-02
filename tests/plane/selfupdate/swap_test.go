@@ -146,6 +146,29 @@ func TestSwap(t *testing.T) {
 			t.Errorf("%s: the old container does not serve: %s", image, now.State.Status)
 		}
 	}
+
+	checkProbe(ctx, t, cli)
+}
+
+// An image without healthcheck of its own is asked with a probe, as the agent is.
+func checkProbe(ctx context.Context, t *testing.T, cli *client.Client) {
+	t.Helper()
+	before := inspect(ctx, t, cli)
+	// The update gives up; the context ends the wait before healthWait does.
+	short, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	if err := selfupdate.Swap(short, cli, name, "localhost/vt-swap:2", "false"); err == nil {
+		t.Error("a probe that never passes: no error")
+	}
+	if now := inspect(ctx, t, cli); now.ID != before.ID || !now.State.Running {
+		t.Errorf("the old container does not serve: %s", now.State.Status)
+	}
+	if err := selfupdate.Swap(ctx, cli, name, "localhost/vt-swap:2", "true"); err != nil {
+		t.Fatal(err)
+	}
+	if now := inspect(ctx, t, cli); now.ID == before.ID || !now.State.Running {
+		t.Errorf("not replaced: %s", now.State.Status)
+	}
 }
 
 func checkSwapped(t *testing.T, c container.InspectResponse, networks []string) {

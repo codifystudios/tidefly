@@ -29,6 +29,8 @@ func (h *Handler) RegisterRoutes(
 	huma.Register(api, httpx.Op("agent-revoke-worker", http.MethodDelete, httpx.V1+"/agent/workers/{id}", "Revoke a worker node", "Agent", adminMw...), h.revokeWorker)
 	huma.Register(api, httpx.Op("agent-delete-worker", http.MethodDelete, httpx.V1+"/agent/workers/{id}/permanent", "Permanently delete a revoked worker node", "Agent", adminMw...), h.deleteWorker)
 
+	huma.Register(api, httpx.Op("agent-update-worker", http.MethodPost, httpx.V1+"/agent/workers/{id}/update", "Update the agent of a worker to the version of the plane", "Agent", adminMw...), h.updateWorker)
+
 	// ── Worker containers ─────────────────────────────────────────────────────
 	huma.Register(api, httpx.Op("agent-list-worker-containers", http.MethodGet, httpx.V1+"/agent/workers/{id}/containers", "List containers on a worker node", "Agent", adminMw...), h.listWorkerContainers)
 

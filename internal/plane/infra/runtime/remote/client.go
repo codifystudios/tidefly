@@ -45,7 +45,7 @@ func (r *Runtime) call(ctx context.Context, method string, in request, out any) 
 	timeout := callTimeout
 	switch method {
 	case methodCreateContainer, methodPullImage, methodRefreshImage, methodBuildImage, methodBuildUpload,
-		methodDeleteImage:
+		methodDeleteImage, MethodUpdateAgent:
 		timeout = slowTimeout
 	case methodStopContainer, methodRestartContainer:
 		// The worker answers only after the grace period.

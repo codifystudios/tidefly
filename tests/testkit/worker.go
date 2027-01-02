@@ -1,6 +1,7 @@
 package testkit
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/codifystudios/tidefly/internal/agent/agent"
 	"github.com/codifystudios/tidefly/internal/agent/config"
+	"github.com/codifystudios/tidefly/internal/agent/update"
 )
 
 // Worker is a server with an agent of its own, connected to the plane through
@@ -19,6 +21,10 @@ type Worker struct {
 	// Runtime is the one of this server, not of the plane.
 	Runtime *Runtime
 	Config  *config.Config
+	// Version is what the agent says it is, and Update how it replaces itself.
+	// Both hold from the next Start.
+	Version string
+	Update  update.Updater
 
 	stop func()
 }
@@ -84,7 +90,10 @@ func (w *Worker) ID() string {
 // Start runs the agent and waits until the plane has it.
 func (w *Worker) Start() {
 	w.p.t.Helper()
-	a := agent.NewWith(w.Config, "test", w.Runtime)
+	a := agent.NewWith(w.Config, cmp.Or(w.Version, "test"), w.Runtime)
+	if w.Update != nil {
+		a.SetUpdater(w.Update)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- a.Run(ctx) }()

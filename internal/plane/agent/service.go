@@ -173,3 +173,23 @@ func (s *Service) issueCert(workerID string) (*CertBundle, error) {
 		ExpiresAt: issued.NotAfter,
 	}, nil
 }
+
+// Worker returns one registered server.
+func (s *Service) Worker(id string) (*models.WorkerNode, error) {
+	var w models.WorkerNode
+	if err := s.store.db.First(&w, "id = ?", id).Error; err != nil {
+		return nil, err
+	}
+	return &w, nil
+}
+
+// NoteUpdate records how an update of an agent stands.
+func (s *Service) NoteUpdate(id string, columns map[string]any) error {
+	return s.store.db.Model(&models.WorkerNode{}).Where("id = ?", id).Updates(columns).Error
+}
+
+// FailUpdate ends the update to target, unless the agent settled it already.
+func (s *Service) FailUpdate(id, target, message string) error {
+	return s.store.db.Model(&models.WorkerNode{}).Where("id = ? AND update_target = ?", id, target).
+		Updates(map[string]any{colUpdateTarget: "", colUpdateError: message}).Error
+}
