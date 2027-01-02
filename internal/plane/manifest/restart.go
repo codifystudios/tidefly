@@ -26,7 +26,9 @@ func Up(containers []runtime.Container, service string) int {
 }
 
 // LeftDown reports whether the restart policy of the service forbids replacing
-// containers that exited: never, or on-failure when all of them ended cleanly.
+// containers that exited: never, or on-failure when all of them ended cleanly. A
+// service with a domain does not finish: a reboot of its server ends it cleanly
+// too, and it has to come back.
 // A running service of which nothing is up has then finished and is marked
 // stopped, so that a pruned container is no crash.
 func LeftDown(ctx context.Context, db *gorm.DB, svc *models.Service, up int, clean bool) (bool, error) {
@@ -37,7 +39,8 @@ func LeftDown(ctx context.Context, db *gorm.DB, svc *models.Service, up int, cle
 	if m.Spec.Scaling == nil {
 		return false, nil
 	}
-	if p := m.Spec.Scaling.Restart; p != "never" && (p != onFailure || up > 0 || !clean) {
+	served := m.Spec.Expose != nil && m.Spec.Expose.Domain != ""
+	if p := m.Spec.Scaling.Restart; p != "never" && (p != onFailure || up > 0 || !clean || served) {
 		return false, nil
 	}
 	if up > 0 {
