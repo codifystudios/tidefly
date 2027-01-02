@@ -97,9 +97,10 @@ func RuntimeEvent(e runtime.ContainerEvent) (Event, bool) {
 
 // Event is the envelope sent over WebSocket to all subscribed clients.
 type Event struct {
-	Type    string `json:"type"`
-	Topic   string `json:"topic"`
-	Payload any    `json:"payload"`
+	Type      string `json:"type"`
+	Topic     string `json:"topic"`
+	ProjectID string `json:"project_id,omitempty"`
+	Payload   any    `json:"payload"`
 }
 
 // ── Payloads ──────────────────────────────────────────────────────────────────

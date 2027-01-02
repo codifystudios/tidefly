@@ -124,8 +124,10 @@ func ProvideTraefikIngress() ingress.Adapter {
 	return traefikingress.NewAdapter()
 }
 
-func ProvideEventBus() *eventbus.Bus {
-	return eventbus.New()
+func ProvideEventBus(db *gorm.DB) *eventbus.Bus {
+	bus := eventbus.New()
+	bus.SetMembershipStore(db)
+	return bus
 }
 
 func ProvideMetricsRegistry() *metrics.Registry {

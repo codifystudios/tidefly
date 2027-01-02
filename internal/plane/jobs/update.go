@@ -156,9 +156,10 @@ func (w *UpdateWorker) save(
 
 	if w.h.bus != nil {
 		w.h.bus.Publish(eventbus.Event{
-			Type:    eventbus.EventServiceUpdated,
-			Topic:   eventbus.TopicServices,
-			Payload: eventbus.ServicePayload{ID: svc.ID.String(), Name: svc.Name},
+			Type:      eventbus.EventServiceUpdated,
+			Topic:     eventbus.TopicServices,
+			ProjectID: svc.ProjectID,
+			Payload:   eventbus.ServicePayload{ID: svc.ID.String(), Name: svc.Name, ProjectID: svc.ProjectID},
 		})
 	}
 	return nil

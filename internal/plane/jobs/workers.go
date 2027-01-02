@@ -82,8 +82,9 @@ func (h *ServiceWorkers) markFailed(svc *models.Service, err error) {
 	})
 	if h.bus != nil {
 		h.bus.Publish(eventbus.Event{
-			Type:  eventbus.EventDeployFailed,
-			Topic: eventbus.TopicDeploy,
+			Type:      eventbus.EventDeployFailed,
+			Topic:     eventbus.TopicDeploy,
+			ProjectID: svc.ProjectID,
 			Payload: eventbus.DeployFailedPayload{
 				DeployID:  svc.ID.String(),
 				ServiceID: svc.ID.String(),
@@ -127,16 +128,18 @@ func (h *ServiceWorkers) finishDeploy(ctx context.Context, svc *models.Service, 
 
 	if h.bus != nil {
 		h.bus.Publish(eventbus.Event{
-			Type:  eventbus.EventDeployDone,
-			Topic: eventbus.TopicDeploy,
+			Type:      eventbus.EventDeployDone,
+			Topic:     eventbus.TopicDeploy,
+			ProjectID: svc.ProjectID,
 			Payload: eventbus.DeployDonePayload{
 				DeployID:  deployID,
 				ServiceID: svc.ID.String(),
 			},
 		})
 		h.bus.Publish(eventbus.Event{
-			Type:  eventbus.EventServiceCreated,
-			Topic: eventbus.TopicServices,
+			Type:      eventbus.EventServiceCreated,
+			Topic:     eventbus.TopicServices,
+			ProjectID: svc.ProjectID,
 			Payload: eventbus.ServicePayload{
 				ID:        svc.ID.String(),
 				Name:      svc.Name,

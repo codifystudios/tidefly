@@ -11,17 +11,19 @@ import (
 	"github.com/codifystudios/tidefly/internal/plane/platform/logger"
 	"github.com/codifystudios/tidefly/internal/plane/platform/metrics"
 	"github.com/olahol/melody"
+	"gorm.io/gorm"
 )
 
 type Handler struct {
+	db      *gorm.DB
 	bus     *eventbus.Bus
 	jwtSvc  *auth.JWTService
 	log     *logger.Logger
 	metrics *metrics.Registry
 }
 
-func NewHandler(bus *eventbus.Bus, jwtSvc *auth.JWTService, log *logger.Logger, reg *metrics.Registry) *Handler {
-	h := &Handler{bus: bus, jwtSvc: jwtSvc, log: log, metrics: reg}
+func NewHandler(db *gorm.DB, bus *eventbus.Bus, jwtSvc *auth.JWTService, log *logger.Logger, reg *metrics.Registry) *Handler {
+	h := &Handler{db: db, bus: bus, jwtSvc: jwtSvc, log: log, metrics: reg}
 	h.setupHandlers()
 	return h
 }
@@ -38,13 +40,12 @@ func isAdmin(s *melody.Session) bool {
 	return admin == true
 }
 
-// initialTopics keeps events about other projects away from members. Events are
-// not filtered by project yet.
+// initialTopics keeps events about other projects away from members.
 func initialTopics(s *melody.Session) []string {
 	if isAdmin(s) {
 		return []string{"*"}
 	}
-	return []string{eventbus.TopicMetrics}
+	return []string{eventbus.TopicMetrics, eventbus.TopicServices, eventbus.TopicDeploy}
 }
 
 func (h *Handler) setupHandlers() {
@@ -92,7 +93,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"message":"invalid token"}`, http.StatusUnauthorized)
 		return
 	}
-	keys := map[string]any{adminKey: claims.Role == string(models.RoleAdmin)}
+	keys := map[string]any{adminKey: claims.Role == string(models.RoleAdmin), "user_id": claims.UserID}
 	if err := h.bus.Melody().HandleRequestWithKeys(w, r, keys); err != nil {
 		h.log.Errorw("ws", "websocket upgrade failed", "error", err)
 	}
