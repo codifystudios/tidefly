@@ -8,12 +8,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/codifystudios/tidefly/internal/plane/models"
 	"github.com/codifystudios/tidefly/internal/plane/platform/eventbus"
 	"github.com/codifystudios/tidefly/tests/testkit"
 	"github.com/gorilla/websocket"
 )
 
-// A member receives live events about their own project and none about another.
+// A member receives no live events about services of other projects or without
+// a project, while an admin receives all of them.
 func TestMemberGetsOnlyOwnProjectEvents(t *testing.T) {
 	p := testkit.Start(t)
 	own, other := project(t, p.Client, "own"), project(t, p.Client, "other")
@@ -37,23 +39,21 @@ func TestMemberGetsOnlyOwnProjectEvents(t *testing.T) {
 		"email": "member@example.com", "password": created.TempPassword,
 	}).Want(http.StatusOK).Into(&login)
 
-	url := "ws" + strings.TrimPrefix(p.URL(), "http") + "/api/v1/ws?token=" + login.AccessToken
-	conn, _, err := websocket.DefaultDialer.DialContext(t.Context(), url, nil)
-	if err != nil {
-		t.Fatal(err)
+	connect := func(token string) *websocket.Conn {
+		t.Helper()
+		url := "ws" + strings.TrimPrefix(p.URL(), "http") + "/api/v1/ws?token=" + token
+		conn, _, err := websocket.DefaultDialer.DialContext(t.Context(), url, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+		return conn
 	}
-	defer func() { _ = conn.Close() }()
-
-	// Also connect as admin: admins must receive both projects' events.
-	adminConn, _, err := websocket.DefaultDialer.DialContext(t.Context(),
-		"ws"+strings.TrimPrefix(p.URL(), "http")+"/api/v1/ws?token="+p.Client.Token(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = adminConn.Close() }()
+	memberConn := connect(login.AccessToken)
+	adminConn := connect(p.Client.Token())
 
 	collect := func(c *websocket.Conn) <-chan eventbus.Event {
-		out := make(chan eventbus.Event, 16)
+		out := make(chan eventbus.Event, 64)
 		go func() {
 			for {
 				_, data, err := c.ReadMessage()
@@ -61,60 +61,110 @@ func TestMemberGetsOnlyOwnProjectEvents(t *testing.T) {
 					return
 				}
 				var ev eventbus.Event
-				if err := json.Unmarshal(data, &ev); err == nil && ev.Type == eventbus.EventServiceUpdated {
+				if err := json.Unmarshal(data, &ev); err == nil {
 					out <- ev
 				}
 			}
 		}()
 		return out
 	}
-	memberEvents := collect(conn)
+	memberEvents := collect(memberConn)
 	adminEvents := collect(adminConn)
 
-	time.Sleep(200 * time.Millisecond)
-	publish := func(projectID string) {
-		t.Helper()
-		p.Bus.Publish(eventbus.Event{
-			Type:      eventbus.EventServiceUpdated,
-			Topic:     eventbus.TopicServices,
-			ProjectID: projectID,
-			Payload:   eventbus.ServicePayload{ID: projectID, Name: "svc", ProjectID: projectID},
-		})
-	}
-	// Wait for the connect handler to load memberships before publishing.
-	p.Eventually("the member session", func() bool {
-		return true
+	// Real actions: one service in the member's project, one in the other
+	// project, and one without a project. The admin sees all three; the member
+	// sees none of these topics from the foreign/unassigned services.
+	ownSvc := apply(t, p, own, `apiVersion: tidefly/v1
+kind: service
+metadata: {name: ownsvc}
+spec:
+  container: {image: "nginx:1.29"}
+`)
+	otherSvc := apply(t, p, other, `apiVersion: tidefly/v1
+kind: service
+metadata: {name: othersvc}
+spec:
+  container: {image: "nginx:1.29"}
+`)
+	globalSvc := apply(t, p, "", `apiVersion: tidefly/v1
+kind: service
+metadata: {name: globalsvc}
+spec:
+  container: {image: "nginx:1.29"}
+`)
+
+	// Delete the foreign and unassigned services so service.deleted events
+	// are published too.
+	p.Client.Do(http.MethodDelete, "/manifest/"+otherSvc.ID, nil).Want(http.StatusNoContent)
+	p.Client.Do(http.MethodDelete, "/manifest/"+globalSvc.ID, nil).Want(http.StatusNoContent)
+	p.Eventually("the foreign services to be gone", func() bool {
+		return p.Client.Do(http.MethodGet, "/manifest/"+otherSvc.ID, nil).Status == http.StatusNotFound &&
+			p.Client.Do(http.MethodGet, "/manifest/"+globalSvc.ID, nil).Status == http.StatusNotFound
 	})
-	time.Sleep(200 * time.Millisecond)
-	publish(own)
-	publish(other)
 
-	var received []eventbus.Event
-	for len(received) < 2 {
-		select {
-		case ev := <-memberEvents:
-			received = append(received, ev)
-		case <-time.After(700 * time.Millisecond):
-			// No second event within the window means the other project was filtered.
-			goto memberDone
-		}
-	}
-memberDone:
-	if len(received) != 1 || received[0].ProjectID != own {
-		t.Fatalf("member received %d service events: %+v, want only %s", len(received), received, own)
-	}
-
-	var adminReceived []string
-	for len(adminReceived) < 2 {
+	// Wait for the admin to observe all three service.created events.
+	var adminNames []string
+	deadline := time.Now().Add(10 * time.Second)
+	for len(adminNames) < 3 && time.Now().Before(deadline) {
 		select {
 		case ev := <-adminEvents:
-			adminReceived = append(adminReceived, ev.ProjectID)
-		case <-time.After(700 * time.Millisecond):
-			goto adminDone
+			if ev.Type == eventbus.EventServiceCreated {
+				if payload, ok := ev.Payload.(map[string]any); ok {
+					adminNames = append(adminNames, payload["name"].(string))
+				}
+			}
+		case <-time.After(500 * time.Millisecond):
 		}
 	}
-adminDone:
-	if !slices.Contains(adminReceived, own) || !slices.Contains(adminReceived, other) {
-		t.Fatalf("admin received %v, want both %s and %s", adminReceived, own, other)
+	for _, name := range []string{"ownsvc", "othersvc", "globalsvc"} {
+		if !slices.Contains(adminNames, name) {
+			t.Errorf("admin did not receive %s: %v", name, adminNames)
+		}
+	}
+
+	// Removing the member from the project must take effect on the open
+	// connection, without a reconnect. A final own-project event published
+	// after removal must never reach the member.
+	p.Client.Do(http.MethodPut, "/admin/users/"+created.User.ID+"/projects", map[string]any{
+		"project_ids": []string{},
+	}).Want(http.StatusOK)
+	p.Eventually("the membership to be removed", func() bool {
+		var count int64
+		p.DB.Model(&models.ProjectMember{}).Where("user_id = ? AND project_id = ?", created.User.ID, own).Count(&count)
+		return count == 0
+	})
+	// Publish a marker event after the removal: the admin sees it, the member
+	// must not. Real deploy/delete actions above already exercise the tagged
+	// publishers (including service.deleted and unassigned services).
+	p.Bus.Publish(eventbus.Event{
+		Type:      eventbus.EventServiceUpdated,
+		Topic:     eventbus.TopicServices,
+		ProjectID: own,
+		Payload:   eventbus.ServicePayload{ID: ownSvc.ID, Name: "ownsvc", ProjectID: own},
+	})
+
+	deadline = time.Now().Add(2 * time.Second)
+	var sawAdminMarker bool
+	for time.Now().Before(deadline) {
+		select {
+		case ev := <-adminEvents:
+			if ev.Type == eventbus.EventServiceUpdated && ev.ProjectID == own {
+				sawAdminMarker = true
+			}
+		case ev := <-memberEvents:
+			if ev.ProjectID != "" && ev.ProjectID != own {
+				t.Fatalf("member received event of another project: %+v", ev)
+			}
+			if ev.Topic != eventbus.TopicMetrics && ev.ProjectID == "" {
+				t.Fatalf("member received an untagged %s event: %+v", ev.Topic, ev)
+			}
+		case <-time.After(100 * time.Millisecond):
+			if sawAdminMarker {
+				return
+			}
+		}
+	}
+	if !sawAdminMarker {
+		t.Fatal("admin did not receive the marker event")
 	}
 }

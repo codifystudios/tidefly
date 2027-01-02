@@ -53,8 +53,9 @@ func (w *DeleteWorker) forget(ctx context.Context, svc *models.Service) error {
 	}
 	if w.h.bus != nil {
 		w.h.bus.Publish(eventbus.Event{
-			Type:  eventbus.EventServiceDeleted,
-			Topic: eventbus.TopicServices,
+			Type:      eventbus.EventServiceDeleted,
+			Topic:     eventbus.TopicServices,
+			ProjectID: svc.ProjectID,
 			Payload: eventbus.ServicePayload{
 				ID:        svc.ID.String(),
 				Name:      svc.Name,

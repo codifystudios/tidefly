@@ -135,7 +135,6 @@ type ServicePayload struct {
 }
 
 type DeployProgressPayload struct {
-	ProjectID string `json:"project_id,omitempty"`
 	DeployID  string `json:"deploy_id"`
 	ServiceID string `json:"service_id"`
 	Step      string `json:"step"`
@@ -144,13 +143,11 @@ type DeployProgressPayload struct {
 }
 
 type DeployDonePayload struct {
-	ProjectID string `json:"project_id,omitempty"`
 	DeployID  string `json:"deploy_id"`
 	ServiceID string `json:"service_id"`
 }
 
 type DeployFailedPayload struct {
-	ProjectID string `json:"project_id,omitempty"`
 	DeployID  string `json:"deploy_id"`
 	ServiceID string `json:"service_id"`
 	Error     string `json:"error"`

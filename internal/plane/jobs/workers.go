@@ -137,12 +137,12 @@ func (h *ServiceWorkers) finishDeploy(ctx context.Context, svc *models.Service, 
 			},
 		})
 		h.bus.Publish(eventbus.Event{
-			Type:  eventbus.EventServiceCreated,
-			Topic: eventbus.TopicServices,
+			Type:      eventbus.EventServiceCreated,
+			Topic:     eventbus.TopicServices,
+			ProjectID: svc.ProjectID,
 			Payload: eventbus.ServicePayload{
-				ID:        svc.ID.String(),
-				Name:      svc.Name,
-				ProjectID: svc.ProjectID,
+				ID:   svc.ID.String(),
+				Name: svc.Name,
 			},
 		})
 	}
