@@ -14,7 +14,7 @@ export function Option({ selected, icon, title, description, className = "", ...
 		<button
 			type="button"
 			aria-pressed={selected}
-			className={`flex w-full items-center gap-3 rounded-md border px-4 py-3 text-left text-xs/relaxed transition-colors hover:border-primary/60 disabled:opacity-50 ${selected ? "border-primary bg-primary/10" : "bg-card"} ${className}`}
+			className={`flex w-full items-center gap-3 rounded-md border px-4 py-3 text-left transition-colors hover:border-primary/60 disabled:opacity-50 ${selected ? "border-primary bg-primary/10" : "bg-card"} ${className}`}
 			{...props}
 		>
 			{icon}

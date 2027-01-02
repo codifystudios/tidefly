@@ -35,6 +35,7 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
+	SidebarRail,
 } from "@/components/ui/sidebar.tsx";
 import mascot from "@/lib/assets/tidefly_mascot_icon.svg";
 import { useDashboard } from "@/providers/dashboard.ts";
@@ -97,13 +98,20 @@ export function AppSidebar() {
 	const name = data.settings?.instance_name || "Tidefly";
 
 	return (
-		<Sidebar>
+		<Sidebar collapsible="icon">
 			<SidebarHeader>
 				<SidebarMenu>
 					<SidebarMenuItem>
-						<SidebarMenuButton size="lg" render={<Link to="/dashboard" />}>
-							<img src={mascot} alt="" className="size-8 rounded-md" />
-							<span className="font-semibold text-sidebar-foreground">{name}</span>
+						<SidebarMenuButton
+							size="lg"
+							tooltip={name}
+							className="justify-center"
+							render={<Link to="/dashboard" aria-label={name} />}
+						>
+							<img src={mascot} alt="" className="size-8 shrink-0 rounded-md" />
+							<span className="truncate text-lg font-bold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
+								{name}
+							</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>
@@ -116,9 +124,9 @@ export function AppSidebar() {
 						<SidebarMenuItem>
 							{project ? (
 								<DropdownMenu>
-									<DropdownMenuTrigger render={<SidebarMenuButton />}>
+									<DropdownMenuTrigger render={<SidebarMenuButton tooltip={project.name} />}>
 										<span
-											className="size-2 shrink-0 rounded-full"
+											className="size-2 shrink-0 rounded-full group-data-[collapsible=icon]:mx-1"
 											style={{ background: project.color }}
 										/>
 										<span className="truncate font-medium">{project.name}</span>
@@ -151,11 +159,16 @@ export function AppSidebar() {
 									</DropdownMenuContent>
 								</DropdownMenu>
 							) : isAdmin ? (
-								<SidebarMenuButton render={<Link to="/dashboard/projects/new" />}>
-									<Plus /> New project
+								<SidebarMenuButton
+									tooltip="New project"
+									render={<Link to="/dashboard/projects/new" />}
+								>
+									<Plus /> <span>New project</span>
 								</SidebarMenuButton>
 							) : (
-								<p className="px-2 py-1 text-xs text-muted-foreground">No projects assigned</p>
+								<p className="px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+									No projects assigned
+								</p>
 							)}
 						</SidebarMenuItem>
 					</SidebarMenu>
@@ -169,6 +182,7 @@ export function AppSidebar() {
 								<SidebarMenuItem key={item.href}>
 									<SidebarMenuButton
 										isActive={isActive(pathname, item.href)}
+										tooltip={item.title}
 										render={<Link to={item.href} />}
 									>
 										<item.icon />
@@ -182,10 +196,12 @@ export function AppSidebar() {
 			</SidebarContent>
 
 			<SidebarFooter>
-				<p className="text-center font-mono text-xs text-muted-foreground">
+				<p className="text-center font-mono text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
 					{data.system_info?.tidefly_version ?? "dev"}
 				</p>
 			</SidebarFooter>
+
+			<SidebarRail />
 		</Sidebar>
 	);
 }
