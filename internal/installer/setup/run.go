@@ -24,11 +24,25 @@ func install(ctx context.Context, p *prompter, opts Options, f flags, changed fu
 	if err != nil {
 		return err
 	}
+	// Before anything changes: Traefik would fail halfway through.
+	if !cfg.dev && rootless(cfg, opts.Root) {
+		if err := checkWebPorts(opts.PortStart); err != nil {
+			return err
+		}
+	}
 	if cfg.needsRuntime {
 		p.printf("Setting up %s ...\n", cfg.runtime)
 		if err := installRuntime(ctx, cfg.runtime, opts.Root); err != nil {
 			return err
 		}
+	}
+	// On every run: an earlier one may have stopped right here.
+	if !cfg.dev && rootless(cfg, opts.Root) {
+		if err := enableLinger(ctx); err != nil {
+			return err
+		}
+	}
+	if cfg.needsRuntime {
 		if !available(ctx, cfg.runtime, cfg.socket) {
 			return fmt.Errorf("%s still does not answer on %s", cfg.runtime, cfg.socket)
 		}

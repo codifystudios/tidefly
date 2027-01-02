@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"strconv"
 	"strings"
 	"time"
 
@@ -139,15 +140,50 @@ func installRuntime(ctx context.Context, rt string, root bool) error {
 	if root {
 		return run(ctx, "systemctl", "enable", "--now", "podman.socket")
 	}
-	if err := run(ctx, "systemctl", "--user", "enable", "--now", "podman.socket"); err != nil {
-		return err
+	return run(ctx, "systemctl", "--user", "enable", "--now", "podman.socket")
+}
+
+// rootless reports whether the containers belong to the user who installs.
+func rootless(cfg config, root bool) bool {
+	return !root && (cfg.runtime == podman || strings.HasPrefix(cfg.socket, "/run/user/"))
+}
+
+// checkWebPorts fails where a user may not listen on 80 and 443, as Traefik does.
+func checkWebPorts(file string) error {
+	if file == "" {
+		return nil
 	}
-	// Without lingering the containers stop when the user logs out.
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	if first, err := strconv.Atoi(strings.TrimSpace(string(data))); err != nil || first <= 80 {
+		return nil
+	}
+	return errors.New("a rootless runtime cannot listen on ports 80 and 443 yet, allow it once with:\n" +
+		"  echo net.ipv4.ip_unprivileged_port_start=80 | sudo tee /etc/sysctl.d/50-tidefly.conf\n" +
+		"  sudo sysctl --system")
+}
+
+// enableLinger keeps the containers of a user running after logout. Where only
+// root may switch that on, it says how.
+func enableLinger(ctx context.Context) error {
+	if _, err := exec.LookPath("loginctl"); err != nil {
+		return nil
+	}
 	u, err := user.Current()
 	if err != nil {
 		return err
 	}
-	return run(ctx, "loginctl", "enable-linger", u.Username)
+	out, err := exec.CommandContext(ctx, "loginctl", "show-user", u.Username, "--property=Linger", "--value").Output()
+	if err == nil && strings.TrimSpace(string(out)) == "yes" {
+		return nil
+	}
+	if err := run(ctx, "loginctl", "enable-linger", u.Username); err != nil {
+		return fmt.Errorf("the containers would stop at logout, run \"sudo loginctl enable-linger %s\" first: %w",
+			u.Username, err)
+	}
+	return nil
 }
 
 func installFail2ban(ctx context.Context, jailFile string, out io.Writer) error {

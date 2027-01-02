@@ -37,8 +37,9 @@ type host struct {
 	admins      []map[string]string
 	root        bool
 	// noSocket leaves --socket out, to use what an earlier run saved.
-	noSocket bool
-	jail     string
+	noSocket  bool
+	jail      string
+	portStart string
 }
 
 func newHost(t *testing.T) *host {
@@ -93,13 +94,14 @@ func (h *host) run(answers string, args ...string) (string, error) {
 	h.t.Helper()
 	var out bytes.Buffer
 	cmd := setup.NewCommand(setup.Options{
-		In:       strings.NewReader(answers),
-		Out:      &out,
-		Terminal: answers != "",
-		Secret:   func() (string, error) { return "a long password", nil },
-		API:      h.api.URL,
-		Root:     h.root,
-		Jail:     h.jail,
+		In:        strings.NewReader(answers),
+		Out:       &out,
+		Terminal:  answers != "",
+		Secret:    func() (string, error) { return "a long password", nil },
+		API:       h.api.URL,
+		Root:      h.root,
+		Jail:      h.jail,
+		PortStart: h.portStart,
 	})
 	if !h.noSocket && (len(args) == 0 || args[0] != "uninstall") {
 		args = append(args, "--socket", h.socket)

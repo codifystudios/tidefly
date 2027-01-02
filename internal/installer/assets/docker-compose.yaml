@@ -24,7 +24,7 @@ volumes:
 
 services:
   traefik:
-    image: traefik:v3.7
+    image: docker.io/library/traefik:v3.7
     container_name: tidefly_traefik
     labels:
       tidefly.internal: "true"
@@ -81,7 +81,7 @@ services:
   # Started only when COMPOSE_PROFILES holds crowdsec. It reads the access log of
   # Traefik; the plane adds the bouncer to the routes.
   crowdsec:
-    image: crowdsecurity/crowdsec:v1.8.3
+    image: docker.io/crowdsecurity/crowdsec:v1.8.3
     container_name: tidefly_crowdsec
     profiles: [ "crowdsec" ]
     labels:
@@ -133,7 +133,7 @@ services:
       start_period: 30s
 
   postgres:
-    image: postgres:18-alpine
+    image: docker.io/library/postgres:18-alpine
     container_name: tidefly_postgres
     labels:
       tidefly.internal: "true"

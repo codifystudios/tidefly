@@ -16,8 +16,8 @@ import (
 
 const (
 	imagePlane    = "ghcr.io/codifystudios/tidefly-plane:latest"
-	imageProxy    = "traefik:v3.7"
-	imageDatabase = "postgres:18-alpine"
+	imageProxy    = "docker.io/library/traefik:v3.7"
+	imageDatabase = "docker.io/library/postgres:18-alpine"
 )
 
 // command runs the runtime against the socket that was chosen.

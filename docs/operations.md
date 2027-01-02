@@ -18,6 +18,15 @@ It asks for what it needs: the domain of the server, an email address for Let's 
 protection to set up and the first administrator. Point `dashboard.<domain>` at the server before;
 the dashboard is only served with HTTPS through Traefik. Fail2ban needs root.
 
+For a rootless Docker or Podman run the installer as the user of that runtime. Root has to allow
+two things once, and the installer names the command when one is missing:
+
+```sh
+echo net.ipv4.ip_unprivileged_port_start=80 | sudo tee /etc/sysctl.d/50-tidefly.conf
+sudo sysctl --system
+sudo loginctl enable-linger "$USER"
+```
+
 Without a terminal, give everything as flags (`tidefly-installer --help`). The installer changes
 nothing while one is missing:
 
