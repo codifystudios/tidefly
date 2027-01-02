@@ -17,6 +17,9 @@ const Containers = lazy(() => import("@/pages/containers.tsx"));
 const Container = lazy(() => import("@/pages/container.tsx"));
 const Deploy = lazy(() => import("@/pages/deploy.tsx"));
 const Templates = lazy(() => import("@/pages/templates.tsx"));
+const Projects = lazy(() => import("@/pages/projects.tsx"));
+const NewProject = lazy(() => import("@/pages/new-project.tsx"));
+const Project = lazy(() => import("@/pages/project.tsx"));
 
 export function App() {
 	// The plane pushes what changes, so nothing is asked for twice on its own.
@@ -58,6 +61,9 @@ export function App() {
 									<Route path="containers/:id" element={<Container />} />
 									<Route path="containers/new" element={<Deploy />} />
 									<Route path="containers/templates" element={<Templates />} />
+									<Route path="projects" element={<Projects />} />
+									<Route path="projects/new" element={<NewProject />} />
+									<Route path="projects/:id" element={<Project />} />
 									<Route path="*" element={<Navigate to="/dashboard" replace />} />
 								</Route>
 							</Route>

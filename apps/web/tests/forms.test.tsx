@@ -193,3 +193,33 @@ describe("the variables of a running service", () => {
 		});
 	});
 });
+
+describe("the secrets of a project", () => {
+	const project = { ...projects[0], description: "", created_at: "2027-01-01T00:00:00Z" };
+	const page = (user: typeof admin) => ({
+		...routes(user),
+		"GET /api/v1/projects/p1": project,
+		"GET /api/v1/projects/p1/containers": [],
+		"PUT /api/v1/projects/p1/secrets/db": {},
+	});
+
+	it("are set by an administrator", async () => {
+		const sent = serve(page(admin));
+		open("/dashboard/projects/p1");
+		await screen.findByText("api-token");
+		type(screen.getByLabelText("Secret name"), "db");
+		type(screen.getByLabelText("Secret value"), "s3cret");
+		click("Add secret");
+		await waitFor(() =>
+			expect(sent.find((r) => r.method === "PUT")?.body).toStrictEqual({ value: "s3cret" })
+		);
+	});
+
+	it("are only listed to a member", async () => {
+		serve(page(member));
+		open("/dashboard/projects/p1");
+		await screen.findByText("api-token");
+		expect(screen.queryByLabelText("Secret value")).toBeNull();
+		expect(screen.queryByRole("button", { name: /Delete|Edit/ })).toBeNull();
+	});
+});
