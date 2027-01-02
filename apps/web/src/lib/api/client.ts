@@ -80,7 +80,8 @@ function target(url: string): string {
 // Sends a request signed in, and once more with a new token if it ran out.
 export async function apiFetch(request: Request): Promise<Response> {
 	const url = target(request.url);
-	const body = request.body ? await request.text() : undefined;
+	// Not request.body: Firefox does not have it.
+	const body = (await request.text()) || undefined;
 	const send = () =>
 		fetch(url, {
 			method: request.method,

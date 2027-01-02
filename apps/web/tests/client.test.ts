@@ -45,6 +45,15 @@ describe("a request", () => {
 		});
 	});
 
+	// Firefox has no Request.body.
+	it("sends the body where a request does not show it", async () => {
+		tokenStore.set("a");
+		vi.spyOn(Request.prototype, "body", "get").mockReturnValue(undefined as unknown as null);
+		const calls = answers(new Response(null, { status: 204 }));
+		await projectsApi.setSecret("p1", "token", "s3cret");
+		expect(calls[0].body).toBe('{"value":"s3cret"}');
+	});
+
 	it("fails with what the API says", async () => {
 		tokenStore.set("a");
 		answers(Response.json({ detail: "image is in use" }, { status: 409 }));
