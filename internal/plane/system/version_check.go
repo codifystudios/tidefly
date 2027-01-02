@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -14,7 +15,7 @@ import (
 )
 
 const (
-	githubAPIBase          = "https://api.github.com/repos/codifystudios/%s/releases/latest"
+	githubAPIBase          = "https://api.github.com/repos/codifystudios/%s/releases?per_page=50"
 	versionRefreshInterval = 20 * time.Minute
 
 	componentPlane   = "plane"
@@ -62,9 +63,12 @@ type githubRelease struct {
 	Body       string `json:"body"`
 	HTMLURL    string `json:"html_url"`
 	Prerelease bool   `json:"prerelease"`
+	Draft      bool   `json:"draft"`
 }
 
-func fetchGitHubRelease(ctx context.Context, repo string) (*githubRelease, error) {
+// fetchGitHubRelease returns the release a server on current is offered. The
+// "latest" release of GitHub would leave out every pre-release.
+func fetchGitHubRelease(ctx context.Context, repo, current string) (*githubRelease, error) {
 	url := fmt.Sprintf(githubAPIBase, repo)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
@@ -85,12 +89,23 @@ func fetchGitHubRelease(ctx context.Context, repo string) (*githubRelease, error
 		return nil, fmt.Errorf("github API returned %d for %s", resp.StatusCode, repo)
 	}
 
-	var release githubRelease
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+	var releases []githubRelease
+	if err := json.NewDecoder(resp.Body).Decode(&releases); err != nil {
 		return nil, err
 	}
-	release.Body = cleanChangelog(release.Body)
-	return &release, nil
+	releases = slices.DeleteFunc(releases, func(r githubRelease) bool { return r.Draft })
+	tags := make([]string, len(releases))
+	for i, r := range releases {
+		tags[i] = r.TagName
+	}
+	offered := version.Offered(tags, current)
+	for _, release := range releases {
+		if offered != "" && release.TagName == offered {
+			release.Body = cleanChangelog(release.Body)
+			return &release, nil
+		}
+	}
+	return nil, fmt.Errorf("no release of %s to offer", repo)
 }
 
 func cleanChangelog(body string) string {
@@ -140,7 +155,7 @@ func (h *Handler) fetchVersionInfo(ctx context.Context) (*versionInfo, error) {
 			defer wg.Done()
 			current := def.currentFn()
 			comp := ComponentVersion{Name: def.name, Current: current, Latest: versionUnknown}
-			release, err := fetchGitHubRelease(ctx, def.repo)
+			release, err := fetchGitHubRelease(ctx, def.repo, current)
 			if err == nil {
 				comp.Latest = release.TagName
 				comp.UpdateAvailable = isNewerVersion(release.TagName, current)

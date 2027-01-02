@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -96,10 +97,14 @@ func (h *Handler) pullAndRestartAll(ctx context.Context, components []ComponentV
 	defer func() { _ = cli.Close() }()
 
 	// The plane is the only component: everything is fetched before it changes.
-	if !slices.ContainsFunc(components, func(c ComponentVersion) bool { return c.Name == componentPlane }) {
+	i := slices.IndexFunc(components, func(c ComponentVersion) bool { return c.Name == componentPlane })
+	if i < 0 {
 		return nil
 	}
-	name, image := planeContainer(), componentImages[componentPlane]+":latest"
+	// The version that was offered: "latest" may name another one. Images are
+	// tagged without the v of the release.
+	name := planeContainer()
+	image := componentImages[componentPlane] + ":" + strings.TrimPrefix(components[i].Latest, "v")
 	if err := h.pull(ctx, cli, image); err != nil {
 		return fmt.Errorf("pull %s: %w", image, err)
 	}
