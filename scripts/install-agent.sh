@@ -5,7 +5,7 @@
 # =============================================================================
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install-agent.sh \
-#     | sudo PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=plane.example.com:7443 sh
+#     | sudo PLANE_TOKEN=tfy_reg_xxx PLANE_ENDPOINT=dashboard.example.com:7443 sh
 #
 # For the rootless runtime of a user add AGENT_USER=name. Root only sets up the
 # firewall and lets the services of that user start at boot, the agent runs as
@@ -134,7 +134,7 @@ case "${1:-}" in
 esac
 
 # ── Validate required inputs ──────────────────────────────────────────────────
-[ -n "${PLANE_ENDPOINT:-}" ] || error "PLANE_ENDPOINT is required (e.g. plane.example.com:7443)"
+[ -n "${PLANE_ENDPOINT:-}" ] || error "PLANE_ENDPOINT is required (e.g. dashboard.example.com:7443)"
 # A registered worker needs no new token to be set up again.
 [ -n "${PLANE_TOKEN:-}" ] || asuser test -f "$CONFIG_DIR/client.crt" \
   || error "PLANE_TOKEN is required — generate one in Tidefly UI → Servers → Add Server"

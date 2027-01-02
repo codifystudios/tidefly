@@ -15,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="docs/installation.md">Installation</a> ·
   <a href="docs/operations.md">Operations</a> ·
   <a href="docs/development.md">Development</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
@@ -39,6 +40,17 @@ keeps them running.
 - **Docker and Podman**, rootful and rootless.
 - **Around it:** routing and TLS through Traefik, Git integrations and webhooks, volumes, database
   backups to S3, notifications and an audit log.
+
+## Install
+
+On a Linux server with a domain that points to it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/codifystudios/tidefly/main/scripts/install.sh | sudo bash
+sudo tidefly-installer
+```
+
+[docs/installation.md](docs/installation.md) lists what it needs: DNS records, ports and the runtime.
 
 ## Built with
 
