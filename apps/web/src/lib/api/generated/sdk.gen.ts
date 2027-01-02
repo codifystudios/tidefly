@@ -5,1040 +5,1040 @@ import { client } from './client.gen';
 import type { AdminDomainCheckData, AdminDomainCheckErrors, AdminDomainCheckResponses, AdminSettingsGetData, AdminSettingsGetErrors, AdminSettingsGetResponses, AdminSettingsTestData, AdminSettingsTestErrors, AdminSettingsTestResponses, AdminSettingsUpdateData, AdminSettingsUpdateErrors, AdminSettingsUpdateResponses, AdminUsersCreateData, AdminUsersCreateErrors, AdminUsersCreateResponses, AdminUsersDeleteData, AdminUsersDeleteErrors, AdminUsersDeleteResponses, AdminUsersGetData, AdminUsersGetErrors, AdminUsersGetResponses, AdminUsersListData, AdminUsersListErrors, AdminUsersListResponses, AdminUsersProjectsData, AdminUsersProjectsErrors, AdminUsersProjectsResponses, AdminUsersResetPwData, AdminUsersResetPwErrors, AdminUsersResetPwResponses, AdminUsersUpdateData, AdminUsersUpdateErrors, AdminUsersUpdateResponses, AgentCreateTokenData, AgentCreateTokenErrors, AgentCreateTokenResponses, AgentDeleteWorkerData, AgentDeleteWorkerErrors, AgentDeleteWorkerResponses, AgentListTokensData, AgentListTokensErrors, AgentListTokensResponses, AgentListWorkerContainersData, AgentListWorkerContainersErrors, AgentListWorkerContainersResponses, AgentListWorkersData, AgentListWorkersErrors, AgentListWorkersResponses, AgentRegisterData, AgentRegisterErrors, AgentRegisterResponses, AgentRenewCertData, AgentRenewCertErrors, AgentRenewCertResponses, AgentRevokeWorkerData, AgentRevokeWorkerErrors, AgentRevokeWorkerResponses, AuthChangePasswordData, AuthChangePasswordErrors, AuthChangePasswordResponses, AuthLoginData, AuthLoginErrors, AuthLoginResponses, AuthLogoutAllData, AuthLogoutAllErrors, AuthLogoutAllResponses, AuthLogoutData, AuthLogoutErrors, AuthLogoutResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthRefreshData, AuthRefreshErrors, AuthRefreshResponses, AuthRegisterData, AuthRegisterErrors, AuthRegisterResponses, BackupDownloadUrlData, BackupDownloadUrlErrors, BackupDownloadUrlResponses, BackupGetConfigData, BackupGetConfigErrors, BackupGetConfigResponses, BackupListData, BackupListErrors, BackupListResponses, BackupPostgresCreateData, BackupPostgresCreateErrors, BackupPostgresCreateResponses, BackupPostgresRestoreData, BackupPostgresRestoreErrors, BackupPostgresRestoreResponses, BackupSaveConfigData, BackupSaveConfigErrors, BackupSaveConfigResponses, BackupTestConnectionData, BackupTestConnectionErrors, BackupTestConnectionResponses, ContainersGetData, ContainersGetErrors, ContainersGetResourcesData, ContainersGetResourcesErrors, ContainersGetResourcesResponses, ContainersGetResponses, ContainersListData, ContainersListErrors, ContainersListResponses, ContainersRestartData, ContainersRestartErrors, ContainersRestartResponses, ContainersStartData, ContainersStartErrors, ContainersStartResponses, ContainersStopData, ContainersStopErrors, ContainersStopResponses, ContainersUpdateResourcesData, ContainersUpdateResourcesErrors, ContainersUpdateResourcesResponses, DashboardOverviewData, DashboardOverviewErrors, DashboardOverviewResponses, GitBranchesData, GitBranchesErrors, GitBranchesResponses, GitCreateData, GitCreateErrors, GitCreateResponses, GitDeleteData, GitDeleteErrors, GitDeleteResponses, GitGetData, GitGetErrors, GitGetResponses, GitListData, GitListErrors, GitListResponses, GitReposData, GitReposErrors, GitReposResponses, GitSharesData, GitSharesErrors, GitSharesResponses, GitValidateData, GitValidateErrors, GitValidateResponses, ImagesContainersData, ImagesContainersErrors, ImagesContainersResponses, ImagesDeleteData, ImagesDeleteErrors, ImagesDeleteResponses, ImagesListData, ImagesListErrors, ImagesListResponses, LogsAppData, LogsAppErrors, LogsAppResponses, LogsAuditData, LogsAuditErrors, LogsAuditResponses, ManifestCreateData, ManifestCreateErrors, ManifestCreateResponses, ManifestDeleteData, ManifestDeleteErrors, ManifestDeleteResponses, ManifestExposeData, ManifestExposeErrors, ManifestExposeResponses, ManifestFromTemplateData, ManifestFromTemplateErrors, ManifestFromTemplateResponses, ManifestGetData, ManifestGetErrors, ManifestGetResponses, ManifestListData, ManifestListErrors, ManifestListResponses, ManifestRedeployData, ManifestRedeployErrors, ManifestRedeployResponses, ManifestUpdateData, ManifestUpdateErrors, ManifestUpdateResponses, NetworksContainersData, NetworksContainersErrors, NetworksContainersResponses, NetworksDeleteData, NetworksDeleteErrors, NetworksDeleteResponses, NetworksGetData, NetworksGetErrors, NetworksGetResponses, NetworksListData, NetworksListErrors, NetworksListResponses, NotifAckData, NotifAckErrors, NotifAckResponses, NotifCountData, NotifCountErrors, NotifCountResponses, NotifDeleteAckedData, NotifDeleteAckedErrors, NotifDeleteAckedResponses, NotifDeleteData, NotifDeleteErrors, NotifDeleteResponses, NotifListAllData, NotifListAllErrors, NotifListAllResponses, NotifListData, NotifListErrors, NotifListResponses, ProjectsContainersData, ProjectsContainersErrors, ProjectsContainersResponses, ProjectsCreateData, ProjectsCreateErrors, ProjectsCreateResponses, ProjectsDeleteData, ProjectsDeleteErrors, ProjectsDeleteResponses, ProjectsGetData, ProjectsGetErrors, ProjectsGetResponses, ProjectsListData, ProjectsListErrors, ProjectsListResponses, ProjectsSecretsDeleteData, ProjectsSecretsDeleteErrors, ProjectsSecretsDeleteResponses, ProjectsSecretsListData, ProjectsSecretsListErrors, ProjectsSecretsListResponses, ProjectsSecretsSetData, ProjectsSecretsSetErrors, ProjectsSecretsSetResponses, ProjectsUpdateData, ProjectsUpdateErrors, ProjectsUpdateResponses, SetupAdminData, SetupAdminErrors, SetupAdminResponses, SystemHealthData, SystemHealthErrors, SystemHealthResponses, SystemInfoData, SystemInfoErrors, SystemInfoResponses, SystemMetricsData, SystemMetricsErrors, SystemMetricsResponses, SystemPortsData, SystemPortsErrors, SystemPortsResponses, SystemUpdateData, SystemUpdateErrors, SystemUpdateResponses, SystemVersionData, SystemVersionErrors, SystemVersionResponses, TemplatesGetData, TemplatesGetErrors, TemplatesGetResponses, TemplatesListData, TemplatesListErrors, TemplatesListResponses, VolumesContainersData, VolumesContainersErrors, VolumesContainersResponses, VolumesDeleteData, VolumesDeleteErrors, VolumesDeleteResponses, VolumesListData, VolumesListErrors, VolumesListResponses, VolumesOwnerData, VolumesOwnerErrors, VolumesOwnerResponses, WebhooksCreateData, WebhooksCreateErrors, WebhooksCreateResponses, WebhooksDeleteData, WebhooksDeleteErrors, WebhooksDeleteResponses, WebhooksDeliveriesData, WebhooksDeliveriesErrors, WebhooksDeliveriesResponses, WebhooksGetData, WebhooksGetErrors, WebhooksGetResponses, WebhooksListData, WebhooksListErrors, WebhooksListResponses, WebhooksRotateData, WebhooksRotateErrors, WebhooksRotateResponses, WebhooksUpdateData, WebhooksUpdateErrors, WebhooksUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
-    /**
-     * You can provide a client instance returned by `createClient()` instead of
-     * individual options. This might be also useful if you want to implement a
-     * custom client.
-     */
-    client?: Client;
-    /**
-     * You can pass arbitrary values through the `meta` object. This can be
-     * used to access values that aren't defined as part of the SDK function.
-     */
-    meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
+  /**
+   * You can provide a client instance returned by `createClient()` instead of
+   * individual options. This might be also useful if you want to implement a
+   * custom client.
+   */
+  client?: Client;
+  /**
+   * You can pass arbitrary values through the `meta` object. This can be
+   * used to access values that aren't defined as part of the SDK function.
+   */
+  meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
 /**
  * Check the base domain
  */
 export const adminDomainCheck = <ThrowOnError extends boolean = true>(options: Options<AdminDomainCheckData, ThrowOnError>): RequestResult<AdminDomainCheckResponses, AdminDomainCheckErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AdminDomainCheckResponses, AdminDomainCheckErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/domain-check',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/admin/domain-check',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Get settings
  */
 export const adminSettingsGet = <ThrowOnError extends boolean = true>(options?: Options<AdminSettingsGetData, ThrowOnError>): RequestResult<AdminSettingsGetResponses, AdminSettingsGetErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AdminSettingsGetResponses, AdminSettingsGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/settings',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/admin/settings',
+  ...options
 });
 
 /**
  * Update settings
  */
 export const adminSettingsUpdate = <ThrowOnError extends boolean = true>(options: Options<AdminSettingsUpdateData, ThrowOnError>): RequestResult<AdminSettingsUpdateResponses, AdminSettingsUpdateErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<AdminSettingsUpdateResponses, AdminSettingsUpdateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/settings',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/admin/settings',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Test notification channel
  */
 export const adminSettingsTest = <ThrowOnError extends boolean = true>(options: Options<AdminSettingsTestData, ThrowOnError>): RequestResult<AdminSettingsTestResponses, AdminSettingsTestErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AdminSettingsTestResponses, AdminSettingsTestErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/settings/test/{channel}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/admin/settings/test/{channel}',
+  ...options
 });
 
 /**
  * Update Tidefly Plane
  */
 export const systemUpdate = <ThrowOnError extends boolean = true>(options?: Options<SystemUpdateData, ThrowOnError>): RequestResult<SystemUpdateResponses, SystemUpdateErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<SystemUpdateResponses, SystemUpdateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/system/update',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/admin/system/update',
+  ...options
 });
 
 /**
  * List users
  */
 export const adminUsersList = <ThrowOnError extends boolean = true>(options?: Options<AdminUsersListData, ThrowOnError>): RequestResult<AdminUsersListResponses, AdminUsersListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AdminUsersListResponses, AdminUsersListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/users',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/admin/users',
+  ...options
 });
 
 /**
  * Create user
  */
 export const adminUsersCreate = <ThrowOnError extends boolean = true>(options: Options<AdminUsersCreateData, ThrowOnError>): RequestResult<AdminUsersCreateResponses, AdminUsersCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AdminUsersCreateResponses, AdminUsersCreateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/users',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/admin/users',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Delete user
  */
 export const adminUsersDelete = <ThrowOnError extends boolean = true>(options: Options<AdminUsersDeleteData, ThrowOnError>): RequestResult<AdminUsersDeleteResponses, AdminUsersDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<AdminUsersDeleteResponses, AdminUsersDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/users/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/admin/users/{id}',
+  ...options
 });
 
 /**
  * Get user
  */
 export const adminUsersGet = <ThrowOnError extends boolean = true>(options: Options<AdminUsersGetData, ThrowOnError>): RequestResult<AdminUsersGetResponses, AdminUsersGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<AdminUsersGetResponses, AdminUsersGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/users/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/admin/users/{id}',
+  ...options
 });
 
 /**
  * Update user
  */
 export const adminUsersUpdate = <ThrowOnError extends boolean = true>(options: Options<AdminUsersUpdateData, ThrowOnError>): RequestResult<AdminUsersUpdateResponses, AdminUsersUpdateErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<AdminUsersUpdateResponses, AdminUsersUpdateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/users/{id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/admin/users/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Set project members
  */
 export const adminUsersProjects = <ThrowOnError extends boolean = true>(options: Options<AdminUsersProjectsData, ThrowOnError>): RequestResult<AdminUsersProjectsResponses, AdminUsersProjectsErrors, ThrowOnError, 'data'> => (options.client ?? client).put<AdminUsersProjectsResponses, AdminUsersProjectsErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/users/{id}/projects',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/admin/users/{id}/projects',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Reset password
  */
 export const adminUsersResetPw = <ThrowOnError extends boolean = true>(options: Options<AdminUsersResetPwData, ThrowOnError>): RequestResult<AdminUsersResetPwResponses, AdminUsersResetPwErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AdminUsersResetPwResponses, AdminUsersResetPwErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/admin/users/{id}/reset-password',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/admin/users/{id}/reset-password',
+  ...options
 });
 
 /**
  * Register a worker agent
  */
 export const agentRegister = <ThrowOnError extends boolean = true>(options: Options<AgentRegisterData, ThrowOnError>): RequestResult<AgentRegisterResponses, AgentRegisterErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AgentRegisterResponses, AgentRegisterErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/register',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/agent/register',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Renew worker mTLS certificate
  */
 export const agentRenewCert = <ThrowOnError extends boolean = true>(options: Options<AgentRenewCertData, ThrowOnError>): RequestResult<AgentRenewCertResponses, AgentRenewCertErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AgentRenewCertResponses, AgentRenewCertErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/renew',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/agent/renew',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * List registration tokens
  */
 export const agentListTokens = <ThrowOnError extends boolean = true>(options?: Options<AgentListTokensData, ThrowOnError>): RequestResult<AgentListTokensResponses, AgentListTokensErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AgentListTokensResponses, AgentListTokensErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/tokens',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/agent/tokens',
+  ...options
 });
 
 /**
  * Create a worker registration token
  */
 export const agentCreateToken = <ThrowOnError extends boolean = true>(options: Options<AgentCreateTokenData, ThrowOnError>): RequestResult<AgentCreateTokenResponses, AgentCreateTokenErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AgentCreateTokenResponses, AgentCreateTokenErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/tokens',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/agent/tokens',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * List registered worker nodes
  */
 export const agentListWorkers = <ThrowOnError extends boolean = true>(options?: Options<AgentListWorkersData, ThrowOnError>): RequestResult<AgentListWorkersResponses, AgentListWorkersErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AgentListWorkersResponses, AgentListWorkersErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/workers',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/agent/workers',
+  ...options
 });
 
 /**
  * Revoke a worker node
  */
 export const agentRevokeWorker = <ThrowOnError extends boolean = true>(options: Options<AgentRevokeWorkerData, ThrowOnError>): RequestResult<AgentRevokeWorkerResponses, AgentRevokeWorkerErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<AgentRevokeWorkerResponses, AgentRevokeWorkerErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/workers/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/agent/workers/{id}',
+  ...options
 });
 
 /**
  * List containers on a worker node
  */
 export const agentListWorkerContainers = <ThrowOnError extends boolean = true>(options: Options<AgentListWorkerContainersData, ThrowOnError>): RequestResult<AgentListWorkerContainersResponses, AgentListWorkerContainersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<AgentListWorkerContainersResponses, AgentListWorkerContainersErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/workers/{id}/containers',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/agent/workers/{id}/containers',
+  ...options
 });
 
 /**
  * Permanently delete a revoked worker node
  */
 export const agentDeleteWorker = <ThrowOnError extends boolean = true>(options: Options<AgentDeleteWorkerData, ThrowOnError>): RequestResult<AgentDeleteWorkerResponses, AgentDeleteWorkerErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<AgentDeleteWorkerResponses, AgentDeleteWorkerErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/agent/workers/{id}/permanent',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/agent/workers/{id}/permanent',
+  ...options
 });
 
 /**
  * Change password
  */
 export const authChangePassword = <ThrowOnError extends boolean = true>(options: Options<AuthChangePasswordData, ThrowOnError>): RequestResult<AuthChangePasswordResponses, AuthChangePasswordErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AuthChangePasswordResponses, AuthChangePasswordErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/auth/change-password',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/auth/change-password',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Login
  */
 export const authLogin = <ThrowOnError extends boolean = true>(options: Options<AuthLoginData, ThrowOnError>): RequestResult<AuthLoginResponses, AuthLoginErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AuthLoginResponses, AuthLoginErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/auth/login',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/auth/login',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Logout
  */
 export const authLogout = <ThrowOnError extends boolean = true>(options?: Options<AuthLogoutData, ThrowOnError>): RequestResult<AuthLogoutResponses, AuthLogoutErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<AuthLogoutResponses, AuthLogoutErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/auth/logout',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/auth/logout',
+  ...options
 });
 
 /**
  * Logout all devices
  */
 export const authLogoutAll = <ThrowOnError extends boolean = true>(options?: Options<AuthLogoutAllData, ThrowOnError>): RequestResult<AuthLogoutAllResponses, AuthLogoutAllErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<AuthLogoutAllResponses, AuthLogoutAllErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/auth/logout-all',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/auth/logout-all',
+  ...options
 });
 
 /**
  * Current user
  */
 export const authMe = <ThrowOnError extends boolean = true>(options?: Options<AuthMeData, ThrowOnError>): RequestResult<AuthMeResponses, AuthMeErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<AuthMeResponses, AuthMeErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/auth/me',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/auth/me',
+  ...options
 });
 
 /**
  * Refresh token
  */
 export const authRefresh = <ThrowOnError extends boolean = true>(options?: Options<AuthRefreshData, ThrowOnError>): RequestResult<AuthRefreshResponses, AuthRefreshErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<AuthRefreshResponses, AuthRefreshErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/auth/refresh',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/auth/refresh',
+  ...options
 });
 
 /**
  * Register
  */
 export const authRegister = <ThrowOnError extends boolean = true>(options: Options<AuthRegisterData, ThrowOnError>): RequestResult<AuthRegisterResponses, AuthRegisterErrors, ThrowOnError, 'data'> => (options.client ?? client).post<AuthRegisterResponses, AuthRegisterErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/auth/register',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/auth/register',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * List backups
  */
 export const backupList = <ThrowOnError extends boolean = true>(options?: Options<BackupListData, ThrowOnError>): RequestResult<BackupListResponses, BackupListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<BackupListResponses, BackupListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/backups',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/backups',
+  ...options
 });
 
 /**
  * Get S3 backup config
  */
 export const backupGetConfig = <ThrowOnError extends boolean = true>(options?: Options<BackupGetConfigData, ThrowOnError>): RequestResult<BackupGetConfigResponses, BackupGetConfigErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<BackupGetConfigResponses, BackupGetConfigErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/backups/config',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/backups/config',
+  ...options
 });
 
 /**
  * Save S3 backup config
  */
 export const backupSaveConfig = <ThrowOnError extends boolean = true>(options: Options<BackupSaveConfigData, ThrowOnError>): RequestResult<BackupSaveConfigResponses, BackupSaveConfigErrors, ThrowOnError, 'data'> => (options.client ?? client).put<BackupSaveConfigResponses, BackupSaveConfigErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/backups/config',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/backups/config',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Test S3 connection
  */
 export const backupTestConnection = <ThrowOnError extends boolean = true>(options?: Options<BackupTestConnectionData, ThrowOnError>): RequestResult<BackupTestConnectionResponses, BackupTestConnectionErrors, ThrowOnError, 'data'> => (options?.client ?? client).post<BackupTestConnectionResponses, BackupTestConnectionErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/backups/config/test',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/backups/config/test',
+  ...options
 });
 
 /**
  * Create a Postgres backup and upload to S3
  */
 export const backupPostgresCreate = <ThrowOnError extends boolean = true>(options: Options<BackupPostgresCreateData, ThrowOnError>): RequestResult<BackupPostgresCreateResponses, BackupPostgresCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<BackupPostgresCreateResponses, BackupPostgresCreateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/backups/postgres',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/backups/postgres',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Get presigned download URL
  */
 export const backupDownloadUrl = <ThrowOnError extends boolean = true>(options: Options<BackupDownloadUrlData, ThrowOnError>): RequestResult<BackupDownloadUrlResponses, BackupDownloadUrlErrors, ThrowOnError, 'data'> => (options.client ?? client).get<BackupDownloadUrlResponses, BackupDownloadUrlErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/backups/{id}/download',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/backups/{id}/download',
+  ...options
 });
 
 /**
  * Restore a Postgres backup from S3
  */
 export const backupPostgresRestore = <ThrowOnError extends boolean = true>(options: Options<BackupPostgresRestoreData, ThrowOnError>): RequestResult<BackupPostgresRestoreResponses, BackupPostgresRestoreErrors, ThrowOnError, 'data'> => (options.client ?? client).post<BackupPostgresRestoreResponses, BackupPostgresRestoreErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/backups/{id}/restore',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/backups/{id}/restore',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * List containers
  */
 export const containersList = <ThrowOnError extends boolean = true>(options?: Options<ContainersListData, ThrowOnError>): RequestResult<ContainersListResponses, ContainersListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ContainersListResponses, ContainersListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/containers',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/containers',
+  ...options
 });
 
 /**
  * Get container
  */
 export const containersGet = <ThrowOnError extends boolean = true>(options: Options<ContainersGetData, ThrowOnError>): RequestResult<ContainersGetResponses, ContainersGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ContainersGetResponses, ContainersGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/containers/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/containers/{id}',
+  ...options
 });
 
 /**
  * Get resource limits
  */
 export const containersGetResources = <ThrowOnError extends boolean = true>(options: Options<ContainersGetResourcesData, ThrowOnError>): RequestResult<ContainersGetResourcesResponses, ContainersGetResourcesErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ContainersGetResourcesResponses, ContainersGetResourcesErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/containers/{id}/resources',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/containers/{id}/resources',
+  ...options
 });
 
 /**
  * Update resource limits
  */
 export const containersUpdateResources = <ThrowOnError extends boolean = true>(options: Options<ContainersUpdateResourcesData, ThrowOnError>): RequestResult<ContainersUpdateResourcesResponses, ContainersUpdateResourcesErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<ContainersUpdateResourcesResponses, ContainersUpdateResourcesErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/containers/{id}/resources',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/containers/{id}/resources',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Restart container
  */
 export const containersRestart = <ThrowOnError extends boolean = true>(options: Options<ContainersRestartData, ThrowOnError>): RequestResult<ContainersRestartResponses, ContainersRestartErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ContainersRestartResponses, ContainersRestartErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/containers/{id}/restart',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/containers/{id}/restart',
+  ...options
 });
 
 /**
  * Start container
  */
 export const containersStart = <ThrowOnError extends boolean = true>(options: Options<ContainersStartData, ThrowOnError>): RequestResult<ContainersStartResponses, ContainersStartErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ContainersStartResponses, ContainersStartErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/containers/{id}/start',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/containers/{id}/start',
+  ...options
 });
 
 /**
  * Stop container
  */
 export const containersStop = <ThrowOnError extends boolean = true>(options: Options<ContainersStopData, ThrowOnError>): RequestResult<ContainersStopResponses, ContainersStopErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ContainersStopResponses, ContainersStopErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/containers/{id}/stop',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/containers/{id}/stop',
+  ...options
 });
 
 /**
  * Dashboard overview
  */
 export const dashboardOverview = <ThrowOnError extends boolean = true>(options?: Options<DashboardOverviewData, ThrowOnError>): RequestResult<DashboardOverviewResponses, DashboardOverviewErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<DashboardOverviewResponses, DashboardOverviewErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/dashboard/overview',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/dashboard/overview',
+  ...options
 });
 
 /**
  * List integrations
  */
 export const gitList = <ThrowOnError extends boolean = true>(options?: Options<GitListData, ThrowOnError>): RequestResult<GitListResponses, GitListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<GitListResponses, GitListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations',
+  ...options
 });
 
 /**
  * Create integration
  */
 export const gitCreate = <ThrowOnError extends boolean = true>(options: Options<GitCreateData, ThrowOnError>): RequestResult<GitCreateResponses, GitCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<GitCreateResponses, GitCreateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Delete integration
  */
 export const gitDelete = <ThrowOnError extends boolean = true>(options: Options<GitDeleteData, ThrowOnError>): RequestResult<GitDeleteResponses, GitDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<GitDeleteResponses, GitDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations/{id}',
+  ...options
 });
 
 /**
  * Get integration
  */
 export const gitGet = <ThrowOnError extends boolean = true>(options: Options<GitGetData, ThrowOnError>): RequestResult<GitGetResponses, GitGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GitGetResponses, GitGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations/{id}',
+  ...options
 });
 
 /**
  * List repositories
  */
 export const gitRepos = <ThrowOnError extends boolean = true>(options: Options<GitReposData, ThrowOnError>): RequestResult<GitReposResponses, GitReposErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GitReposResponses, GitReposErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations/{id}/repositories',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations/{id}/repositories',
+  ...options
 });
 
 /**
  * List branches
  */
 export const gitBranches = <ThrowOnError extends boolean = true>(options: Options<GitBranchesData, ThrowOnError>): RequestResult<GitBranchesResponses, GitBranchesErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GitBranchesResponses, GitBranchesErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations/{id}/repositories/{owner}/{repo}/branches',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations/{id}/repositories/{owner}/{repo}/branches',
+  ...options
 });
 
 /**
  * Set shares
  */
 export const gitShares = <ThrowOnError extends boolean = true>(options: Options<GitSharesData, ThrowOnError>): RequestResult<GitSharesResponses, GitSharesErrors, ThrowOnError, 'data'> => (options.client ?? client).put<GitSharesResponses, GitSharesErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations/{id}/shares',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations/{id}/shares',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Validate token
  */
 export const gitValidate = <ThrowOnError extends boolean = true>(options: Options<GitValidateData, ThrowOnError>): RequestResult<GitValidateResponses, GitValidateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<GitValidateResponses, GitValidateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/git/integrations/{id}/validate',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/git/integrations/{id}/validate',
+  ...options
 });
 
 /**
  * List images
  */
 export const imagesList = <ThrowOnError extends boolean = true>(options?: Options<ImagesListData, ThrowOnError>): RequestResult<ImagesListResponses, ImagesListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ImagesListResponses, ImagesListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/images',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/images',
+  ...options
 });
 
 /**
  * Delete image
  */
 export const imagesDelete = <ThrowOnError extends boolean = true>(options: Options<ImagesDeleteData, ThrowOnError>): RequestResult<ImagesDeleteResponses, ImagesDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<ImagesDeleteResponses, ImagesDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/images/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/images/{id}',
+  ...options
 });
 
 /**
  * Containers using image
  */
 export const imagesContainers = <ThrowOnError extends boolean = true>(options: Options<ImagesContainersData, ThrowOnError>): RequestResult<ImagesContainersResponses, ImagesContainersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ImagesContainersResponses, ImagesContainersErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/images/{id}/containers',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/images/{id}/containers',
+  ...options
 });
 
 /**
  * App logs
  */
 export const logsApp = <ThrowOnError extends boolean = true>(options?: Options<LogsAppData, ThrowOnError>): RequestResult<LogsAppResponses, LogsAppErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<LogsAppResponses, LogsAppErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/logs/app',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/logs/app',
+  ...options
 });
 
 /**
  * Audit logs
  */
 export const logsAudit = <ThrowOnError extends boolean = true>(options?: Options<LogsAuditData, ThrowOnError>): RequestResult<LogsAuditResponses, LogsAuditErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<LogsAuditResponses, LogsAuditErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/logs/audit',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/logs/audit',
+  ...options
 });
 
 /**
  * List manifest
  */
 export const manifestList = <ThrowOnError extends boolean = true>(options?: Options<ManifestListData, ThrowOnError>): RequestResult<ManifestListResponses, ManifestListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ManifestListResponses, ManifestListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/manifest',
+  ...options
 });
 
 /**
  * Deploy a service
  */
 export const manifestCreate = <ThrowOnError extends boolean = true>(options: Options<ManifestCreateData, ThrowOnError>): RequestResult<ManifestCreateResponses, ManifestCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ManifestCreateResponses, ManifestCreateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/manifest',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Deploy from template
  */
 export const manifestFromTemplate = <ThrowOnError extends boolean = true>(options: Options<ManifestFromTemplateData, ThrowOnError>): RequestResult<ManifestFromTemplateResponses, ManifestFromTemplateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ManifestFromTemplateResponses, ManifestFromTemplateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest/from-template',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/manifest/from-template',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Delete service
  */
 export const manifestDelete = <ThrowOnError extends boolean = true>(options: Options<ManifestDeleteData, ThrowOnError>): RequestResult<ManifestDeleteResponses, ManifestDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<ManifestDeleteResponses, ManifestDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/manifest/{id}',
+  ...options
 });
 
 /**
  * Get service
  */
 export const manifestGet = <ThrowOnError extends boolean = true>(options: Options<ManifestGetData, ThrowOnError>): RequestResult<ManifestGetResponses, ManifestGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ManifestGetResponses, ManifestGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/manifest/{id}',
+  ...options
 });
 
 /**
  * Update service
  */
 export const manifestUpdate = <ThrowOnError extends boolean = true>(options: Options<ManifestUpdateData, ThrowOnError>): RequestResult<ManifestUpdateResponses, ManifestUpdateErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<ManifestUpdateResponses, ManifestUpdateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest/{id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/manifest/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Expose or close a service
  */
 export const manifestExpose = <ThrowOnError extends boolean = true>(options: Options<ManifestExposeData, ThrowOnError>): RequestResult<ManifestExposeResponses, ManifestExposeErrors, ThrowOnError, 'data'> => (options.client ?? client).put<ManifestExposeResponses, ManifestExposeErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest/{id}/expose',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/manifest/{id}/expose',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Redeploy service
  */
 export const manifestRedeploy = <ThrowOnError extends boolean = true>(options: Options<ManifestRedeployData, ThrowOnError>): RequestResult<ManifestRedeployResponses, ManifestRedeployErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ManifestRedeployResponses, ManifestRedeployErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/manifest/{id}/redeploy',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/manifest/{id}/redeploy',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * List networks
  */
 export const networksList = <ThrowOnError extends boolean = true>(options?: Options<NetworksListData, ThrowOnError>): RequestResult<NetworksListResponses, NetworksListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<NetworksListResponses, NetworksListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/networks',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/networks',
+  ...options
 });
 
 /**
  * Delete network
  */
 export const networksDelete = <ThrowOnError extends boolean = true>(options: Options<NetworksDeleteData, ThrowOnError>): RequestResult<NetworksDeleteResponses, NetworksDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<NetworksDeleteResponses, NetworksDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/networks/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/networks/{id}',
+  ...options
 });
 
 /**
  * Get network
  */
 export const networksGet = <ThrowOnError extends boolean = true>(options: Options<NetworksGetData, ThrowOnError>): RequestResult<NetworksGetResponses, NetworksGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<NetworksGetResponses, NetworksGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/networks/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/networks/{id}',
+  ...options
 });
 
 /**
  * Network containers
  */
 export const networksContainers = <ThrowOnError extends boolean = true>(options: Options<NetworksContainersData, ThrowOnError>): RequestResult<NetworksContainersResponses, NetworksContainersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<NetworksContainersResponses, NetworksContainersErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/networks/{id}/containers',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/networks/{id}/containers',
+  ...options
 });
 
 /**
  * List notifications
  */
 export const notifList = <ThrowOnError extends boolean = true>(options?: Options<NotifListData, ThrowOnError>): RequestResult<NotifListResponses, NotifListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<NotifListResponses, NotifListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/notifications',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/notifications',
+  ...options
 });
 
 /**
  * Delete acknowledged
  */
 export const notifDeleteAcked = <ThrowOnError extends boolean = true>(options?: Options<NotifDeleteAckedData, ThrowOnError>): RequestResult<NotifDeleteAckedResponses, NotifDeleteAckedErrors, ThrowOnError, 'data'> => (options?.client ?? client).delete<NotifDeleteAckedResponses, NotifDeleteAckedErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/notifications/acknowledged',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/notifications/acknowledged',
+  ...options
 });
 
 /**
  * All notifications
  */
 export const notifListAll = <ThrowOnError extends boolean = true>(options?: Options<NotifListAllData, ThrowOnError>): RequestResult<NotifListAllResponses, NotifListAllErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<NotifListAllResponses, NotifListAllErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/notifications/all',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/notifications/all',
+  ...options
 });
 
 /**
  * Unread count
  */
 export const notifCount = <ThrowOnError extends boolean = true>(options?: Options<NotifCountData, ThrowOnError>): RequestResult<NotifCountResponses, NotifCountErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<NotifCountResponses, NotifCountErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/notifications/count',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/notifications/count',
+  ...options
 });
 
 /**
  * Delete notification
  */
 export const notifDelete = <ThrowOnError extends boolean = true>(options: Options<NotifDeleteData, ThrowOnError>): RequestResult<NotifDeleteResponses, NotifDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<NotifDeleteResponses, NotifDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/notifications/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/notifications/{id}',
+  ...options
 });
 
 /**
  * Acknowledge
  */
 export const notifAck = <ThrowOnError extends boolean = true>(options: Options<NotifAckData, ThrowOnError>): RequestResult<NotifAckResponses, NotifAckErrors, ThrowOnError, 'data'> => (options.client ?? client).post<NotifAckResponses, NotifAckErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/notifications/{id}/acknowledge',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/notifications/{id}/acknowledge',
+  ...options
 });
 
 /**
  * List projects
  */
 export const projectsList = <ThrowOnError extends boolean = true>(options?: Options<ProjectsListData, ThrowOnError>): RequestResult<ProjectsListResponses, ProjectsListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ProjectsListResponses, ProjectsListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects',
+  ...options
 });
 
 /**
  * Create project
  */
 export const projectsCreate = <ThrowOnError extends boolean = true>(options: Options<ProjectsCreateData, ThrowOnError>): RequestResult<ProjectsCreateResponses, ProjectsCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<ProjectsCreateResponses, ProjectsCreateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/projects',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Delete project
  */
 export const projectsDelete = <ThrowOnError extends boolean = true>(options: Options<ProjectsDeleteData, ThrowOnError>): RequestResult<ProjectsDeleteResponses, ProjectsDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<ProjectsDeleteResponses, ProjectsDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{id}',
+  ...options
 });
 
 /**
  * Get project
  */
 export const projectsGet = <ThrowOnError extends boolean = true>(options: Options<ProjectsGetData, ThrowOnError>): RequestResult<ProjectsGetResponses, ProjectsGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ProjectsGetResponses, ProjectsGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{id}',
+  ...options
 });
 
 /**
  * Update project
  */
 export const projectsUpdate = <ThrowOnError extends boolean = true>(options: Options<ProjectsUpdateData, ThrowOnError>): RequestResult<ProjectsUpdateResponses, ProjectsUpdateErrors, ThrowOnError, 'data'> => (options.client ?? client).put<ProjectsUpdateResponses, ProjectsUpdateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/projects/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Project containers
  */
 export const projectsContainers = <ThrowOnError extends boolean = true>(options: Options<ProjectsContainersData, ThrowOnError>): RequestResult<ProjectsContainersResponses, ProjectsContainersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ProjectsContainersResponses, ProjectsContainersErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{id}/containers',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{id}/containers',
+  ...options
 });
 
 /**
  * List secrets
  */
 export const projectsSecretsList = <ThrowOnError extends boolean = true>(options: Options<ProjectsSecretsListData, ThrowOnError>): RequestResult<ProjectsSecretsListResponses, ProjectsSecretsListErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ProjectsSecretsListResponses, ProjectsSecretsListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{id}/secrets',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{id}/secrets',
+  ...options
 });
 
 /**
  * Delete a secret
  */
 export const projectsSecretsDelete = <ThrowOnError extends boolean = true>(options: Options<ProjectsSecretsDeleteData, ThrowOnError>): RequestResult<ProjectsSecretsDeleteResponses, ProjectsSecretsDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<ProjectsSecretsDeleteResponses, ProjectsSecretsDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{id}/secrets/{name}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{id}/secrets/{name}',
+  ...options
 });
 
 /**
  * Set a secret
  */
 export const projectsSecretsSet = <ThrowOnError extends boolean = true>(options: Options<ProjectsSecretsSetData, ThrowOnError>): RequestResult<ProjectsSecretsSetResponses, ProjectsSecretsSetErrors, ThrowOnError, 'data'> => (options.client ?? client).put<ProjectsSecretsSetResponses, ProjectsSecretsSetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{id}/secrets/{name}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/projects/{id}/secrets/{name}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * List webhooks
  */
 export const webhooksList = <ThrowOnError extends boolean = true>(options: Options<WebhooksListData, ThrowOnError>): RequestResult<WebhooksListResponses, WebhooksListErrors, ThrowOnError, 'data'> => (options.client ?? client).get<WebhooksListResponses, WebhooksListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{pid}/webhooks',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{pid}/webhooks',
+  ...options
 });
 
 /**
  * Create webhook
  */
 export const webhooksCreate = <ThrowOnError extends boolean = true>(options: Options<WebhooksCreateData, ThrowOnError>): RequestResult<WebhooksCreateResponses, WebhooksCreateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<WebhooksCreateResponses, WebhooksCreateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{pid}/webhooks',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/projects/{pid}/webhooks',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Delete webhook
  */
 export const webhooksDelete = <ThrowOnError extends boolean = true>(options: Options<WebhooksDeleteData, ThrowOnError>): RequestResult<WebhooksDeleteResponses, WebhooksDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<WebhooksDeleteResponses, WebhooksDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{pid}/webhooks/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{pid}/webhooks/{id}',
+  ...options
 });
 
 /**
  * Get webhook
  */
 export const webhooksGet = <ThrowOnError extends boolean = true>(options: Options<WebhooksGetData, ThrowOnError>): RequestResult<WebhooksGetResponses, WebhooksGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<WebhooksGetResponses, WebhooksGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{pid}/webhooks/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{pid}/webhooks/{id}',
+  ...options
 });
 
 /**
  * Update webhook
  */
 export const webhooksUpdate = <ThrowOnError extends boolean = true>(options: Options<WebhooksUpdateData, ThrowOnError>): RequestResult<WebhooksUpdateResponses, WebhooksUpdateErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<WebhooksUpdateResponses, WebhooksUpdateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{pid}/webhooks/{id}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/projects/{pid}/webhooks/{id}',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * List deliveries
  */
 export const webhooksDeliveries = <ThrowOnError extends boolean = true>(options: Options<WebhooksDeliveriesData, ThrowOnError>): RequestResult<WebhooksDeliveriesResponses, WebhooksDeliveriesErrors, ThrowOnError, 'data'> => (options.client ?? client).get<WebhooksDeliveriesResponses, WebhooksDeliveriesErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{pid}/webhooks/{id}/deliveries',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{pid}/webhooks/{id}/deliveries',
+  ...options
 });
 
 /**
  * Rotate secret
  */
 export const webhooksRotate = <ThrowOnError extends boolean = true>(options: Options<WebhooksRotateData, ThrowOnError>): RequestResult<WebhooksRotateResponses, WebhooksRotateErrors, ThrowOnError, 'data'> => (options.client ?? client).post<WebhooksRotateResponses, WebhooksRotateErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/projects/{pid}/webhooks/{id}/rotate',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/projects/{pid}/webhooks/{id}/rotate',
+  ...options
 });
 
 /**
  * Create initial admin user (only works if no users exist)
  */
 export const setupAdmin = <ThrowOnError extends boolean = true>(options: Options<SetupAdminData, ThrowOnError>): RequestResult<SetupAdminResponses, SetupAdminErrors, ThrowOnError, 'data'> => (options.client ?? client).post<SetupAdminResponses, SetupAdminErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/setup/admin',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/setup/admin',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
 
 /**
  * Liveness check
  */
 export const systemHealth = <ThrowOnError extends boolean = true>(options?: Options<SystemHealthData, ThrowOnError>): RequestResult<SystemHealthResponses, SystemHealthErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<SystemHealthResponses, SystemHealthErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/system/health',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/system/health',
+  ...options
 });
 
 /**
  * Runtime info
  */
 export const systemInfo = <ThrowOnError extends boolean = true>(options?: Options<SystemInfoData, ThrowOnError>): RequestResult<SystemInfoResponses, SystemInfoErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<SystemInfoResponses, SystemInfoErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/system/info',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/system/info',
+  ...options
 });
 
 /**
  * System metrics
  */
 export const systemMetrics = <ThrowOnError extends boolean = true>(options?: Options<SystemMetricsData, ThrowOnError>): RequestResult<SystemMetricsResponses, SystemMetricsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<SystemMetricsResponses, SystemMetricsErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/system/metrics',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/system/metrics',
+  ...options
 });
 
 /**
  * Used host ports
  */
 export const systemPorts = <ThrowOnError extends boolean = true>(options?: Options<SystemPortsData, ThrowOnError>): RequestResult<SystemPortsResponses, SystemPortsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<SystemPortsResponses, SystemPortsErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/system/ports',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/system/ports',
+  ...options
 });
 
 /**
  * Check for updates
  */
 export const systemVersion = <ThrowOnError extends boolean = true>(options?: Options<SystemVersionData, ThrowOnError>): RequestResult<SystemVersionResponses, SystemVersionErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<SystemVersionResponses, SystemVersionErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/system/version',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/system/version',
+  ...options
 });
 
 /**
  * List templates
  */
 export const templatesList = <ThrowOnError extends boolean = true>(options?: Options<TemplatesListData, ThrowOnError>): RequestResult<TemplatesListResponses, TemplatesListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<TemplatesListResponses, TemplatesListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/templates',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/templates',
+  ...options
 });
 
 /**
  * Get template
  */
 export const templatesGet = <ThrowOnError extends boolean = true>(options: Options<TemplatesGetData, ThrowOnError>): RequestResult<TemplatesGetResponses, TemplatesGetErrors, ThrowOnError, 'data'> => (options.client ?? client).get<TemplatesGetResponses, TemplatesGetErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/templates/{slug}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/templates/{slug}',
+  ...options
 });
 
 /**
  * List volumes
  */
 export const volumesList = <ThrowOnError extends boolean = true>(options?: Options<VolumesListData, ThrowOnError>): RequestResult<VolumesListResponses, VolumesListErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<VolumesListResponses, VolumesListErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/volumes',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/volumes',
+  ...options
 });
 
 /**
  * Delete volume
  */
 export const volumesDelete = <ThrowOnError extends boolean = true>(options: Options<VolumesDeleteData, ThrowOnError>): RequestResult<VolumesDeleteResponses, VolumesDeleteErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<VolumesDeleteResponses, VolumesDeleteErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/volumes/{id}',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/volumes/{id}',
+  ...options
 });
 
 /**
  * Containers using volume
  */
 export const volumesContainers = <ThrowOnError extends boolean = true>(options: Options<VolumesContainersData, ThrowOnError>): RequestResult<VolumesContainersResponses, VolumesContainersErrors, ThrowOnError, 'data'> => (options.client ?? client).get<VolumesContainersResponses, VolumesContainersErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/volumes/{id}/containers',
-    ...options
+  responseStyle: 'data',
+  url: '/api/v1/volumes/{id}/containers',
+  ...options
 });
 
 /**
  * Assign volume to project
  */
 export const volumesOwner = <ThrowOnError extends boolean = true>(options: Options<VolumesOwnerData, ThrowOnError>): RequestResult<VolumesOwnerResponses, VolumesOwnerErrors, ThrowOnError, 'data'> => (options.client ?? client).put<VolumesOwnerResponses, VolumesOwnerErrors, ThrowOnError, 'data'>({
-    responseStyle: 'data',
-    url: '/api/v1/volumes/{id}/owner',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+  responseStyle: 'data',
+  url: '/api/v1/volumes/{id}/owner',
+  ...options,
+  headers: {
+    'Content-Type': 'application/json',
+    ...options.headers
+  }
 });
